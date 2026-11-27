@@ -78,7 +78,11 @@ ok(await tid("drawer").getByTestId("cart-line").count() === lines - 1, "Save for
 await tid("coupon").locator("input").fill("welcome10"); await tid("coupon").locator("button").click();
 await page.waitForSelector("text=✓ WELCOME10"); ok(true, "Coupon applied");
 await shot(page, "04-cart");
+// someone else bought the last unit of the first basket item while it sat in this basket
+await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("ms_cart")); const id = c.state.lines[0].id;
+  const ps = JSON.parse(localStorage.getItem("ms_products")); ps.find((p) => p.id === id).stock = 0; localStorage.setItem("ms_products", JSON.stringify(ps)); });
 await tid("to-checkout").click(); await tid("checkout").waitFor();
+ok(await tid("basket-changed").isVisible(), "Checkout re-checks stock: sold-out item removed with a clear message");
 ok(await page.locator('select[name="cc"]').inputValue() === "+971", "Phone country defaults to +971");
 ok(await page.locator('input[type="checkbox"]').count() === 0, "No hidden terms checkbox to miss");
 await tid("place").click();
@@ -117,7 +121,13 @@ await admin.goto(BASE + "/ar/admin/#orders"); await at("order-row").first().wait
 ok((await admin.textContent("main")).includes("مؤكد"), "Orders confirmed automatically (no click)");
 await at("order-row").filter({ hasText: orderNo }).click(); await at("modal").waitFor();
 ok((await at("history").textContent()).includes("تلقائي"), "History marks the step as automatic");
-await shot(admin, "08-admin-order-ar"); await admin.keyboard.press("Escape");
+await shot(admin, "08-admin-order-ar");
+const totBefore = await at("modal").locator("tr").last().textContent();
+await at("mark-missing").first().click(); await at("yes").click(); await admin.waitForTimeout(400);
+ok(await at("modal").getByTestId("oline").first().evaluate((e) => e.className.includes("line-through")) && await at("wa-missing").isVisible() && (await at("modal").locator("tr").last().textContent()) !== totBefore,
+  "Picking: item marked not available, total recalculated, WhatsApp message ready");
+await at("in-phenix").locator("input").check(); await admin.waitForTimeout(300); await admin.keyboard.press("Escape");
+ok((await at("order-row").filter({ hasText: orderNo }).getByTestId("phenix-cell").textContent()).includes("✓"), "Order ticked as entered in Phenix");
 await admin.goto(BASE + "/ar/admin/#products"); await at("prow").first().waitFor();
 await at("prow").nth(0).locator('input[type="checkbox"]').check(); await at("prow").nth(1).locator('input[type="checkbox"]').check();
 await at("bulkbar").locator("select").selectOption("stock"); await at("bulkbar").locator("input").fill("77"); await at("bulk-apply").click();

@@ -19,6 +19,16 @@
 - Admin sidebar: "Design on storefront" link.
 - 17 new end-to-end checks (66 total).
 
+## [1.3.0] — 2026-11-27 — stock safety (D-43)
+### Added
+- Checkout **re-checks live stock** when opened and tells the customer what changed ("sold out, removed" / "only N left").
+- **Last item** taken by someone else: clear message naming the item; the database lock already guarantees only one order gets it.
+- **One-time order key**: a double click or slow network can't create two orders (database + demo). Applied to Supabase (`supabase/migrations/2026-11-27-order-key.sql`).
+- Admin order: **"Not available"** per line at picking (stock back, total recalculated, WhatsApp message to the customer); **"Entered in Phenix"** tick + Phenix column in the orders list (reserved stock for the future sync, D-42).
+- Settings: **safety margin per item** (`stockBuffer`, default 1) for the Phenix sync. Cards show "Only N left" (≤ 3).
+- Admin **"Choose your password"** page for invite/reset links (live mode).
+- Tests: 70 website checks; database tests T15 (double order key) and T16 (last item) pass.
+
 ## [1.2.0] — 2026-11-27 — real catalogue + secure database
 ### Added
 - **Real product list merged** (`tools/merge_real_products.py`, `assets/real-products-2026-09.json`): 246 items got real price/stock, 486 new items added, 125 items with made-up prices hidden → **466 products shown**, all with real prices (221 still need Arabic names).

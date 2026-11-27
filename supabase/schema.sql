@@ -34,7 +34,8 @@ create table if not exists settings   (id int primary key default 1 check (id = 
 create table if not exists orders (
   id text primary key, number text unique not null, created_at timestamptz default now(),
   status text not null default 'new', phone_key text not null, slot_key text, data jsonb not null,
-  history jsonb default '[]', staff_note text
+  history jsonb default '[]', staff_note text,
+  idem text unique  -- one-time checkout key (D-43 #11)
 );
 create index if not exists orders_created on orders (created_at desc);
 create index if not exists orders_slot on orders (slot_key) where status <> 'cancelled';
@@ -87,6 +88,11 @@ declare
   lines jsonb := '[]'; subtotal numeric := 0; discount numeric := 0; delivery numeric := 0; total numeric; vat numeric;
   qty int; price numeric; free_del boolean := false; n bigint; oid text; onum text; result jsonb; used int;
 begin
+  -- same checkout sent twice (double click / slow network): return the first order (D-43 #11)
+  if payload->>'idem' is not null then
+    select data into result from orders where idem = payload->>'idem';
+    if result is not null then return result; end if;
+  end if;
   select data into s from settings where id = 1;
   if coalesce((s->>'storeOpen')::boolean, true) = false then raise exception 'STORE_CLOSED'; end if;
   if coalesce(length(payload#>>'{customer,name}'), 0) < 2 then raise exception 'BAD_NAME'; end if;
@@ -140,8 +146,8 @@ begin
   result := payload || jsonb_build_object('id', oid, 'number', onum, 'lines', lines, 'subtotal', round(subtotal, 2), 'discount', discount,
     'delivery', delivery, 'total', total, 'vat', vat, 'status', 'new', 'createdAt', (extract(epoch from now()) * 1000)::bigint,
     'history', jsonb_build_array(jsonb_build_object('status', 'new', 'at', (extract(epoch from now()) * 1000)::bigint)));
-  insert into orders (id, number, status, phone_key, slot_key, data, history)
-    values (oid, onum, 'new', right(regexp_replace(payload#>>'{customer,phone}', '\D', '', 'g'), 9), payload#>>'{slot,key}', result, result->'history');
+  insert into orders (id, number, status, phone_key, slot_key, data, history, idem)
+    values (oid, onum, 'new', right(regexp_replace(payload#>>'{customer,phone}', '\D', '', 'g'), 9), payload#>>'{slot,key}', result, result->'history', payload->>'idem');
   return result;
 end $$;
 

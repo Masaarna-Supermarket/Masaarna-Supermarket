@@ -141,6 +141,11 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Note: chinami's local `.git` is still at v1.0; git work stays on "sa3dooo" (pull `v1-nextjs` there).
 - Next: Step 2 (read-only API test) only when Saad says "start step 2", after closing + Phenix backup, login typed by Saad.
 
+### Request 18 (27 Nov 2026, 23:37): "go" + "invite"
+- Built D-43 website side (v1.3.0, see CHANGELOG). Order-key change applied to Supabase.
+- **Invite not sent yet:** Supabase invite links open the shop's admin to choose a password, and the shop isn't online yet (Auth "Site URL" still default). Options for Saad: (a) create the login himself in Supabase (Authentication → Users → Add user → Create new user, auto-confirm), or (b) turn on the GitHub Pages test link, set Site URL, then invite.
+- Step 2 (read-only Phenix API test): after the shop closes (midnight) and a Phenix backup, on another day is fine.
+
 ---
 
 ## Saad's working preferences (apply always)

@@ -40,6 +40,7 @@ export function ProductCard({ p, priority = false }: { p: Product; priority?: bo
           {p.oldPrice && <s className="text-xs text-muted">{money(p.oldPrice, lang)}</s>}
         </div>
         <div className="min-h-[1.2em] text-[11px] text-muted" data-unit-price>{unitPrice(p, v, lang)}</div>
+        {p.stock > 0 && p.stock <= 3 && <div className="text-xs font-bold text-warn" data-testid="low-left">{t("only", { n: p.stock })}</div>}
       </div>
       <div className="flex items-center gap-1.5"><AddButton p={p} variant={v?.id || null} /></div>
     </motion.article>

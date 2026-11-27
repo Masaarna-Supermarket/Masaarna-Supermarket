@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AlertTriangle, Loader2 } from "lucide-react";
@@ -13,6 +13,7 @@ import { SumRows } from "./Overlays";
 import { Empty } from "./ProductCard";
 
 const field = "w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 outline-none focus:border-brand-500";
+const newKey = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "k" + Date.now() + Math.random());
 const errCls = "border-bad bg-[#fff7f6]";
 
 export function Checkout() {
@@ -20,6 +21,19 @@ export function Checkout() {
   const shop = useShop(); const s = shop.settings;
   const { lines, coupon, clear, addMyOrder } = useCart();
   const items = useMemo(() => cartItems(lines, shop.products), [lines, shop.products]);
+  // one-time key per checkout visit: a double click or slow network can't create two orders (D-43 #11)
+  const [idem] = useState(newKey);
+  // re-check live stock/prices when the checkout opens (D-43 #3): tell the customer what changed
+  const [changes, setChanges] = useState<string[]>([]);
+  useEffect(() => {
+    const ids = [...new Set(lines.map((l) => l.id))];
+    void shop.refreshProducts(ids).then(() => {
+      const ps = useShop.getState().products, notes: string[] = [];
+      for (const l of lines) { const p = ps.find((x) => x.id === l.id); const avail = p && p.active ? Math.max(0, p.stock) : 0;
+        if (avail <= 0) notes.push(t("lineGone", { name: p ? L(p.name) : l.id })); else if (avail < l.qty) notes.push(t("lineLess", { name: L(p!.name), n: avail })); }
+      setChanges(notes);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const zones = shop.zones.filter((z) => z.active);
   const [f, setF] = useState({ name: "", cc: s.phoneCountry || "+971", phone: "", email: "", method: "delivery" as "delivery" | "pickup", zone: zones[0]?.id || "", building: "", notes: "", slot: "", pay: "cod" });
   const [errs, setErrs] = useState<Record<string, string>>({}), [summary, setSummary] = useState<string[]>([]), [busy, setBusy] = useState(false);
@@ -32,7 +46,7 @@ export function Checkout() {
   const tt = totals(items, zone, coupon, shop.coupons, vatOf(s));
   const short = tt.minOrder && tt.subtotal < tt.minOrder ? tt.minOrder - tt.subtotal : 0;
   const set = (k: keyof typeof f, v: string) => { setF((x) => ({ ...x, [k]: v })); setErrs((e) => { const n = { ...e }; delete n[k]; return n; }); };
-  if (!items.length) return <div className="mx-auto max-w-3xl px-4"><Empty emoji="🛒" title={t("emptyCart")}><Link href={`/${lang}/`} className="rounded-full bg-brand-600 px-6 py-2.5 font-bold text-white">{t("startShopping")}</Link></Empty></div>;
+  if (!items.length) return <div className="mx-auto max-w-3xl px-4">{changes.length > 0 && <div className="mt-4"><div role="status" className="mb-3 rounded-xl border-[1.5px] border-[#f3d3c3] bg-[#fff6ee] p-3 text-sm" data-testid="basket-changed"><b>{t("basketChanged")}</b><ul className="ms-5 mt-1 list-disc">{changes.map((c) => <li key={c}>{c}</li>)}</ul></div></div>}<Empty emoji="🛒" title={t("emptyCart")}><Link href={`/${lang}/`} className="rounded-full bg-brand-600 px-6 py-2.5 font-bold text-white">{t("startShopping")}</Link></Empty></div>;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,14 +74,21 @@ export function Checkout() {
         customer: { name: f.name.trim(), phone: normPhone(f.cc, f.phone), country: f.cc, email: f.email.trim() },
         method: f.method, address: zone ? { zone: zone.id, zoneName: zone.name, building: f.building.trim(), notes: f.notes.trim() } : null,
         slot, payment: f.pay, lines: items.map((x) => ({ id: x.p.id, variant: x.v?.id || null, qty: x.qty })),
-        subtotal: tt.subtotal, discount: tt.discount, delivery: tt.delivery, total: tt.total, vat: tt.vat, coupon: tt.couponOk, lang,
+        subtotal: tt.subtotal, discount: tt.discount, delivery: tt.delivery, total: tt.total, vat: tt.vat, coupon: tt.couponOk, lang, idem,
       });
       clear(); addMyOrder(order.id);
       router.push(`/${lang}/order/?id=${order.id}`);
     } catch (err) {
       setBusy(false);
       const m = String((err as Error).message || err);
-      toast.error(`⚠️ ${m.startsWith("SLOT_FULL") ? t("full") : /NO_STOCK|ITEM_GONE/.test(m) ? t("outOfStock") : m}`, { duration: 6000 });
+      const gone = m.match(/(?:NO_STOCK|ITEM_GONE):(\S+)/);
+      if (gone) {
+        // someone else just took the last one: refresh, tell the customer which item, the basket shows what is left (D-43 #1)
+        await shop.refreshProducts([gone[1]]);
+        const p = useShop.getState().products.find((x) => x.id === gone[1]);
+        toast.error(`⚠️ ${t("soldOutNow", { name: p ? L(p.name) : "" })}`, { duration: 6000 });
+        setChanges([p && p.active && p.stock > 0 ? t("lineLess", { name: L(p.name), n: p.stock }) : t("lineGone", { name: p ? L(p.name) : gone[1] })]);
+      } else toast.error(`⚠️ ${m.startsWith("SLOT_FULL") ? t("full") : m}`, { duration: 6000 });
     }
   }
   const box = "rounded-2xl bg-white p-4 shadow-card sm:p-5";
@@ -76,6 +97,7 @@ export function Checkout() {
     <div className="mx-auto max-w-[1180px] px-4">
       <h1 className="my-5 text-3xl font-extrabold">{t("checkout")}</h1>
       {!s.storeOpen && <div className="mb-3 rounded-xl bg-[#fff4e5] p-3 font-bold text-warn">{t("closed")}</div>}
+      {changes.length > 0 && <div role="status" className="mb-3 rounded-xl border-[1.5px] border-[#f3d3c3] bg-[#fff6ee] p-3 text-sm" data-testid="basket-changed"><b>{t("basketChanged")}</b><ul className="ms-5 mt-1 list-disc">{changes.map((c) => <li key={c}>{c}</li>)}</ul></div>}
       <AnimatePresence>{summary.length > 0 && (
         <motion.div id="errSummary" role="alert" data-testid="err-summary" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
           className="sticky top-24 z-20 mb-4 rounded-xl border-[1.5px] border-bad bg-[#fdecea] p-3.5 text-[#7a1c15] shadow-card">

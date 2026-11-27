@@ -37,7 +37,7 @@ export type Coupon = { code: string; type: "percent" | "fixed" | "freeDelivery";
 
 export type OrderStatus = "new" | "confirmed" | "preparing" | "out" | "ready" | "done" | "cancelled";
 export type Slot = { key: string; label: string; start: number; end: number };
-export type OrderLine = { id: string; variant: string | null; name: Bi; vlabel: Bi | null; qty: number; price: number };
+export type OrderLine = { id: string; variant: string | null; name: Bi; vlabel: Bi | null; qty: number; price: number; missing?: boolean };
 export type HistoryItem = { status: OrderStatus; at: number; note?: string };
 export type Order = {
   id: string; number: string; createdAt: number; status: OrderStatus; history: HistoryItem[];
@@ -47,6 +47,8 @@ export type Order = {
   slot: Slot; payment: string; lines: OrderLine[];
   subtotal: number; discount: number; delivery: number; total: number; vat: number; coupon: string | null; lang: Lang;
   staffNote?: string;
+  idem?: string;        // one-time key: a double click can't create two orders (D-43)
+  inPhenix?: boolean;   // staff entered it in Phenix: its quantities stop counting as reserved (D-42)
 };
 export type LogItem = { at: number; action: string; detail: string; who: string };
 
@@ -67,4 +69,5 @@ export type Settings = {
   pages: Partial<Record<"about" | "terms" | "privacy" | "returns", Bi>>;
   staff?: Staff[];
   theme?: Theme; homeLayout?: HomeBlock[];
+  stockBuffer?: number; // units kept back from the website per item (Phenix sync, D-43)
 };

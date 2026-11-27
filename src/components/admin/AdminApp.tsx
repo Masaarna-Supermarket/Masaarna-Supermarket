@@ -90,6 +90,23 @@ function Login({ onIn, langBtn }: { onIn: (s: Session) => void; langBtn: React.R
   const staff: Staff[] = (s.staff || []).filter((x) => x.active);
   const live = useShop((x) => x.live), ready = useShop((x) => x.ready);
   if (!ready) return <div className="grid min-h-dvh place-items-center bg-cream"><div className="skeleton size-28 rounded-full" /></div>;
+  const fromLink = typeof location !== "undefined" && /type=(invite|recovery)/.test(location.hash + location.search);
+  if (live && fromLink) return (
+    <div className="grid min-h-dvh place-items-center bg-cream p-4">
+      <form className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-card" data-testid="set-password" onSubmit={async (e) => {
+        e.preventDefault();
+        if (pass.length < 10) return void toast.error(A("Password: at least 10 characters"), { duration: 6000 });
+        setBusy(true); const err = await useShop.getState().setPassword(pass); setBusy(false); setPass("");
+        if (err) return void toast.error(err, { duration: 6000 });
+        toast.success(A("Password saved. Sign in now.")); await useShop.getState().staffSignOut(); history.replaceState(null, "", location.pathname);
+        location.reload();
+      }}>
+        <img src={asset("img/logo-240.webp")} alt="Masaarna Supermarket logo" className="mx-auto mb-2 size-28 rounded-full shadow-card" />
+        <h1 className="mb-4 text-2xl font-extrabold">{A("Choose your password")}</h1>
+        <input className={inputCls} type="password" dir="ltr" value={pass} onChange={(e) => setPass(e.target.value)} required minLength={10} autoComplete="new-password" />
+        <Btn className="mt-3 min-h-11 w-full text-base" disabled={busy}>{A("Save")}</Btn>
+      </form>
+    </div>);
   if (live) return (
     <div className="grid min-h-dvh place-items-center bg-cream p-4">
       <form className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-card" data-testid="login" onSubmit={async (e) => {

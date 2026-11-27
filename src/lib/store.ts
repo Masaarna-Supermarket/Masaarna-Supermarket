@@ -35,8 +35,11 @@ type State = {
   resetDemo: (keepOrders?: boolean) => void;
   addLog: (action: string, detail: string) => void;
   // live mode (Supabase): real staff accounts, data protected by Row Level Security
+  refreshProducts: (ids: string[]) => Promise<void>;
+  markMissing: (orderId: string, lineIndex: number) => Promise<void>;
   staffSignIn: (email: string, password: string) => Promise<{ name: string; perms: Perm[] } | string>;
   staffSignOut: () => Promise<void>;
+  setPassword: (password: string) => Promise<string | null>;
   loadStaffData: () => Promise<void>;
   listStaff: () => Promise<LiveStaff[]>;
   saveStaff: (s: LiveStaff) => Promise<void>;
@@ -136,6 +139,7 @@ export const useShop = create<State>((set, get) => ({
       return data as Order;
     }
     const { products, settings } = fromLocal(); // re-read: another tab may have changed stock/prices
+    if (d.idem) { const dup = ls.get<Order[]>("orders", []).find((o) => o.idem === d.idem); if (dup) return dup; } // double click
     const lines = d.lines.map((l) => {
       const p = products.find((x) => x.id === l.id);
       if (!p || !p.active) throw new Error("ITEM_GONE:" + l.id);
@@ -186,6 +190,27 @@ export const useShop = create<State>((set, get) => ({
     return orders.find((o) => o.number.toLowerCase() === number.trim().toLowerCase() && phoneKey(o.customer.phone) === phoneKey(phone)) || null;
   },
   resetDemo(keepOrders = true) { seedDemo(keepOrders); set(fromLocal()); },
+  async refreshProducts(ids) {
+    // live stock/prices before checkout (another customer or the shop may have just sold the last one)
+    if (!ids.length) return;
+    if (!sb) { set({ products: fromLocal().products }); return; }
+    const { data } = await sb.from("products").select("*").in("id", ids);
+    const fresh = new Map((data || []).map((r: { id: string; data: Product }) => [r.id, { ...r.data, id: r.id }]));
+    set({ products: get().products.map((p) => (ids.includes(p.id) ? fresh.get(p.id) || { ...p, active: false } : p)) });
+  },
+  async markMissing(orderId, i) {
+    // item not on the shelf at picking: line marked missing, stock back, totals recalculated (D-43 #7)
+    const o = get().orders.find((x) => x.id === orderId); if (!o || !o.lines[i] || o.lines[i].missing) return;
+    const lines = o.lines.map((l, j) => (j === i ? { ...l, missing: true } : l));
+    const subtotal = Math.round(lines.filter((l) => !l.missing).reduce((a, l) => a + l.price * l.qty, 0) * 100) / 100;
+    const discount = Math.min(o.discount, subtotal);
+    const total = Math.round((subtotal - discount + o.delivery) * 100) / 100;
+    const vat = o.vat > 0 ? Math.round((total - total / (1 + get().settings.vatRate / 100)) * 100) / 100 : 0;
+    const l = o.lines[i];
+    if (!sb) { const products = fromLocal().products.map((p) => (p.id === l.id ? { ...p, stock: p.stock + l.qty } : p)); ls.set("products", products); set({ products }); }
+    else { const p = get().products.find((x) => x.id === l.id); if (p) await get().saveItem("products", { ...p, stock: p.stock + l.qty }); }
+    await get().updateOrder(orderId, { lines, subtotal, discount, total, vat }, "missing: " + (l.name.en || l.name.ar));
+  },
   async staffSignIn(email, password) {
     if (!sb) return "Database not connected";
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
@@ -196,6 +221,12 @@ export const useShop = create<State>((set, get) => ({
     return { name: data.name, perms: data.owner ? [...PERMS] : (data.perms as Perm[]) };
   },
   async staffSignOut() { if (sb) await sb.auth.signOut(); },
+  async setPassword(password) {
+    // invite / reset link: Supabase signs the person in from the link, then they choose their own password
+    if (!sb) return "Database not connected";
+    const { error } = await sb.auth.updateUser({ password });
+    return error ? error.message : null;
+  },
   async loadStaffData() {
     if (!sb) return;
     const next: Partial<State> = {};

@@ -39,3 +39,10 @@ select data ? 'adminPin' or data ? 'staff' from settings;
 \echo T14 unknown signed-in user is not staff
 select set_config('request.jwt.claims','{"email":"random@gmail.com"}',false);
 select count(*) = 0 from orders; with u as (update products set data = data returning 1) select count(*)=0 from u;
+\echo T15 same checkout key twice = one order only
+reset role; set role anon;
+select (place_order(('{"idem":"k-dup","customer":{"name":"Dup","phone":"+971501111111"},"method":"pickup","lines":[{"id":"' || :'pid' || '","qty":1}],"slot":{"key":"kd"},"payment":"cod"}')::jsonb))->>'number' = (place_order(('{"idem":"k-dup","customer":{"name":"Dup","phone":"+971501111111"},"method":"pickup","lines":[{"id":"' || :'pid' || '","qty":1}],"slot":{"key":"kd"},"payment":"cod"}')::jsonb))->>'number';
+\echo T16 last item: first order wins, second gets NO_STOCK
+reset role; update products set data = jsonb_set(data, '{stock}', '1') where id = :'pid'; set role anon;
+select (place_order(('{"customer":{"name":"First","phone":"+971502222222"},"method":"pickup","lines":[{"id":"' || :'pid' || '","qty":1}],"slot":{"key":"kl"},"payment":"cod"}')::jsonb))->>'number' like 'MS-%';
+select place_order(('{"customer":{"name":"Second","phone":"+971503333333"},"method":"pickup","lines":[{"id":"' || :'pid' || '","qty":1}],"slot":{"key":"kl"},"payment":"cod"}')::jsonb);

@@ -157,6 +157,7 @@ export const demoSettings: Settings = {
   "tamara": false
  },
  "lowStock": 5,
+ "stockBuffer": 1,
  "adminPin": "1234",
  "defaultLang": "ar",
  "phoneCountry": "+971",

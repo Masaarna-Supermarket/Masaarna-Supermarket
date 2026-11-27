@@ -15,14 +15,15 @@ const PAY: Record<string, string> = { cod: "Cash / card on delivery", ziina: "Zi
 export function OrdersTable({ list, onOpen }: { list: Order[]; onOpen: (o: Order) => void }) {
   const { lang, A } = useAdmin(); const s = useShop((x) => x.settings);
   if (!list.length) return <p className="text-muted">{A("No orders yet. Place one from the shop to test.")}</p>;
-  return (<Table><thead><tr><th>{A("Order")}</th><th>{A("Customer")}</th><th>{A("Slot")}</th><th>{A("Total")}</th><th>{A("Status")}</th></tr></thead>
+  return (<Table><thead><tr><th>{A("Order")}</th><th>{A("Customer")}</th><th>{A("Slot")}</th><th>{A("Total")}</th><th>{A("Status")}</th><th>{A("Phenix")}</th></tr></thead>
     <tbody>{list.map((o) => { const n = nextStep(o, s); return (
       <tr key={o.id} onClick={() => onOpen(o)} className="cursor-pointer hover:bg-cream" data-testid="order-row">
         <td><b className="font-mono">{o.number}</b><br /><small className="text-muted">{fmtDate(o.createdAt, lang)}</small></td>
         <td>{o.customer.name}<br /><small className="text-muted"><bdi>{o.customer.phone}</bdi></small></td>
         <td>{o.method === "pickup" ? "🏪 " : "🚚 "}{fmtSlot(o.slot, lang)}</td>
         <td>{money(o.total, lang)}<br /><small className="text-muted">{A(PAY[o.payment] || o.payment)}</small></td>
-        <td><StatusPill s={o.status} />{n && <small className="mt-0.5 block text-muted">⚡ {A(ST_LABEL[n[0]])} {fmtTime(n[1], lang)}</small>}</td></tr>); })}</tbody></Table>);
+        <td><StatusPill s={o.status} />{n && <small className="mt-0.5 block text-muted">⚡ {A(ST_LABEL[n[0]])} {fmtTime(n[1], lang)}</small>}</td>
+        <td data-testid="phenix-cell">{o.status === "cancelled" ? "—" : o.inPhenix ? <Tag tone="good">✓</Tag> : <Tag tone="warn">{A("To enter")}</Tag>}</td></tr>); })}</tbody></Table>);
 }
 
 export function OrderModal({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -46,11 +47,20 @@ export function OrderModal({ id, onClose }: { id: string | null; onClose: () => 
         <p className="mt-1"><span>{A("Payment:")}</span> <b>{A(PAY[o.payment] || o.payment)}</b><br /><span>{A("Placed:")}</span> {fmtDate(o.createdAt, lang)}</p></div>
     </div>
     <Table className="my-3"><thead><tr><th>{A("Item")}</th><th>{A("Qty")}</th><th>{A("Price")}</th><th>{A("Total")}</th></tr></thead>
-      <tbody>{o.lines.map((l, i) => <tr key={i}><td>{pickT(lang, l.name)}{l.vlabel ? ` (${pickT(lang, l.vlabel)})` : ""}</td><td>{l.qty}</td><td>{money(l.price, lang)}</td><td>{money(l.price * l.qty, lang)}</td></tr>)}
+      <tbody>{o.lines.map((l, i) => <tr key={i} className={l.missing ? "text-muted line-through" : ""} data-testid="oline"><td>{pickT(lang, l.name)}{l.vlabel ? ` (${pickT(lang, l.vlabel)})` : ""}
+          {l.missing ? <Tag tone="bad">{A("Not available")}</Tag> : can("orders.status") && !["done", "cancelled"].includes(o.status) &&
+            <button className="ms-2 text-xs font-bold text-bad underline" data-testid="mark-missing" onClick={async () => { if (await ask("Mark this item as not available? Stock goes back and the total is recalculated.")) { await shop.markMissing(o.id, i); toast.success(A("Saved")); } }}>{A("Not available")}</button>}</td>
+          <td>{l.qty}</td><td>{money(l.price, lang)}</td><td>{l.missing ? "—" : money(l.price * l.qty, lang)}</td></tr>)}
         <tr><td colSpan={3}><b>{A("Subtotal")}</b></td><td>{money(o.subtotal, lang)}</td></tr>
         {o.discount > 0 && <tr><td colSpan={3}>{A("Discount")} {o.coupon}</td><td>−{money(o.discount, lang)}</td></tr>}
         <tr><td colSpan={3}>{A("Delivery")}</td><td>{money(o.delivery, lang)}</td></tr>
         <tr><td colSpan={3}><b>{A("Total")}</b>{o.vat > 0 && <> ({lang === "ar" ? "شامل الضريبة" : "incl. VAT"} {money(o.vat, lang)})</>}</td><td><b>{money(o.total, lang)}</b></td></tr></tbody></Table>
+    {o.lines.some((l) => l.missing) && <a className="mb-3 inline-flex rounded-full bg-[#1f9d55] px-4 py-1.5 text-sm font-bold text-white" target="_blank" rel="noopener" data-testid="wa-missing"
+      href={waLink(o.customer.phone, `Masaarna ${o.number}: ${o.lines.filter((l) => l.missing).map((l) => pickT(o.lang, l.name)).join(", ")} ${o.lang === "ar" ? "غير متوفر حالياً، تم خصمه من الفاتورة. المجموع الجديد" : "is not available now and was removed. New total"} ${money(o.total, o.lang)}`)}>{A("Tell customer on WhatsApp")}</a>}
+    <label className="mb-3 flex items-center gap-2 rounded-xl border border-line p-2.5 text-sm font-bold" data-testid="in-phenix">
+      <input type="checkbox" className="size-[18px] accent-brand-600" disabled={!can("orders.status") || o.status === "cancelled"} checked={!!o.inPhenix}
+        onChange={async (e) => { await shop.updateOrder(o.id, { inPhenix: e.target.checked }, e.target.checked ? "entered in Phenix" : "not in Phenix"); toast.success(A("Saved")); }} />
+      {A("Entered in Phenix (stock taken from the POS)")}</label>
     <h4 className="font-bold">{A("Status")}</h4>
     <div className="my-2 flex flex-wrap gap-1.5">{[...flowFor(o), "cancelled" as OrderStatus].map((st) => (
       <button key={st} disabled={!can("orders.status")} onClick={() => setStatus(st)} data-testid={`set-${st}`}

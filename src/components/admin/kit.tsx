@@ -25,8 +25,8 @@ export function Btn({ children, variant = "primary", className, ...p }: React.Bu
     variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700", variant === "ghost" && "border-[1.5px] border-brand-600 text-brand-700 hover:bg-brand-50",
     variant === "danger" && "bg-bad text-white", variant === "link" && "min-h-0 px-0 text-brand-600 underline", className)}>{children}</button>;
 }
-export function Tag({ children, tone = "brand" }: { children: React.ReactNode; tone?: "brand" | "good" | "warn" }) {
-  return <span className={cn("ms-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold", tone === "brand" && "bg-sand text-brand-700", tone === "good" && "bg-green-50 text-good", tone === "warn" && "bg-[#fff4e5] text-warn")}>{children}</span>;
+export function Tag({ children, tone = "brand" }: { children: React.ReactNode; tone?: "brand" | "good" | "warn" | "bad" }) {
+  return <span className={cn("ms-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold", tone === "brand" && "bg-sand text-brand-700", tone === "good" && "bg-green-50 text-good", tone === "warn" && "bg-[#fff4e5] text-warn", tone === "bad" && "bg-[#fdecea] text-bad")}>{children}</span>;
 }
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return <Sw.Root checked={checked} onCheckedChange={onChange} aria-label={label} className="relative h-6 w-11 shrink-0 rounded-full bg-[#cfcabd] transition data-[state=checked]:bg-brand-600">
