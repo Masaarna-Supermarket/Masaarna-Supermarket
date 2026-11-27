@@ -1,47 +1,57 @@
-# Request to Phenix support: read-only API access (copy, paste, send yourself)
+# E-mail to Phenix support: connect Phenix with our website and Talabat (v2, 28 Nov 2026)
 
-Send through your usual Phenix support channel (the person/number that installed or supports your Phenix, or the support contact on phenixsoft.com). Do **not** paste the token they send into chat; type it only into the probe window or the hosting secret store.
+Send it yourself from masaarnasupermarket@gmail.com to your Phenix support contact. Fill in the blanks. Never paste tokens or passwords they send into chat: they go only into the hosting secret store.
 
 ---
 
+**Subject:** Integration request: Phenix ↔ our online store + Talabat (Masaarna Supermarket) / طلب ربط فينكس مع متجرنا الإلكتروني وطلبات
+
 **English**
 
-Subject: API access request – read-only token for our online store (Masaarna Supermarket)
+Hello Phenix Support team,
 
-Hello Phenix Support,
+We are Masaarna Supermarket (Tilal City, Siyouh, Sharjah). Phenix is our main store and warehouse. We now sell on our own website and on Talabat, and we want both to follow Phenix automatically, so an item that is out of stock in Phenix is never shown as available online.
 
-We are Masaarna Supermarket (Tilal City, Siyouh, Sharjah). We are building our own online store and want it to show the same prices and stock as our Phenix system.
+We would like to know:
 
-Please help us with:
-1. Enable **DataService** (REST API) on our Phenix server, and tell us the port (usually 8282).
-2. Issue a **`phenixtoken` with READ-ONLY rights**: items/materials, units and prices, stock per warehouse, item classes, item images. No permission to create or change anything.
-3. Confirm the API method to read **stock quantity per warehouse** (is `Material_Resturant_RemainAmount` the real stock?).
-4. Recommended limits: how often may we call `ItemsGetChanges` (e.g. every 5 minutes) and the best page size for `ItemsGetAllList`, so the POS is never slowed down.
-5. Later (not now): the method to post a sales invoice from the website.
+1. **What you can provide:**
+   - Does Phenix have a ready connector for **Talabat** (Delivery Hero: Assortment API or Central SFTP, and the Orders API)?
+   - Can the **PhenixWebShop** plugin (already installed on our server, not configured) feed a custom website through an API?
+   - Or should our developer use the Phenix REST API (DataService) directly?
+2. **What you need from us:** licences/modules, server settings (DataService port, firewall), and the information for Talabat (our Talabat store ID is 1118657).
+3. **Cost:** one-time setup, yearly or monthly fees, and support.
+4. **Access for our developer:** a **read-only** API token (`phenixtoken`) for items, prices, units/barcodes and **stock per warehouse**, plus our **Company ID and Branch ID**.
+5. **Stock and orders:** the correct method for available stock per warehouse, the safe call frequency for the changes method, and later how online orders (website and Talabat) can enter Phenix as sales orders/invoices.
+6. **Test environment:** can we test on a test company or a copy, so our live POS is never affected?
 
-Company ID: ______  Branch ID: ______  Phenix version: ______
+Our Phenix version: ______  Server/PC: the shop's POS server  Contact: Saad, +971 6 715 8201
 
 Thank you,
-Saad – Masaarna Supermarket – +971 6 715 8201
+Saad
+Masaarna Supermarket
 
 ---
 
 **العربية**
 
-الموضوع: طلب صلاحية API للقراءة فقط – متجر مسارنا الإلكتروني
-
 مرحباً فريق دعم فينكس،
 
-نحن سوبرماركت مسارنا (مدينة تلال، السيوح، الشارقة). نقوم ببناء متجر إلكتروني خاص بنا ونريد أن يعرض نفس الأسعار والمخزون الموجودة في نظام فينكس.
+نحن سوبرماركت مسارنا (مدينة تلال، السيوح، الشارقة). نظام فينكس هو المخزن والمستودع الرئيسي لدينا. أصبحنا نبيع عبر موقعنا الإلكتروني وعبر طلبات، ونريد أن يتبع الاثنان فينكس تلقائياً، حتى لا يظهر أي صنف نفد في فينكس على أنه متوفر أونلاين.
 
-نرجو مساعدتنا في:
-1. تفعيل **DataService** (واجهة REST) على سيرفر فينكس لدينا وإعلامنا بالمنفذ (عادةً 8282).
-2. إصدار **`phenixtoken` بصلاحية قراءة فقط**: الأصناف، الوحدات والأسعار، المخزون لكل مستودع، مجموعات الأصناف، صور الأصناف. بدون أي صلاحية إضافة أو تعديل.
-3. تأكيد طريقة قراءة **كمية المخزون لكل مستودع** (هل `Material_Resturant_RemainAmount` هو المخزون الفعلي؟).
-4. الحدود المقترحة: كم مرة يمكننا استدعاء `ItemsGetChanges` (مثلاً كل 5 دقائق) وأفضل حجم صفحة لـ `ItemsGetAllList` حتى لا يتأثر نظام نقاط البيع.
-5. لاحقاً (ليس الآن): طريقة إرسال فاتورة مبيعات من الموقع.
+نرجو إفادتنا بما يلي:
 
-رقم الشركة: ______  رقم الفرع: ______  إصدار فينكس: ______
+1. **ما الذي تقدمونه:**
+   - هل لدى فينكس ربط جاهز مع **طلبات** (Delivery Hero: واجهة Assortment API أو Central SFTP، وواجهة الطلبات Orders API)؟
+   - هل يمكن لإضافة **PhenixWebShop** (مثبتة على سيرفرنا وغير مفعّلة) أن تغذي موقعاً خاصاً عبر API؟
+   - أم يستخدم المطوّر لدينا واجهة فينكس REST API (DataService) مباشرة؟
+2. **ما المطلوب منا:** التراخيص أو الوحدات، إعدادات السيرفر (منفذ DataService والجدار الناري)، والمعلومات الخاصة بطلبات (رقم متجرنا في طلبات 1118657).
+3. **التكلفة:** رسوم التركيب لمرة واحدة، الرسوم الشهرية أو السنوية، والدعم.
+4. **صلاحية للمطوّر:** رمز `phenixtoken` **للقراءة فقط** للأصناف والأسعار والوحدات/الباركود و**المخزون لكل مستودع**، مع **رقم الشركة ورقم الفرع**.
+5. **المخزون والطلبات:** الطريقة الصحيحة لقراءة المخزون المتاح لكل مستودع، وعدد المرات الآمن لاستدعاء طريقة التغييرات، ولاحقاً كيف تدخل طلبات الموقع وطلبات إلى فينكس كطلبات أو فواتير مبيعات.
+6. **بيئة تجربة:** هل يمكن التجربة على شركة تجريبية أو نسخة، حتى لا يتأثر نظام نقاط البيع المباشر؟
+
+إصدار فينكس لدينا: ______  التواصل: سعد، ‎+971 6 715 8201
 
 شكراً لكم،
-سعد – سوبرماركت مسارنا – ‎+971 6 715 8201
+سعد
+سوبرماركت مسارنا

@@ -165,6 +165,10 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Pulled `7d3b1a7` from the Phenix PC chat (API on localhost:8282 answers 401 without login; probe not run; PhenixWebShop plugin installed but not configured; Excel fallback). Renumbered duplicate "Request 18" → 18b.
 - Saad asked if his files are private. Answer: the GitHub repo is **public** (code, docs, product list with prices are readable by anyone; no passwords/keys in it, checked). Customer orders, staff and logins live in Supabase behind RLS = private. Laptop/PC folders = private. Offered: make the code private (D-44).
 
+### Request 22 (28 Nov 2026, 02:22): Talabat should follow Phenix
+- Read the Talabat Partner portal (Shops Integrations: Production, Sandbox, Settings tabs Guide/SFTP/API/Vendor Identifier), read only. All integrations "Not configured"; store internal ID 1118657, chain 1114888; sandbox exists. Notes + design in **docs/TALABAT_INTEGRATION.md** (D-45).
+- Drafted one e-mail (AR + EN) to Phenix: connect Phenix with our website and Talabat, what they need, cost, what they provide → **docs/PHENIX_SUPPORT_REQUEST.md** (replaces the earlier text).
+
 ---
 
 ## Saad's working preferences (apply always)
