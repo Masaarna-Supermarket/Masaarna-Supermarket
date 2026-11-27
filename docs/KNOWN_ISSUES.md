@@ -27,6 +27,8 @@
 | K-24 | Staff PINs and abilities are checked in the browser (test version) | Not real security | Stage 5: Supabase Auth + Row Level Security |
 | K-25 | ~~Store phone 06 715 8201 is a landline~~ | — | ✅ Closed 27 Nov: Saad confirmed the landline has WhatsApp; set as store WhatsApp. (Google listing also shows +971 50 117 2320) |
 | K-26 | Claude's shell on the Phenix PC can't reach Phenix (localhost) or the internet | Claude can't call the API directly | Saad runs `phenix/run-probe.bat`; later Cloudflare Tunnel for the live sync (D-09) |
+| K-27 | Stock in the dry-run sync uses `Material_Resturant_RemainAmount` (name suggests restaurant module) | Website stock could be wrong | Compare a few items with Phenix during Step 2; find the warehouse stock method before the real (Supabase) sync |
+| K-28 | Dry-run sync tested on **mock** Phenix data only (325 items from real barcodes) | Real field names/shape may differ | First real probe output → re-run, adjust `phenix/sync/map.mjs` |
 | K-31 | Phenix PC is the live POS server | Any heavy or wrong call could slow or harm the shop | D-37: read-only token, small pages, outside hours, Saad present |
 | K-32 | 221 shown products have only an English name | Arabic page shows English for them | Translate (admin filter tag `needs-arabic-name`); Claude can draft translations |
 | K-33 | Product photos are linked from an outside image server (akinoncloudcdn.com) | If they remove them, photos disappear (tile fallback shows) | Later: copy photos to Supabase Storage |

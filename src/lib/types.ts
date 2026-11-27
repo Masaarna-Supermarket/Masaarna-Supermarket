@@ -3,7 +3,7 @@ export type Bi = { en: string; ar: string };
 
 export type Variant = { id: string; label: Bi; price: number; uq?: number };
 export type Product = {
-  id: string; slug: string; code?: string; barcode?: string;
+  id: string; slug: string; code?: string; barcode?: string; phenixId?: string; // Phenix Material_id (set by phenix/sync)
   name: Bi; desc: Bi; cat: string; brand: string;
   price: number; oldPrice: number | null; demoPrice?: boolean;
   stock: number; emoji: string; color: string; image: string;

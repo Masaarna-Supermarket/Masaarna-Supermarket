@@ -81,15 +81,19 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Session ended with a status review + roadmap (PROJECT_STATUS "Roadmap").
 
 ### Request 9 (25 Nov 2026, 18:20): start Phenix now, on the Phenix PC
-- **Same chat runs on 2 devices:** (a) Saad's main PC (built v1.0), (b) the **Phenix PC** "sa3dooo" (Windows, Phenix server, folders `D:\Masaarna supermarket\masaarna supermarket MV` + CS-Cart folder connected). Always check which device is connected (`get_device_info`) before file work.
+- **Same chat runs on 2 devices:** (a) Saad's **main PC "sa3dooo"** (built v1.0), (b) the **Phenix PC "chinami-lg2fb4m"** (Windows, live POS / Phenix server, folders `D:\Masaarna supermarket\masaarna supermarket MV` + CS-Cart folder connected). Always check which device is connected (`get_device_info`) before file work.
 - Claude's shell on the PC is a Linux VM with **no route to Phenix on localhost** and no internet → Saad runs `phenix/run-probe.bat` himself (read-only); Claude reads `phenix/probe-output/` afterwards (D-30).
 - Mapped item methods from the public collection (TECHNICAL_DOCUMENTATION §4).
 - Saad asked: (1) is `google/elephant-goldfish-model` good/trustworthy for the project? → it's an AI-coding design/review plugin, not a website add-on; not adopted (D-31). (2) mobile tab bar + fully responsive + "best grid JS" + "Glassy sidebar v6 / tab bar Glassy v6" → no library found under that exact name; proposal: glass style built in Tailwind (D-32, waiting Saad's OK). Saad sent a barcode by mistake: ignore it.
 
+### Request 9b (25 Nov 2026, 18:40, on the Phenix PC): "take handover and start with Phenix API"
+- Session ran on the **Phenix PC "chinami-lg2fb4m"** (main PC is "sa3dooo"); `phenix/probe-output/` didn't exist yet → probe not run.
+- Built the next step so it's ready when probe data arrives: `phenix/run-sync-dryrun.bat` + `phenix/sync/` (rules in `phenix/README.md`). Tested on a mock export made from the real catalogue barcodes (325 items: 299 matched, 25 new, warnings for frozen/dupes). Nothing sent to Phenix. (`--apply` later removed, Request 18.)
+
 ### Request 10 (27 Nov 2026, 19:32): adopt UniTheme2 "design right on the storefront"
 - Sources: https://cs-cart.alexbranding.com/en/unitheme2-less-routine-more-sales-all-design-right-on-the-storefront.html and https://docs.cs-cart.abt.team/ (AlexBranding docs index, Russian). Ideas only, no code copied (D-33).
 - Session was still linked to the laptop "sa3dooo" (not the Phenix PC); Phenix probe still not run.
-- **⚠ Two copies diverged:** another session (25 Nov, 18:50) on **"chinami-lg2fb4m"** added `phenix/run-sync-dryrun.bat`, `phenix/sync/` (dry-run sync, 7 tests) and K-27/K-28. Those files are NOT in this copy. v1.1 was saved on **"sa3dooo"** (the device linked to this chat today). Next session on either PC: copy the newer files across (v1.1 studio files listed in CHANGELOG 1.1.0 ↔ `phenix/sync*`) before new work. My issues were renumbered K-29/K-30 to avoid a clash.
+- **⚠ Two copies diverged:** another session (25 Nov, 18:50) on **"chinami-lg2fb4m"** added `phenix/run-sync-dryrun.bat`, `phenix/sync/` (dry-run sync, 7 tests) and K-27/K-28. Those files are NOT in this copy. v1.1 was saved on **"sa3dooo"** (the device linked to this chat today). Next session on either PC: copy the newer files across (v1.1 studio files listed in CHANGELOG 1.1.0 ↔ `phenix/sync*`) before new work. My issues were renumbered K-29/K-30 to avoid a clash. → **Merged 27 Nov (Request 18).**
 - Built v1.1.0: design studio (theme panel, edit layout, banner editor, device frames), glass look (D-32 approved by request). 66/66 checks.
 
 ### Request 11 (27 Nov 2026, 20:14): devices, contacts, repo
@@ -129,6 +133,13 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 
 ### Request 17 (27 Nov 2026, 23:04)
 - Saad asked how the shop handles "last item in someone's cart while someone else orders" and other Phenix-link situations → **docs/STOCK_RULES.md** (14 situations) + D-43. Website parts to build next on the main PC; Phenix parts after the API test.
+
+### Request 18 (27 Nov 2026, 23:20, on the Phenix PC "chinami-lg2fb4m"): Step 1 file sync
+- Rules: nothing opened in `D:\PHENIX SOFT` or any Phenix folder; only `D:\Masaarna supermarket\masaarna supermarket MV`; no .bat/script/npm, no Phenix API.
+- chinami folder updated to `v1-nextjs` v1.2; old versions copied to `archive/chinami-2026-11-25/` (nothing deleted). chinami's `phenix/sync*`, `run-sync-dryrun.bat`, `phenixId`, K-27/K-28 merged and pushed to `v1-nextjs` (v1.2.1).
+- Sync tool made **dry run only** (`--apply` refuses). Real sync → Supabase with buffer + reserved (D-42/D-43). TODO updated.
+- Note: chinami's local `.git` is still at v1.0; git work stays on "sa3dooo" (pull `v1-nextjs` there).
+- Next: Step 2 (read-only API test) only when Saad says "start step 2", after closing + Phenix backup, login typed by Saad.
 
 ---
 

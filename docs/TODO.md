@@ -21,6 +21,8 @@
 - [ ] Google Business "ask for reviews" link (K-21)
 
 ## Claude / developer next
+- [ ] Phenix: run probe (Step 2, after closing + backup, Saad's OK) → re-run `phenix/run-sync-dryrun.bat` on real data; check 5 items in Phenix vs `sync-output/changes.csv`: is `Material_Resturant_RemainAmount` the real stock? (K-27, K-28)
+- [ ] **Real sync = Supabase, not catalog.json:** `phenix/sync/map.mjs` rules reused; writes `phenixStock` to Supabase, website sells `phenixStock − reserved − buffer`; conflicts/unlinked items flagged in admin (D-42, D-43, STOCK_RULES #5, #6, #13, #14). The dry-run tool has no `--apply` (removed 27 Nov)
 - [ ] D-42 Phase A: stock fields `phenixStock`, `reserved`, buffer in admin; sync job (after API test); "enter in Phenix" list for web orders
 - [ ] D-42 Phase B (later, OK + test company): push confirmed orders to Phenix
 - [ ] Studio later (D-33): on-page text editing, icon replacement, video banners, skeleton sizing, AI assistant

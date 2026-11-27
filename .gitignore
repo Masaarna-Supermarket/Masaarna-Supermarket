@@ -47,3 +47,6 @@ config.local.*
 
 # Phenix probe results (business data)
 phenix/probe-output/
+
+# Phenix sync dry-run output (business data)
+phenix/sync-output/

@@ -22,7 +22,7 @@ Status keys: ⬜ Not started · 🟨 In progress · 🟥 Blocked · ✅ Done · 
 | 8 | Test (replica-test) | ⬜ | Stages 4–7 | All e2e tests green |
 | 9 | Phase 2 growth features | ⬜ | Test version approved | All P2 items ☑ |
 | 10 | Domain + production launch | ⏸ | **Saad's OK**, domain decision | Live on real domain |
-| 11 | Phenix ERP | 🟨 probe ready (`phenix/`) | Phenix PC session + read-only user/token | API mapped (read-only) → sync design → products/stock/orders sync |
+| 11 | Phenix ERP | 🟨 probe + dry-run sync ready (`phenix/`, no apply), waiting for Step 2 API test | Phenix PC session + read-only user/token | API mapped (read-only) → sync design → products/stock/orders sync |
 | 12 | Talabat | ⏸ | Partner credentials | Catalog + orders sync |
 | 13 | Marketplace (vendors) | ⬜ | Store stable | All P3 items ☑ |
 

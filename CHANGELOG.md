@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [1.2.1] — 2026-11-27 — Phenix dry-run sync merged from the Phenix PC
+### Added
+- `phenix/sync/`: Phenix → website **dry-run sync** (mapper, diff report, CSVs, class-map suggestion, `--include-new` preview), 7 unit tests; `phenix/run-sync-dryrun.bat`. `Product.phenixId` field. (Built 25 Nov on "chinami-lg2fb4m", merged into `v1-nextjs` 27 Nov.)
+### Changed
+- Sync tool is **dry run only**: `--apply` removed (refuses with a message). Real sync will write to Supabase with buffer + reserved stock (D-42, D-43).
+- `.gitignore`: `phenix/sync-output/`. K-27, K-28 added.
+
 ## [1.1.0] — 2026-11-27 — design right on the storefront
 ### Added
 - **Design studio on the storefront** (UniTheme2 "less routine, more sales" ideas, rebuilt natively, D-33). Only a signed-in admin with the ability sees it; changes are a **draft** until Save.
