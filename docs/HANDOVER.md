@@ -146,6 +146,13 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - **Invite not sent yet:** Supabase invite links open the shop's admin to choose a password, and the shop isn't online yet (Auth "Site URL" still default). Options for Saad: (a) create the login himself in Supabase (Authentication → Users → Add user → Create new user, auto-confirm), or (b) turn on the GitHub Pages test link, set Site URL, then invite.
 - Step 2 (read-only Phenix API test): after the shop closes (midnight) and a Phenix backup, on another day is fine.
 
+### Request 19 (28 Nov 2026, 00:07): "OK, test link"
+- **Test website live:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ (admin: `/v1/ar/admin/`). Built from `v1-nextjs` (v1.3) in live mode and placed in folder `v1/` on `main`; the old shop at the root is untouched (Pages already served `main`). Root `.nojekyll` added so `_next/` is served.
+- **Products loaded into Supabase** (859, 466 shown) from the seed files via the dashboard.
+- Supabase Auth: Site URL = `.../v1/ar/admin/`, redirect allow-list `.../v1/**`. **Invitation sent** to masaarnasupermarket@gmail.com (link → "Choose your password" page).
+- Checked from the public internet: public settings hold no PIN; orders and staff lists come back empty to visitors.
+- To update the test site: build with `NEXT_PUBLIC_BASE_PATH=/Masaarna-Supermarket/v1` + Supabase env, copy `out/` into `v1/` on `main`, push.
+
 ---
 
 ## Saad's working preferences (apply always)

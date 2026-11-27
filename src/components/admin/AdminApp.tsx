@@ -17,6 +17,8 @@ export const PERM_LABEL: Record<Perm, string> = {
   "customers.view": "View customers", "delivery.edit": "Edit delivery", "marketing.edit": "Edit marketing", "payments.edit": "Edit payments", "content.edit": "Edit pages",
   "settings.edit": "Edit settings", "staff.manage": "Manage staff", "log.view": "View activity log",
 };
+// read the invite/reset link before the database client tidies the address bar
+const FROM_LINK = typeof location !== "undefined" && /type=(invite|recovery)/.test(location.hash + location.search);
 const NAV: [string, string, React.ElementType, Perm | null][] = [
   ["dashboard", "Dashboard", BarChart3, null], ["orders", "Orders", ClipboardList, "orders.view"], ["products", "Products", Boxes, "products.edit"],
   ["categories", "Categories", FolderTree, "categories.edit"], ["customers", "Customers", Users, "customers.view"], ["delivery", "Delivery", Truck, "delivery.edit"],
@@ -90,7 +92,7 @@ function Login({ onIn, langBtn }: { onIn: (s: Session) => void; langBtn: React.R
   const staff: Staff[] = (s.staff || []).filter((x) => x.active);
   const live = useShop((x) => x.live), ready = useShop((x) => x.ready);
   if (!ready) return <div className="grid min-h-dvh place-items-center bg-cream"><div className="skeleton size-28 rounded-full" /></div>;
-  const fromLink = typeof location !== "undefined" && /type=(invite|recovery)/.test(location.hash + location.search);
+  const fromLink = FROM_LINK;
   if (live && fromLink) return (
     <div className="grid min-h-dvh place-items-center bg-cream p-4">
       <form className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-card" data-testid="set-password" onSubmit={async (e) => {
