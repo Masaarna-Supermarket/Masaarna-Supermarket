@@ -13,9 +13,11 @@
 - [ ] Store WhatsApp number, TRN (VAT number) for invoices, real delivery fees/areas/hours
 - [ ] Texts for About / Terms / Privacy / Returns (or ask Claude to draft)
 - [ ] Ziina, Tabby, Tamara merchant sign-ups (trade licence) → sandbox keys
-- [ ] Phenix (production PC, D-37): ask Phenix support for a **read-only** `phenixtoken`; only then a supervised read-only test, outside shop hours
+- [ ] Phenix (production PC, D-37): ask Phenix support for a **read-only** `phenixtoken` + **company ID + branch ID** (API on port 8282, confirmed 28 Nov); only then the read-only probe (light version first), outside shop hours
+- [ ] Phenix support: can the installed **PhenixWebShop** plugin (Sync items / Sync item balances, not configured) send items, prices and stock to **our own website**? Needs, cost, read-only?
+- [ ] Fallback (no API login): in Phenix, export an item list with barcode, code, name, unit price, stock from the **Stores** menu to Excel → feed the dry-run sync
 - [ ] Reply on D-32 (glass tab bar / sidebar)
-- [ ] **Phenix PC session**: Claude desktop app + a work folder added, DataService running (port?), read-only Phenix user or `phenixtoken`, company ID + branch ID
+- [x] Phenix PC linked; DataService running on **port 8282** (28 Nov). Still needed: read-only Phenix user or `phenixtoken`, company ID + branch ID
 - [ ] Later: Talabat partner credentials · domain
 
 - [ ] Google Business "ask for reviews" link (K-21)

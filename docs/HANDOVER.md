@@ -153,6 +153,14 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Checked from the public internet: public settings hold no PIN; orders and staff lists come back empty to visitors.
 - To update the test site: build with `NEXT_PUBLIC_BASE_PATH=/Masaarna-Supermarket/v1` + Supabase env, copy `out/` into `v1/` on `main`, push.
 
+### Request 20 (28 Nov 2026, 00:05–01:44, on the Phenix PC "chinami-lg2fb4m"): Step 2 started, read-only
+- Shop closed, Phenix backup done (Saad). **Phenix API answers on port 8282** (`phenix/check-phenix-api.bat`: one `now/` call, no login → HTTP 401 = login needed). No data read, nothing sent.
+- Probe **not run**: company ID, branch ID and login not known. Phenix app user shown = `fatima`. Don't guess logins.
+- Probe review: skip `ItemsGetAllList/0/0` (heavy on live POS) and `ItemsGetChanges/` (may mark changes as delivered) on the first run; prefer `phenixtoken` (user/password goes in the URL of `initialize`).
+- Phenix app runs **as Administrator** → Claude's computer use can't see it; worked from Saad's screenshots. Advised NOT to run Claude as admin on the POS PC.
+- Found in Phenix (looked only, nothing saved): **PhenixWebShop** plugin installed (menu: Sync, Sync classes/items, Synchronize item balances, Options) but **not configured** (Store name/user/token empty). Phenix install also has `PhenixConnector.pqx` (Excel/Power BI connector), `PhenixUDF`/`PhenixRTD` (Excel add-ins). Reports → Customised reports → "for shop" = a sales report (item, quantity).
+- Next (TODO): ask Phenix support for read-only token + company/branch ID, and whether PhenixWebShop can feed our site; fallback = Excel export of items/stock from the Stores menu.
+
 ---
 
 ## Saad's working preferences (apply always)

@@ -2,6 +2,7 @@
 
 | File | What |
 |---|---|
+| `check-phenix-api.bat` | **Step 0.** One `now/` call, **no login**, reads nothing: only says if the API answers and on which port (28 Nov: port 8282 → 401 = OK) |
 | `run-probe.bat` | **Step 1.** Double-click on the Phenix PC. Runs `probe-phenix.ps1` |
 | `run-sync-dryrun.bat` | **Step 2.** Compares `probe-output/05-items-all.json` with the website catalogue. **Dry run only: changes nothing.** Opens the report |
 | `sync/map.mjs` | Mapping rules (Phenix item → website product). Shared with the future live sync |

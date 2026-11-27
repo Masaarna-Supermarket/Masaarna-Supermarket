@@ -50,7 +50,7 @@ Every product/order row carries `vendor_id` (D-12).
 - Requirement on Phenix side: **DataService enabled** on the Phenix server.
 - Auth: username/password session **or** `phenixtoken` issued by Phenix support. Confirm which one with Phenix.
 - **From the public docs (api.phenixsoft.com, read 25 Nov 2026; first part only):**
-  - Base: `http://<server>:8282/api/rest/TPhenixApi/<Method>/<param1>/<param2>/` (params URL-encoded, empty = `//`; JSON bodies for POST/PUT).
+  - Base: `http://<server>:8282/api/rest/TPhenixApi/<Method>/<param1>/<param2>/` (**confirmed 28 Nov: chinami-lg2fb4m answers on `localhost:8282`, HTTP 401 without login**) (params URL-encoded, empty = `//`; JSON bodies for POST/PUT).
   - Session login: `GET .../initialize/{compid}/{branchid}/{username}/{password}/` with Basic auth → session id; later calls send `Pragma: dssession=<id>`; `GET .../CloseSession/` ends it.
   - Or header `phenixtoken: <token>` (from Phenix support): no initialize/Pragma needed. **Preferred for the website sync.**
   - Item/class methods return `transaction_log_id`: pass the last saved id to get only changed records (incremental sync). `MaxTransactionId/` gives the latest id.

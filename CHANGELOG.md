@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 2026-11-28 — Phenix PC findings (no website change)
+- `phenix/check-phenix-api.bat` + `.ps1`: no-login check that the Phenix API answers (port 8282 confirmed). HANDOVER Request 20, TODO and TECHNICAL_DOCUMENTATION updated.
+
 ## [1.2.1] — 2026-11-27 — Phenix dry-run sync merged from the Phenix PC
 ### Added
 - `phenix/sync/`: Phenix → website **dry-run sync** (mapper, diff report, CSVs, class-map suggestion, `--include-new` preview), 7 unit tests; `phenix/run-sync-dryrun.bat`. `Product.phenixId` field. (Built 25 Nov on "chinami-lg2fb4m", merged into `v1-nextjs` 27 Nov.)
