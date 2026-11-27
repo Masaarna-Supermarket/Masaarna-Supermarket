@@ -119,6 +119,10 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Phenix: no e-mail to Phenix support for now; work together on the Phenix PC "chinami-lg2fb4m" (read-only, D-37). Next: link that PC to this chat and sync the folder (and bring its `phenix/sync*` files into GitHub).
 - MongoDB password + Cloudflare token rotation: later (Saad).
 
+### Request 15 (27 Nov 2026, 22:22)
+- "Add folder" is grey on the Phenix PC: **this chat is linked to "sa3dooo" only** (one computer per chat). Plan: a **new chat inside the "Masaarna supermarket" project on the Phenix PC**, folder added there; it starts from the project notes + GitHub branch `v1-nextjs` (starter prompt given to Saad).
+- Owner: one e-mail (masaarnasupermarket@gmail.com) is enough for both the Supabase dashboard and the shop admin, but the shop login must exist in Authentication → Users. Saad wants future staff added **from the shop admin** → needs a small owner-only Supabase Edge Function (secret key stays on Supabase) — proposed, waiting OK (D-41).
+
 ---
 
 ## Saad's working preferences (apply always)
