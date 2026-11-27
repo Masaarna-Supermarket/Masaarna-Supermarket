@@ -1,0 +1,116 @@
+# HANDOVER: Project story from the beginning
+
+Read this first. It records what Saad asked for, in order, and what was agreed, so no one has to ask him twice.
+
+---
+
+## Session 1: 24–25 Nov 2026
+
+### Request 1: "Will the replica-skill work? Zip or folder?"
+- Saad asked about `github.com/Jakeschincariol/replica-skill` (11 Claude skills: recon → architect → design → build → backend → test → diff → entrepreneur → brand → launch → deploy, MIT licence).
+- Answer: it rebuilds **functionality and UX**, not code. Share the CS-Cart files as a connected **folder**, not a zip. Remove `config.local.php`, the licence key and any customer data first.
+- Saad has since **installed the replica skills**.
+
+### Request 2: Full brief (Saad's words, summarised, nothing dropped)
+1. Rebuild a **lighter marketplace from scratch that works like CS-Cart Multi-Vendor** (chosen over installing CS-Cart).
+2. Storefront that looks like **UniTheme2** (`food.mv.unitheme.net`).
+3. Has no hosting yet; wants free tools where possible.
+4. Store is for his sister's supermarket **Masaarna** (Talabat: tinyurl.com/masaarna).
+5. CS-Cart files: `D:\Masaarna supermarket\multivendor_v4.18.2.SP1`.
+6. Any languages/frameworks allowed, aim = **fastest site, best user experience**.
+7. Plug-ins/add-ons for **all APIs**: WhatsApp, payment gateways, Talabat, delivery services, etc.
+8. **Very wide admin panel** that manages and views everything, like CS-Cart A–Z.
+9. **Avoid bugs and bad UX**.
+10. **AI integration** allowed / wanted. Instagram is also wanted.
+11. **MOST IMPORTANT: integrate Phenix Systems ERP** (`api.phenixsoft.com`).
+12. "Don't make me repeat requests or ask for changes later on things already said."
+13. "Give a summary and options before building; we choose together."
+
+### Answer 2: Options given
+- A) Licensed CS-Cart + real UniTheme2 on PHP hosting · **B) Custom build (recommended)** · C) WooCommerce + Dokan.
+- Phased plan: Phase 1 take orders → Phase 2 growth → Phase 3 multivendor + Talabat.
+- Flagged: UniTheme2 code can't be copied (paid theme), only its layout style. Talabat needs partner credentials. WhatsApp Cloud API charges per message since 1 Oct 2026. No one can promise zero bugs, but there will be automated tests.
+
+### Request 3: Clarifications (25 Nov 2026)
+1. **UniTheme2 add-on packages: include all of them** (see `REQUIREMENTS.md` §6):
+   - SEO package (15+ SEO add-ons)
+   - Dynamic Remarketing (advanced product export, Google dynamic remarketing, Facebook/Instagram dynamic ads)
+   - Cross & Up-sell (smart analogues/accessories, product sets, combination generator, extended compare + wishlist, recommendations)
+   - Speed-Up (preload, antibot, WebP, lazy images, lazy blocks)
+   - Saad: "choose best for me" → decision: **rebuild all four natively** (D-06).
+2. **Phenix:** from Phenix docs, the server must have **DataService enabled**. Auth is either **username + password session** or a **`phenixtoken` from Phenix support**. Need from Phenix: Postman collection JSON (or OpenAPI), server address, test account. If the server is only on the shop's local network, it must be exposed securely (see D-09).
+3. **Talabat:** the store has a Talabat **admin account + sandbox**. Developer portal `developer.talabat.com` has Introduction / API / SFTP / API specification / FAQ. Need to work out which parts are required (answered in `TECHNICAL_DOCUMENTATION.md` §5.2).
+4. **WhatsApp:** OK with the plan (free `wa.me` links now; paid Cloud API automation later).
+5. **No bugs:** accepted. Asked for **this handover doc set**, to be read before every new request.
+6. **Hosting:** has **$78.64 credit at FastComet**. FastComet sales chat (Orbi) offered the Starter plan at $17.88 for year 1 (regular $143.40), with 10 GB NVMe, SSL and business email. Orbi also said **`masaarnasupermarket.ae` already exists, registered via du (EITC), on du nameservers**.
+7. Asked **what Ziina is**. Wants **Tabby + Tamara** included.
+8. **CS-Cart folder has much more than listed**: read it with replica-skill to capture every feature.
+9. Shared a Cloudflare credential in chat. **It must be revoked and replaced** and was not stored anywhere (see KNOWN_ISSUES K-01).
+10. Wants a report before building starts, plus this doc structure.
+
+### Request 4 (25 Nov 2026, 01:53)
+1. **Phenix and Talabat: on hold**, added in a later phase (D-13).
+2. Use the replica skills **only to view and understand** the CS-Cart files. **Don't copy code.** Build a store that has the same features (functional clone), because many CS-Cart features are needed in the supermarket (D-16). Result: `docs/recon/recon.md` + `docs/recon/features.csv` (113 rows).
+3. **Domain later.** Now: **free hosting like GitHub** (plus other free tools) to test until going live on the real domain (D-14, D-15).
+4. **Save all work in `D:\Masaarna supermarket\masaarna supermarket MV`** (D-17). Earlier files existed only in Claude's cloud workspace + the zip sent in chat. Nothing had been written to Saad's PC.
+
+### Request 5 (25 Nov 2026, 02:32): feedback on test version 0.1 + Talabat Excel
+Saad: "why do I need to tell you this, why isn't it included?" Claude's answer: fair. These were misses, now fixed in 0.2:
+1. **EN/AR**: language switch existed but was a small link; admin was English-only. → Big language button in header (desktop + mobile), topbar, footer, mobile menu; **admin fully Arabic/English** (Arabic default).
+2. **No compare**. Wants "later basket / favourites" → **Favourites (♡)**, **"Save for later"** in cart (moves item to Favourites), **"Add all to cart"**, **Buy again**, **Recently viewed**.
+3. **Statuses must change automatically**, no staff clicks (people forget). → Automation rules (D-18). Staff can still override.
+4. **Errors must be visible ~6 seconds** (he pressed pay and only later found the terms checkbox). → Error box + red toast for 6 s, fields outlined, scroll to first problem; **terms checkbox removed** (consent sentence under the button instead); no silently-disabled buttons.
+5. **Mobile number +971 by default** with international option → country-code picker (21 countries), stored as +9715XXXXXXXX.
+6. **"All sections click doesn't do anything, not like UniTheme2"** → Likely cause: opening `index.html` by double-click (browsers block JS modules from files). Fixed with bundled scripts (works from file, server, GitHub Pages). Also added UniTheme-style parts: side category menu, clickable mega menu with sub-links, deals of the day with countdown, quick view, category blocks, features strip, back-to-top, sticky header, mobile slide-in menu.
+7. **Use the attached Excel as demo data** (`Masaarna_Talabat_Fix_List_SHARE.xlsx`, 373 items) → `tools/excel_to_demo.py` → 351 active products, 11 categories, 317 photo links, kg items sold as 250 g / 500 g / 1 kg. **Excel has no prices or stock → demo prices, flagged in admin.**
+
+### Request 6 (25 Nov 2026, 07:33): logo, social links, QR codes, "is this the best?"
+1. **Where are the logo and social links?** → Logo (round "Trust & Heritage" badge) now in header, footer, loading screen, store page, admin login/sidebar, printed invoice, favicon and app icon. Real links taken from the store's own QR codes: WhatsApp community, Google Maps location, Instagram, TikTok, Google review, Talabat.
+2. **"Is there a better CSS/JS library? Be honest."** → Claude's honest answer: yes, modern stores use a framework + component libraries (see DECISIONS D-25). This session can't download packages (account network setting), so v0.3 is still plain HTML/CSS/JS. Proposed upgrade waiting on Saad.
+3. **Put all QR codes in the right places** → Footer "Scan & connect" band (5 QR cards, desktop/tablet), store page (all 5), order confirmation (WhatsApp community + Google review). On phones the QR codes are replaced by tap buttons (you can't scan your own screen).
+Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `src/favicon.png`.
+
+### Request 7 (25 Nov 2026, 08:12): "done enabled, you can move now"
+- Saad turned on package installs → **rebuilt the whole site on the modern stack** proposed in D-25, keeping every feature from v0.1–v0.3 and this folder structure.
+- Found 6 older docs in the claude.ai Project "Masaarna supermarket" (Sept 2026: an Express build, a Cloudflare Worker "simple-shop", integrations notes). Carried over: **per-person ticked staff abilities** (D-27), **bulk edit**, **import dry run**. Also noted from them: a 732-item Excel with **sale prices** (`talabat_full_minue(AutoRecovered).xlsx`, location to confirm with Saad) and that **06 715 8201 is a landline** (may not have WhatsApp).
+- Result: v1.0, 49/49 end-to-end checks, lint clean (0 errors).
+
+### Request 8 (25 Nov 2026, 16:11): Phenix API work from the Phenix server PC
+- Saad will run Claude on the Phenix server PC (desktop app + connected folder) to test the Phenix API with Postman. Postponed ("not yet").
+- Prep done: read Phenix public API docs (see TECHNICAL_DOCUMENTATION §4). Plan: read-only first (login → items → prices → stock), no writes to Phenix without Saad's OK, passwords typed by Saad only.
+- Session ended with a status review + roadmap (PROJECT_STATUS "Roadmap").
+
+### Request 9 (25 Nov 2026, 18:20): start Phenix now, on the Phenix PC
+- **Same chat runs on 2 devices:** (a) Saad's main PC (built v1.0), (b) the **Phenix PC** "sa3dooo" (Windows, Phenix server, folders `D:\Masaarna supermarket\masaarna supermarket MV` + CS-Cart folder connected). Always check which device is connected (`get_device_info`) before file work.
+- Claude's shell on the PC is a Linux VM with **no route to Phenix on localhost** and no internet → Saad runs `phenix/run-probe.bat` himself (read-only); Claude reads `phenix/probe-output/` afterwards (D-30).
+- Mapped item methods from the public collection (TECHNICAL_DOCUMENTATION §4).
+- Saad asked: (1) is `google/elephant-goldfish-model` good/trustworthy for the project? → it's an AI-coding design/review plugin, not a website add-on; not adopted (D-31). (2) mobile tab bar + fully responsive + "best grid JS" + "Glassy sidebar v6 / tab bar Glassy v6" → no library found under that exact name; proposal: glass style built in Tailwind (D-32, waiting Saad's OK). Saad sent a barcode by mistake: ignore it.
+
+### Request 10 (27 Nov 2026, 19:32): adopt UniTheme2 "design right on the storefront"
+- Sources: https://cs-cart.alexbranding.com/en/unitheme2-less-routine-more-sales-all-design-right-on-the-storefront.html and https://docs.cs-cart.abt.team/ (AlexBranding docs index, Russian). Ideas only, no code copied (D-33).
+- Session was still linked to the laptop "sa3dooo" (not the Phenix PC); Phenix probe still not run.
+- **⚠ Two copies diverged:** another session (25 Nov, 18:50) on **"chinami-lg2fb4m"** added `phenix/run-sync-dryrun.bat`, `phenix/sync/` (dry-run sync, 7 tests) and K-27/K-28. Those files are NOT in this copy. v1.1 was saved on **"sa3dooo"** (the device linked to this chat today). Next session on either PC: copy the newer files across (v1.1 studio files listed in CHANGELOG 1.1.0 ↔ `phenix/sync*`) before new work. My issues were renumbered K-29/K-30 to avoid a clash.
+- Built v1.1.0: design studio (theme panel, edit layout, banner editor, device frames), glass look (D-32 approved by request). 66/66 checks.
+
+### Request 11 (27 Nov 2026, 20:14): devices, contacts, repo
+- **Devices (confirmed by Saad):** main PC = **"sa3dooo"** (project folder, today's work). Phenix PC = **"chinami-lg2fb4m"**. Earlier notes saying the opposite are wrong.
+- WhatsApp = store landline +971 6 715 8201 (has WhatsApp). Google review link = write-review link from the Google Business listing (place id `ChIJOyNZvZaN9T4RgGUZ_xJ9zPs`, found via Google Places; listing shows hours 10:00–23:30 and phone +971 50 117 2320: differs from the site's "7:00 AM – 1:00 AM", ask Saad).
+- Saad pasted **database user credentials** (`masaarnasupermarket_db_user`) in chat: NOT stored anywhere (D-34). Looks like a hosting (cPanel/MySQL) database, not Supabase. Asked him to change that password.
+- GitHub repo **Masaarna-Supermarket/Masaarna-Supermarket**: Claude has no push access yet (Claude GitHub app not installed on that organisation). Plan: once access works, push the project; then both PCs pull from GitHub (fixes the diverged copies). Turning on GitHub Pages needs Saad's OK.
+
+### Request 12 (27 Nov 2026, 20:29): GitHub done, MongoDB, Phenix safety, hours, no TRN
+- **GitHub:** Claude now has access to `Masaarna-Supermarket/masaarna-supermarket`. It is **PUBLIC** and already holds an older 3-file shop (index.html, admin.html, products.json with **732 products incl. prices + stock**, config.js pointing to the Cloudflare Worker `masaarna.masaarna.workers.dev`, no secrets). Nothing pushed yet: asked Saad whether v1.1 may replace it (old files kept in `legacy/`).
+- **Database:** Saad shared a MongoDB Atlas project (free cluster "Cluster007"); the DB user pasted earlier belongs to it (not stored, D-34). Atlas has **no browser API any more** (Data API ended 30 Sep 2025), so our static site would need a server in between → recommend Supabase (D-38).
+- **Phenix PC "chinami-lg2fb4m" is the live server** (real stock, the shop's POS runs on it). Saad: **no risky batch, no modification** → D-37.
+- Store hours now **10:00 AM – 12:00 midnight**; delivery slots 10:00–24:00.
+- **Trade licence yes, TRN no** → VAT turned off until a TRN is entered (D-36).
+
+---
+
+## Saad's working preferences (apply always)
+- Short replies; he's often on his phone.
+- Work independently; ask only when a wrong guess is costly.
+- Missing access or files → finish everything else, list what's needed at the end.
+- Official sources for specs, rules and pricing, with links. Say when something is unverified.
+- Arabic + English for customer-facing content.
+- **Never send, publish, deploy, buy or delete without his OK.**

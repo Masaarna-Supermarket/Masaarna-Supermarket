@@ -1,0 +1,33 @@
+# KNOWN ISSUES, RISKS & LIMITS
+
+| ID | Issue | Impact | Action |
+|---|---|---|---|
+| K-01 | A Cloudflare API token was pasted in chat (25 Nov 2026) | Anyone who sees the chat could control the Cloudflare account | **Revoke it now** in Cloudflare → My Profile → API Tokens; create a new scoped token later and put it only in CI secrets. Never stored in these docs |
+| K-02 | Phenix server may be local-network only | Website can't reach it | Cloudflare Tunnel on a shop PC (D-09) |
+| K-03 | Talabat integration needs partner credentials from Account Manager | P3 blocked until received | Request early |
+| K-04 | WhatsApp Cloud API: since 1 Oct 2026 service + utility messages are charged per message (about 1,000 free service messages/month per number) | Running cost | Use free `wa.me` in P1; budget for P2 |
+| K-05 | Supabase free projects pause after ~1 week of low activity; 500 MB DB, 1 GB storage | Site could go offline if quiet | Upgrade to Pro ($25/mo) before real launch, or keep activity |
+| K-06 | Vercel Hobby forbids commercial use | Can't host the shop there free | Use Cloudflare (D-07) |
+| K-07 | FastComet Starter $17.88 first year, renews at $143.40/yr; shared PHP hosting | Poor fit for Next.js | Not needed for Option B (D-08) |
+| K-08 | developer.talabat.com could not be opened by Claude; Talabat plan based on Delivery Hero Local Shops docs | Details may differ | Verify sections once logged in to Talabat portal |
+| K-09 | UniTheme2 / CS-Cart are copyrighted | Legal | Rebuild behaviour only, original code/design (D-02, D-03) |
+| K-10 | Demo mode: products and orders live in each browser only | Orders from customers won't reach the shop | Use only for testing; Stage 5 (Supabase) before real customers |
+| K-11 | Admin PIN is checked in the browser (test only) | Not secure | Replaced by Supabase staff login in Stage 5; remove `adminPin` from settings then |
+| K-12 | Supabase backend code + `schema.sql` written but **not yet run/tested** | May need fixes | Test in Stage 5 |
+| K-13 | Hash URLs (`#/p/…`) on GitHub Pages: search engines index them poorly | Weak SEO during test | Fine for testing; pre-render or move to Cloudflare/Next.js before launch |
+| K-14 | Online payments (Ziina/Tabby/Tamara) are switches only | Choosing them doesn't charge | Keep off until Stage 7 (admin shows a warning) |
+| K-16 | Talabat Excel has **no prices or stock** | Prices shown are fake | Saad sends price list (or Phenix export) → Admin → Import CSV |
+| K-17 | Some photo links point to other websites (Excel notes say "check quality/rights") | Photos may break or not be ours to use | Broken photos fall back to a tile automatically; move final photos to our own storage before launch |
+| K-18 | Automatic "Completed" assumes the delivery happened on time | A late delivery could show Completed early | Grace time is adjustable; later: driver taps "delivered" link (Phase 2) |
+| K-19 | Auto-classified categories from product names (~95% right) | A few items in the wrong section | Fix in Admin → Products → Category |
+| K-20 | Package downloads (npm) are blocked in Claude's sessions (account network setting) | Can't use modern libraries yet (D-25) | Saad turns on package installs in Claude settings, or builds on his PC with Claude Code |
+| K-21 | Google review link is a Google search link (decoded from the QR) | Customers land on search results, not the review box | Get the "Ask for reviews" link from Google Business Profile (g.page/r/…/review) and paste it in Admin → Settings |
+| K-22 | The demo catalogue (~100 KB compressed) ships inside the site's JavaScript | Slower first load on weak mobile data | Stage 5: load products from Supabase instead of bundling them |
+| K-23 | Products added in the admin have no pre-built page until the next build/deploy (they open via `/item/?id=`) | Weaker SEO for new items only | Rebuild on deploy; later move to server rendering on Cloudflare |
+| K-24 | Staff PINs and abilities are checked in the browser (test version) | Not real security | Stage 5: Supabase Auth + Row Level Security |
+| K-25 | ~~Store phone 06 715 8201 is a landline~~ | — | ✅ Closed 27 Nov: Saad confirmed the landline has WhatsApp; set as store WhatsApp. (Google listing also shows +971 50 117 2320) |
+| K-26 | Claude's shell on the Phenix PC can't reach Phenix (localhost) or the internet | Claude can't call the API directly | Saad runs `phenix/run-probe.bat`; later Cloudflare Tunnel for the live sync (D-09) |
+| K-31 | Phenix PC is the live POS server | Any heavy or wrong call could slow or harm the shop | D-37: read-only token, small pages, outside hours, Saad present |
+| K-29 | Saved layout/banners load after the first paint (static HTML shows the default for a moment); colours are cached per browser to avoid a flash | Brief flicker of hidden blocks on first visit | Stage 5: bake saved design into the build / serve from Supabase |
+| K-30 | Design studio checks the admin session in the browser (test version) | Not real security | Stage 5: Supabase Auth + RLS on settings/banners |
+| K-15 | CS-Cart folder still contains `config.local.php` (database passwords) | Risk if folder is shared | Not opened by Claude. Don't share that folder or zip it to anyone |

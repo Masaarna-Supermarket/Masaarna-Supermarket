@@ -1,0 +1,70 @@
+export type Lang = "ar" | "en";
+export type Bi = { en: string; ar: string };
+
+export type Variant = { id: string; label: Bi; price: number; uq?: number };
+export type Product = {
+  id: string; slug: string; code?: string; barcode?: string;
+  name: Bi; desc: Bi; cat: string; brand: string;
+  price: number; oldPrice: number | null; demoPrice?: boolean;
+  stock: number; emoji: string; color: string; image: string;
+  popular: number; sold: number; age18: boolean; active: boolean; featured: boolean;
+  tags: string[]; createdAt: number; size: string; unit: Bi; uq: number; variants: Variant[];
+};
+export type Category = { id: string; name: Bi; emoji: string; color: string; parent: string | null; sort: number };
+export type BannerCta = { label: Bi; link: string; kind: "solid" | "outline" };
+export type BannerStyle = {
+  preset: "emoji" | "text" | "products" | "image";
+  gradient?: string;            // CSS gradient, or "theme:N" (follows the colour scheme)
+  align?: "start" | "center";
+  textColor?: "light" | "dark";
+  ctas?: BannerCta[];           // several buttons; falls back to cta/link
+  products?: string[];          // "products" preset: up to 20 ids (first 3 shown)
+  image?: string;               // "image" preset background
+};
+export type Banner = { id: string; title: Bi; text: Bi; cta: Bi; link: string; color: string; emoji: string; active: boolean; sort: number; style?: BannerStyle };
+
+// Storefront design (UniTheme2-style "design right on the storefront", rebuilt natively, D-33)
+export type DeviceCols = { desktop: number; tablet: number; phone: number };
+export type Theme = {
+  preset: string; primary: string; accent: string; bg: string;
+  radius: number; button: "pill" | "rounded" | "square"; card: "shadow" | "border" | "flat";
+  header: "compact" | "normal" | "tall"; glass: boolean; stickers: boolean; quickView: boolean; unitPrice: boolean;
+  cols: DeviceCols;
+};
+export type HomeBlock = { id: string; hidden: boolean };
+export type Zone = { id: string; name: Bi; fee: number; freeOver: number; minOrder: number; active: boolean };
+export type Coupon = { code: string; type: "percent" | "fixed" | "freeDelivery"; value: number; minSubtotal: number; active: boolean };
+
+export type OrderStatus = "new" | "confirmed" | "preparing" | "out" | "ready" | "done" | "cancelled";
+export type Slot = { key: string; label: string; start: number; end: number };
+export type OrderLine = { id: string; variant: string | null; name: Bi; vlabel: Bi | null; qty: number; price: number };
+export type HistoryItem = { status: OrderStatus; at: number; note?: string };
+export type Order = {
+  id: string; number: string; createdAt: number; status: OrderStatus; history: HistoryItem[];
+  customer: { name: string; phone: string; country: string; email: string };
+  method: "delivery" | "pickup";
+  address: { zone: string; zoneName: Bi; building: string; notes: string } | null;
+  slot: Slot; payment: string; lines: OrderLine[];
+  subtotal: number; discount: number; delivery: number; total: number; vat: number; coupon: string | null; lang: Lang;
+  staffNote?: string;
+};
+export type LogItem = { at: number; action: string; detail: string; who: string };
+
+// Staff abilities: ticked one by one per person (Saad's decision, Sept 2026), not fixed roles.
+export const PERMS = ["orders.view", "orders.status", "products.edit", "products.bulk", "categories.edit", "customers.view", "delivery.edit",
+  "marketing.edit", "payments.edit", "content.edit", "settings.edit", "staff.manage", "log.view"] as const;
+export type Perm = (typeof PERMS)[number];
+export type Staff = { id: string; name: string; pin: string; perms: Perm[]; active: boolean };
+
+export type Settings = {
+  storeName: Bi; address: Bi; hours: Bi; phone: string; whatsapp: string; email: string;
+  mapUrl: string; talabatUrl: string; instagram: string; tiktok: string; whatsappCommunity: string; googleReview: string;
+  vatRate: number; trn?: string; currency: string; storeOpen: boolean; pickup: boolean;
+  slotStart: number; slotEnd: number; slotHours: number; slotCapacity: number; sameDayCutoffMins: number;
+  payments: { cod: boolean; ziina: boolean; tabby: boolean; tamara: boolean };
+  lowStock: number; adminPin: string; defaultLang: Lang; phoneCountry: string;
+  autoStatus: boolean; autoConfirmMins: number; prepLeadMins: number; completeAfterMins: number; pickupCompleteMins: number;
+  pages: Partial<Record<"about" | "terms" | "privacy" | "returns", Bi>>;
+  staff?: Staff[];
+  theme?: Theme; homeLayout?: HomeBlock[];
+};

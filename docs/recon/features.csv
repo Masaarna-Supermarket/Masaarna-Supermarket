@@ -1,0 +1,117 @@
+feature,area,priority,original,clone,notes
+AR/EN + RTL,storefront,must,CS-Cart MV 4.18,yes,
+mega menu,storefront,must,CS-Cart MV 4.18,yes,
+banners,storefront,must,CS-Cart MV 4.18,yes,
+bestsellers/on-sale blocks,storefront,must,CS-Cart MV 4.18,yes,
+category filters + sort,storefront,must,CS-Cart MV 4.18,yes,
+instant search,storefront,must,CS-Cart MV 4.18,yes,
+product page + zoom,storefront,must,CS-Cart MV 4.18,yes,
+price per unit,storefront,must,CS-Cart MV 4.18,yes,
+product variations,storefront,must,CS-Cart MV 4.18,yes,
+wishlist,storefront,must,CS-Cart MV 4.18,yes,
+compare,storefront,skip,CS-Cart MV 4.18,no,dropped by Saad (D-19)
+cart + min order,storefront,must,CS-Cart MV 4.18,yes,
+checkout delivery/pickup,storefront,must,CS-Cart MV 4.18,yes,
+delivery zones/cities,storefront,must,CS-Cart MV 4.18,yes,
+time slots,storefront,must,CS-Cart MV 4.18,yes,
+COD,storefront,must,CS-Cart MV 4.18,yes,
+order confirmation + WhatsApp,storefront,must,CS-Cart MV 4.18,yes,
+order tracking,storefront,must,CS-Cart MV 4.18,yes,
+customer account,storefront,must,CS-Cart MV 4.18,partial,guest order history on device; real accounts Stage 5
+age verification,storefront,must,CS-Cart MV 4.18,yes,
+store closed mode,storefront,must,CS-Cart MV 4.18,yes,
+PWA install,storefront,must,CS-Cart MV 4.18,partial,manifest + offline cache
+dashboard,admin,must,CS-Cart MV 4.18,yes,
+products CRUD,admin,must,CS-Cart MV 4.18,yes,
+categories,admin,must,CS-Cart MV 4.18,yes,
+features/filters,admin,must,CS-Cart MV 4.18,no,
+variations/options,admin,must,CS-Cart MV 4.18,no,
+CSV import with field mapping,admin,must,CS-Cart MV 4.18,yes,
+export,admin,must,CS-Cart MV 4.18,partial,products + orders CSV
+orders + statuses,admin,must,CS-Cart MV 4.18,yes,
+staff-created order,admin,must,CS-Cart MV 4.18,no,
+VAT invoice PDF,admin,must,CS-Cart MV 4.18,partial,printable invoice (browser print to PDF)
+order barcode,admin,must,CS-Cart MV 4.18,no,
+customers + groups,admin,must,CS-Cart MV 4.18,partial,list from orders; groups Stage 5
+staff + roles,admin,must,CS-Cart MV 4.18,no,
+delivery zones/slots/fees,admin,must,CS-Cart MV 4.18,yes,
+payment methods + shipping dependency,admin,must,CS-Cart MV 4.18,partial,on/off switches; gateways Stage 7; shipping dependency later
+taxes,admin,must,CS-Cart MV 4.18,no,
+languages,admin,must,CS-Cart MV 4.18,yes,shop + admin AR/EN
+banners,admin,must,CS-Cart MV 4.18,yes,
+pages,admin,must,CS-Cart MV 4.18,partial,about/terms/privacy/returns
+menus,admin,must,CS-Cart MV 4.18,no,
+SEO settings,admin,must,CS-Cart MV 4.18,no,
+sitemap,admin,must,CS-Cart MV 4.18,no,
+notifications templates,admin,must,CS-Cart MV 4.18,partial,WhatsApp link only
+logs,admin,must,CS-Cart MV 4.18,yes,
+store locations/warehouses stock,admin,must,CS-Cart MV 4.18,no,
+access restrictions,admin,must,CS-Cart MV 4.18,no,
+backup,admin,must,CS-Cart MV 4.18,no,
+Ziina,payments,must,project brief,no,
+Tabby,payments,must,project brief,no,
+Tamara,payments,must,project brief,no,
+clean URLs,seo/speed,must,UniTheme2 packages,partial,hash URLs on GitHub Pages; clean URLs at production
+meta + schema.org,seo/speed,must,UniTheme2 packages,yes,
+sitemap.xml,seo/speed,must,UniTheme2 packages,no,
+WebP,seo/speed,must,UniTheme2 packages,no,
+lazy images,seo/speed,must,UniTheme2 packages,yes,
+lazy blocks,seo/speed,must,UniTheme2 packages,yes,
+preload,seo/speed,must,UniTheme2 packages,yes,
+antibot,seo/speed,must,UniTheme2 packages,no,
+promotions catalog+cart,marketing,should,CS-Cart MV 4.18,no,
+coupons,marketing,should,CS-Cart MV 4.18,yes,
+reward points,marketing,should,CS-Cart MV 4.18,no,
+gift certificates,marketing,should,CS-Cart MV 4.18,no,
+newsletters,marketing,should,CS-Cart MV 4.18,no,
+abandoned carts,marketing,should,CS-Cart MV 4.18,no,
+customers also bought,marketing,should,CS-Cart MV 4.18,partial,buy again + recently viewed
+bundles,marketing,should,CS-Cart MV 4.18,no,
+required products,marketing,should,CS-Cart MV 4.18,no,
+tags,marketing,should,CS-Cart MV 4.18,no,
+reviews,marketing,should,CS-Cart MV 4.18,no,
+testimonials,marketing,should,CS-Cart MV 4.18,no,
+blog,marketing,should,CS-Cart MV 4.18,no,
+forms,marketing,should,CS-Cart MV 4.18,no,
+call requests,marketing,should,CS-Cart MV 4.18,no,
+price list PDF/XLS,marketing,should,CS-Cart MV 4.18,no,
+data feeds Google/Meta,marketing,should,CS-Cart MV 4.18,no,
+GA4,marketing,should,CS-Cart MV 4.18,no,
+Meta pixel + CAPI,marketing,should,CS-Cart MV 4.18,no,
+social login,marketing,should,CS-Cart MV 4.18,no,
+returns RMA,marketing,should,CS-Cart MV 4.18,no,
+social share,marketing,should,CS-Cart MV 4.18,no,
+smart search,ai,should,project brief,no,
+auto descriptions + translation,ai,should,project brief,no,
+recommendations,ai,should,project brief,no,
+WhatsApp Cloud API,integrations,should,project brief,no,
+Instagram catalog,integrations,should,project brief,no,
+Phenix ERP (on hold),integrations,could,project brief,no,
+Talabat (on hold),integrations,could,project brief,no,
+vendor plans,marketplace,could,CS-Cart MV 4.18,no,
+commission by category,marketplace,could,CS-Cart MV 4.18,no,
+vendor roles,marketplace,could,CS-Cart MV 4.18,no,
+vendor panel config,marketplace,could,CS-Cart MV 4.18,no,
+premoderation,marketplace,could,CS-Cart MV 4.18,no,
+vendor rating,marketplace,could,CS-Cart MV 4.18,no,
+vendor terms,marketplace,could,CS-Cart MV 4.18,no,
+vendor locations,marketplace,could,CS-Cart MV 4.18,no,
+message center,marketplace,could,CS-Cart MV 4.18,no,
+vendor payouts,marketplace,could,CS-Cart MV 4.18,no,
+direct payments,marketplace,could,CS-Cart MV 4.18,no,
+common product base,marketplace,could,CS-Cart MV 4.18,no,
+order fulfillment,marketplace,could,CS-Cart MV 4.18,no,
+eBay,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+Shopify import,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+QuickBooks,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+MYOB,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+Tilda,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+Janrain,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+Zapier,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+Polls,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+PayPal/Stripe Connect/Alpha/Pay360/Ping++/Divido/BillriantPay,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+Searchanise,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+native mobile app config,skip,skip,CS-Cart MV 4.18,no,not needed in UAE supermarket plan
+automatic order statuses,admin,must,project brief,yes,D-18
+phone country picker,storefront,must,project brief,yes,D-21
+quick view,storefront,should,UniTheme2,yes,

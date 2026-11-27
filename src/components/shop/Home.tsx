@@ -1,0 +1,152 @@
+"use client";
+import { Arr } from "@/components/ui/Arr";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import useEmblaCarousel from "embla-carousel-react";
+import Autoplay from "embla-carousel-autoplay";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { motion } from "motion/react";
+import { useT } from "../Providers";
+import { useShop } from "@/lib/store";
+import { useCart } from "@/lib/cart";
+import { cn, discountPct } from "@/lib/util";
+import { ProductGrid, ProductRail } from "./ProductCard";
+import type { Banner, Product } from "@/lib/types";
+import { useStudio } from "@/lib/studio";
+import { resolveGradient, resolveLayout, withTheme } from "@/lib/theme";
+import { EditBlock } from "../studio/EditBlock";
+import { ProductImage } from "./bits";
+
+// Render a block once it is near the screen, or once the visitor has scrolled past it (fast jumps skip intersections).
+function useInView<T extends HTMLElement>() {
+  const ref = useRef<T>(null); const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (seen) return;
+    const check = () => { const el = ref.current; if (el && el.getBoundingClientRect().top < innerHeight + 400) setSeen(true); };
+    let raf = 0; const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(check); };
+    check(); addEventListener("scroll", onScroll, { passive: true });
+    return () => { removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, [seen]);
+  return [ref, seen] as const;
+}
+
+function Hero() {
+  const { lang, L, t } = useT();
+  const saved = useShop((s) => s.banners), draft = useStudio((s) => s.draftBanners);
+  const banners = (draft || saved).filter((b) => b.active).sort((a, b) => a.sort - b.sort);
+  const s = useShop((x) => x.settings), cats = useShop((x) => x.categories).filter((c) => !c.parent).sort((a, b) => a.sort - b.sort);
+  const [ref, api] = useEmblaCarousel({ loop: true, direction: lang === "ar" ? "rtl" : "ltr" }, [Autoplay({ delay: 5000, stopOnInteraction: false, stopOnMouseEnter: true })]);
+  const [sel, setSel] = useState(0);
+  useEffect(() => { if (!api) return; const f = () => setSel(api.selectedScrollSnap()); api.on("select", f); f(); }, [api]);
+  const Chev = lang === "ar" ? ChevronLeft : ChevronRight;
+  return (
+    <section className="my-4 grid gap-4 lg:grid-cols-[250px_1fr_250px]">
+      <aside className="max-h-[340px] overflow-auto rounded-2xl bg-white p-1.5 shadow-card max-lg:hidden" data-testid="vcats">
+        {cats.map((c) => (<Link key={c.id} href={`/${lang}/c/${c.id}/`} className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[15px] font-semibold hover:bg-cream hover:text-brand-600">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: c.color }}>{c.emoji}</span><span className="flex-1">{L(c.name)}</span><Chev className="size-4 text-muted" /></Link>))}
+      </aside>
+      <div className="relative overflow-hidden rounded-2xl" ref={ref} data-testid="hero">
+        <div className="flex">{banners.map((b, i) => <Slide key={b.id} b={b} on={sel === i} />)}</div>
+        <div className="absolute bottom-4 start-7 flex gap-1.5 sm:start-10">{banners.map((_, i) => (
+          <button key={i} aria-label={String(i + 1)} onClick={() => api?.scrollTo(i)} className={cn("h-2.5 rounded-full bg-white/50 transition-all", sel === i ? "w-7 bg-white" : "w-2.5")} />))}</div>
+      </div>
+      <aside className="grid grid-cols-2 gap-4 lg:grid-cols-1">
+        <Link href={`/${lang}/sale/`} className="flex flex-col justify-between rounded-2xl bg-sand p-5 text-brand-700 transition hover:-translate-y-0.5" data-testid="side-sale"><b className="text-xl">🏷️ {t("onSale")}</b><span>{t("seeAll")} <Arr /></span></Link>
+        <a href={s.talabatUrl} target="_blank" rel="noopener" className="flex flex-col justify-between rounded-2xl bg-accent p-5 text-white transition hover:-translate-y-0.5"><b className="text-xl">{t("orderTalabat")}</b><span className="text-sm">tinyurl.com/masaarna ↗</span></a>
+      </aside>
+    </section>
+  );
+}
+
+// One banner slide. Presets: emoji (default), text on gradient, products + text, image + text. Several call-to-action buttons.
+function Slide({ b, on }: { b: Banner; on: boolean }) {
+  const { lang, L } = useT();
+  const draftTheme = useStudio((x) => x.draftTheme), savedTheme = useShop((x) => x.settings.theme);
+  const theme = withTheme(draftTheme || savedTheme);
+  const products = useShop((x) => x.products);
+  const st = b.style || { preset: "emoji" as const };
+  const href = (l: string) => `/${lang}/${l}${l && !l.endsWith("/") && !l.includes("?") ? "/" : ""}`;
+  const ctas = st.ctas?.length ? st.ctas : [{ label: b.cta, link: b.link, kind: "solid" as const }];
+  const dark = st.textColor === "dark", center = st.align === "center";
+  const bg = st.preset === "image" && st.image ? `linear-gradient(90deg, rgb(0 0 0 / .55), rgb(0 0 0 / .1)), url("${st.image}") center/cover` : resolveGradient(theme, st.gradient, b.color);
+  const picks = st.preset === "products" ? (st.products || []).map((id) => products.find((p) => p.id === id)).filter(Boolean).slice(0, 3) as Product[] : [];
+  return (
+    <div className={cn("relative flex min-h-[230px] shrink-0 basis-full items-center gap-4 p-7 sm:min-h-[340px] sm:p-10", center ? "justify-center text-center" : "justify-between", dark ? "text-ink" : "text-white")} style={{ background: bg }} data-testid="slide">
+      <Link href={href(ctas[0].link)} className="absolute inset-0" aria-label={L(b.title)} tabIndex={-1} />
+      <motion.div initial={false} animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }} transition={{ duration: .5 }} className={cn("relative max-w-xl", center && "mx-auto")}>
+        <h2 className="text-3xl font-extrabold sm:text-5xl">{L(b.title)}</h2>
+        <p className={cn("mb-5 mt-2 sm:text-lg", dark ? "text-ink/80" : "text-white/90", center ? "mx-auto max-w-md" : "max-w-md")}>{L(b.text)}</p>
+        <div className={cn("flex flex-wrap gap-2", center && "justify-center")} data-testid="ctas">{ctas.map((c, i) => (
+          <Link key={i} href={href(c.link)} className={cn("relative inline-flex rounded-full px-6 py-3 font-extrabold transition hover:-translate-y-0.5",
+            c.kind === "outline" ? (dark ? "border-2 border-ink/70" : "border-2 border-white/90") : dark ? "bg-brand-700 text-white" : "bg-white text-brand-700")}>{L(c.label)}</Link>))}</div>
+      </motion.div>
+      {!center && st.preset === "emoji" && <motion.span initial={false} animate={on ? { scale: 1, rotate: 0 } : { scale: .7, rotate: -10 }} className="relative text-7xl sm:text-9xl">{b.emoji}</motion.span>}
+      {!center && picks.length > 0 && <div className="relative grid grid-cols-3 gap-2 max-sm:hidden">{picks.map((p) => (
+        <Link key={p.id} href={`/${lang}/item/?id=${p.id}`} className="w-28 rounded-2xl bg-white/90 p-1.5 shadow-lift transition hover:-translate-y-1"><ProductImage p={p} /></Link>))}</div>}
+    </div>
+  );
+}
+
+function Countdown() {
+  const [s, setS] = useState<string>("--:--:--");
+  useEffect(() => { const f = () => { const e = new Date(); e.setHours(24, 0, 0, 0); const x = Math.max(0, ((e.getTime() - Date.now()) / 1000) | 0); setS([x / 3600, (x / 60) % 60, x % 60].map((n) => String(n | 0).padStart(2, "0")).join(":")); }; f(); const id = setInterval(f, 1000); return () => clearInterval(id); }, []);
+  return <b className="font-mono" data-testid="countdown">{s}</b>;
+}
+function Block({ title, href, linkText, children, className, tint }: { title: React.ReactNode; href?: string; linkText?: string; children: React.ReactNode; className?: string; tint?: string }) {
+  return (<section className={cn("my-7", className)}>
+    <div className="mb-3 flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={tint ? { background: tint } : undefined}>
+      <h2 className="flex items-center gap-2 text-xl font-extrabold">{title}</h2>{href && <Link href={href} className="font-bold text-accent">{linkText} <Arr /></Link>}</div>
+    {children}</section>);
+}
+function LazyCategory({ id }: { id: string }) {
+  const { lang, t, L } = useT(); const [ref, seen] = useInView<HTMLDivElement>();
+  const c = useShop((s) => s.categories.find((x) => x.id === id)), products = useShop((s) => s.products);
+  const list = useMemo(() => products.filter((p) => p.active && p.cat === id).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || b.popular - a.popular).slice(0, 14), [products, id]);
+  if (!c || !list.length) return null;
+  return (<div ref={ref} data-testid="cat-block"><Block title={<><span>{c.emoji}</span>{L(c.name)}</>} href={`/${lang}/c/${id}/`} linkText={t("allIn", { c: L(c.name) })} tint={c.color}>
+    {seen ? <ProductRail list={list} /> : <div className="skeleton h-80 rounded-2xl" />}</Block></div>);
+}
+
+export function Home() {
+  const { lang, t, L } = useT();
+  const products = useShop((s) => s.products), cats = useShop((s) => s.categories), orders = useShop((s) => s.orders);
+  const myOrders = useCart((s) => s.myOrders), recentIds = useCart((s) => s.recent);
+  const [tab, setTab] = useState<"popular" | "best" | "new">("popular");
+  const active = useMemo(() => products.filter((p) => p.active), [products]);
+  const tops = cats.filter((c) => !c.parent).sort((a, b) => a.sort - b.sort);
+  const deals = useMemo(() => active.filter((p) => discountPct(p) > 0 && p.stock > 0).sort((a, b) => discountPct(b) - discountPct(a)).slice(0, 14), [active]);
+  const tabList = useMemo(() => { const v = active.filter((p) => p.stock > 0);
+    return (tab === "best" ? [...v].sort((a, b) => b.sold - a.sold) : tab === "new" ? [...v].sort((a, b) => b.createdAt - a.createdAt) : [...v].sort((a, b) => b.popular - a.popular)).slice(0, 10); }, [active, tab]);
+  const byId = (id: string) => active.find((p) => p.id === id);
+  const again = [...new Set(myOrders.flatMap((id) => orders.find((o) => o.id === id)?.lines.map((l) => l.id) || []))].map(byId).filter(Boolean) as Product[];
+  const recent = recentIds.map(byId).filter(Boolean) as Product[];
+  const savedLayout = useShop((s) => s.settings.homeLayout), draftLayout = useStudio((s) => s.draftLayout);
+  const layout = resolveLayout(draftLayout || savedLayout);
+  const blocks: Record<string, React.ReactNode> = {
+    hero: <Hero />,
+    tiles: (<section className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1" data-testid="tiles">
+        {tops.map((c) => (<Link key={c.id} href={`/${lang}/c/${c.id}/`} className="grid min-w-[118px] flex-1 justify-items-center gap-1 rounded-2xl px-2 py-3.5 text-center transition hover:-translate-y-1" style={{ background: c.color }}>
+          <span className="text-4xl">{c.emoji}</span><b className="text-sm leading-tight">{L(c.name)}</b>
+          <small className="text-xs text-muted">{active.filter((p) => p.cat === c.id).length} {t("products")}</small></Link>))}
+      </section>),
+    deals: deals.length > 0 && (<section className="my-7 rounded-2xl border-[1.5px] border-[#f3d3c3] bg-gradient-to-br from-[#fff6ee] to-white p-3.5" data-testid="deals">
+        <div className="mb-3 flex flex-wrap items-center gap-3"><h2 className="text-xl font-extrabold">🔥 {t("deals")}</h2>
+          <span className="rounded-full bg-accent px-3 py-1 text-sm text-white">{t("endsIn")} <Countdown /></span>
+          <Link href={`/${lang}/sale/`} className="ms-auto font-bold text-accent">{t("seeAll")} <Arr /></Link></div>
+        <ProductRail list={deals} /></section>),
+    tabs: (<section className="my-7">
+        <div role="tablist" className="no-scrollbar mb-3.5 flex gap-1.5 overflow-x-auto">{([["popular", t("popular")], ["best", t("bestsellers")], ["new", t("newArrivals")]] as const).map(([k, n]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-${k}`}
+            className={cn("whitespace-nowrap rounded-full px-5 py-2.5 font-extrabold transition", tab === k ? "bg-brand-600 text-white" : "text-muted hover:bg-white")}>{n}</button>))}</div>
+        <ProductGrid list={tabList} />
+      </section>),
+    again: again.length > 0 && <Block title={`🔁 ${t("buyAgain")}`} href={`/${lang}/account/`} linkText={t("myOrders")}><ProductRail list={again} /></Block>,
+    cats: <>{tops.map((c) => <LazyCategory key={c.id} id={c.id} />)}</>,
+    recent: recent.length > 0 && <Block title={`👀 ${t("recent")}`}><ProductRail list={recent} /></Block>,
+  };
+  return (
+    <div className="mx-auto max-w-[1280px] px-4" data-testid="home">
+      {layout.map((b, i) => <EditBlock key={b.id} id={b.id} index={i} count={layout.length} hidden={b.hidden}>{blocks[b.id]}</EditBlock>)}
+    </div>
+  );
+}

@@ -1,0 +1,166 @@
+{
+ "info": {
+  "name": "Masaarna - Phenix read-only",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+  "description": "Read-only calls only. Run '1 initialize' first (stores the session), then any other. With a phenixtoken: put it in the environment and remove Pragma header use."
+ },
+ "item": [
+  {
+   "name": "1 initialize (login)",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "let t=pm.response.text(); let h=pm.response.headers.get('Pragma')||'';",
+       "let m=h.match(/dssession=([^,;\\s]+)/)||t.match(/\"(?:session|sessionid|SessionID|result)\"\\s*:\\s*\\[?\\s*\"?([A-Za-z0-9.\\-_]{6,})/);",
+       "if(m){pm.environment.set('sessionToken',m[1]);console.log('session saved');} else console.log('no session id found');"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "auth": {
+     "type": "basic",
+     "basic": [
+      {
+       "key": "username",
+       "value": "{{username}}"
+      },
+      {
+       "key": "password",
+       "value": "{{password}}"
+      }
+     ]
+    },
+    "header": [
+     {
+      "key": "Accept",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/rest/TPhenixApi/initialize/{{compid}}/{{branchid}}/{{username}}/{{password}}/"
+   }
+  },
+  {
+   "name": "2 now",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Pragma",
+      "value": "dssession={{sessionToken}}"
+     },
+     {
+      "key": "Accept",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/rest/TPhenixApi/now/"
+   }
+  },
+  {
+   "name": "3 MaxTransactionId",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Pragma",
+      "value": "dssession={{sessionToken}}"
+     },
+     {
+      "key": "Accept",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/rest/TPhenixApi/MaxTransactionId/"
+   }
+  },
+  {
+   "name": "4 Storage (warehouses)",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Pragma",
+      "value": "dssession={{sessionToken}}"
+     },
+     {
+      "key": "Accept",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/rest/TPhenixApi/Storage/"
+   }
+  },
+  {
+   "name": "5 ItemsGetAllList page 1",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Pragma",
+      "value": "dssession={{sessionToken}}"
+     },
+     {
+      "key": "Accept",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/rest/TPhenixApi/ItemsGetAllList/0/1"
+   }
+  },
+  {
+   "name": "6 ItemsGetAllList ALL",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Pragma",
+      "value": "dssession={{sessionToken}}"
+     },
+     {
+      "key": "Accept",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/rest/TPhenixApi/ItemsGetAllList/0/0"
+   }
+  },
+  {
+   "name": "7 ItemsGetChanges",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Pragma",
+      "value": "dssession={{sessionToken}}"
+     },
+     {
+      "key": "Accept",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/rest/TPhenixApi/ItemsGetChanges/"
+   }
+  },
+  {
+   "name": "9 CloseSession",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Pragma",
+      "value": "dssession={{sessionToken}}"
+     },
+     {
+      "key": "Accept",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/rest/TPhenixApi/CloseSession/"
+   }
+  }
+ ]
+}

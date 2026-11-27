@@ -1,0 +1,199 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Plus, Zap } from "lucide-react";
+import { toast } from "sonner";
+import { type LiveStaff, useShop } from "@/lib/store";
+import { nextStep } from "@/lib/automation";
+import { PERMS, type Banner, type Coupon, type Settings, type Staff, type Zone } from "@/lib/types";
+import { cn, fmtDate, money, pickT } from "./util";
+import { Btn, Fields, Modal, Panel, StatusPill, ST_LABEL, Switch, Table, Tag, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
+import { PERM_LABEL } from "./AdminApp";
+
+// Edit a few settings keys in one form.
+function SettingsForm({ defs, title, testid }: { defs: FieldDef[]; title?: string; testid?: string }) {
+  const { A } = useAdmin(); const shop = useShop();
+  const [v, set] = useForm<Record<string, unknown>>(Object.fromEntries(defs.map((d) => [d.k, (shop.settings as unknown as Record<string, unknown>)[d.k]])));
+  return (<Panel title={title}><form data-testid={testid} onSubmit={async (e) => { e.preventDefault();
+    if (v.slotEnd != null && Number(v.slotEnd) <= Number(v.slotStart)) return toast.error(A("End must be after start"), { duration: 6000 });
+    await shop.saveSettings(v as Partial<Settings>); toast.success(A("Saved")); }}>
+    <Fields defs={defs} value={v} onChange={set} /><Btn className="mt-4">{A("Save")}</Btn></form></Panel>);
+}
+function ItemModal<T extends object>({ item, defs, title, onSave, onClose }: { item: T; defs: FieldDef[]; title: string; onSave: (x: T) => Promise<void>; onClose: () => void }) {
+  const { A } = useAdmin(); const [v, set] = useForm<T>(item);
+  return (<Modal open onClose={onClose} title={title} footer={<><Btn variant="ghost" onClick={onClose}>{A("Cancel")}</Btn><Btn data-testid="save" onClick={async () => { try { await onSave(v); toast.success(A("Saved")); onClose(); } catch (e) { toast.error(A((e as Error).message), { duration: 6000 }); } }}>{A("Save")}</Btn></>}>
+    <Fields defs={defs} value={v as unknown as Record<string, unknown>} onChange={set} /></Modal>);
+}
+
+export function Delivery() {
+  const { lang, A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm(); const [edit, setEdit] = useState<Zone | null>(null);
+  const defs: FieldDef[] = [{ k: "name", label: "Area name", type: "bi", req: true }, { k: "fee", label: "Delivery fee", type: "number", step: "0.01", min: 0 },
+    { k: "freeOver", label: "Free delivery over", type: "number", step: "0.01", min: 0 }, { k: "minOrder", label: "Minimum order", type: "number", step: "0.01", min: 0 }, { k: "active", label: "Active", type: "check" }];
+  return (<>
+    <div className="mb-3 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{A("Delivery")}</h1><Btn onClick={() => setEdit({ id: "", name: { en: "", ar: "" }, fee: 10, freeOver: 100, minOrder: 30, active: true })}><Plus className="size-4" />{A("Add zone")}</Btn></div>
+    <Panel title="Delivery zones"><Table><thead><tr><th>{A("Area")}</th><th>{A("Fee")}</th><th>{A("Free over")}</th><th>{A("Min order")}</th><th>{A("Active")}</th><th /></tr></thead>
+      <tbody>{shop.zones.map((z) => (<tr key={z.id}><td><b>{pickT(lang, z.name)}</b></td><td>{money(z.fee, lang)}</td><td>{money(z.freeOver, lang)}</td><td>{money(z.minOrder, lang)}</td><td>{z.active ? "✓" : "—"}</td>
+        <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setEdit(z)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this zone?")) await shop.removeItem("zones", z.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
+    <SettingsForm title="Time slots & pickup" defs={[{ k: "slotStart", label: "First slot starts (hour, 0–23)", type: "number", min: 0 }, { k: "slotEnd", label: "Last slot ends (hour, up to 24)", type: "number", min: 1 },
+      { k: "slotHours", label: "Slot length (hours)", type: "number", min: 1 }, { k: "slotCapacity", label: "Max orders per slot", type: "number", min: 1 },
+      { k: "sameDayCutoffMins", label: "Minimum minutes before a slot starts", type: "number", min: 0 }, { k: "pickup", label: "Allow pickup from store", type: "check" }]} />
+    {edit && <ItemModal item={edit} defs={defs} title={edit.id ? "Edit zone" : "Add zone"} onClose={() => setEdit(null)} onSave={(x) => shop.saveItem("zones", { ...x, fee: +x.fee, freeOver: +x.freeOver, minOrder: +x.minOrder })} />}{cUi}
+  </>);
+}
+
+export function Automation() {
+  const { lang, A } = useAdmin(); const shop = useShop(); const s = shop.settings;
+  const open = shop.orders.filter((o) => !["done", "cancelled"].includes(o.status));
+  return (<>
+    <h1 className="mb-3 text-2xl font-extrabold">{A("Automation")}</h1>
+    <Panel title="Automatic order status">
+      <p className="mb-2 text-muted">{A("Statuses move forward by themselves. Staff can still change any order by hand; automation continues from there.")}</p>
+      <ol className="mb-1 list-decimal ps-6 leading-8"><li><b>{A("New")}</b> → <b>{A("Confirmed")}</b></li><li><b>{A("Confirmed")}</b> → <b>{A("Preparing")}</b></li>
+        <li>{A("Preparing → Out for delivery / Ready: when the slot starts")}</li><li><b>{A("Out for delivery")}</b> / <b>{A("Ready for pickup")}</b> → <b>{A("Completed")}</b></li></ol>
+      <p className="text-sm text-muted">{A("In the live version this runs in the database every minute, even when nobody has the admin open.")}</p>
+    </Panel>
+    <SettingsForm testid="auto-form" defs={[{ k: "autoStatus", label: "Turn on automatic statuses", type: "check" }, { k: "autoConfirmMins", label: "Received → Confirmed after (minutes)", type: "number", min: 0 },
+      { k: "prepLeadMins", label: "Confirmed → Preparing: minutes before the slot", type: "number", min: 0 }, { k: "completeAfterMins", label: "Out for delivery → Completed: minutes after the slot ends", type: "number", min: 0 },
+      { k: "pickupCompleteMins", label: "Ready for pickup → Completed: minutes after the slot ends", type: "number", min: 0 }]} />
+    <Panel title="Next automatic step" actions={<Btn variant="ghost" data-testid="run-auto" onClick={async () => { const n = await shop.runAutomation(); toast(n ? A(`${n} order(s) moved forward`) : A("No open orders to move.")); }}><Zap className="size-4" />{A("Run now")}</Btn>}>
+      {open.length ? <Table><tbody>{open.map((o) => { const n = nextStep(o, s); return (<tr key={o.id}><td className="font-mono font-bold">{o.number}</td><td><StatusPill s={o.status} /></td>
+        <td>{n ? <>→ <b>{A(ST_LABEL[n[0]])}</b></> : "—"}</td><td>{n ? fmtDate(n[1], lang) : ""}</td></tr>); })}</tbody></Table> : <p className="text-muted">{A("No open orders to move.")}</p>}
+    </Panel>
+  </>);
+}
+
+export function Marketing() {
+  const { lang, A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
+  const [b, setB] = useState<Banner | null>(null), [c, setC] = useState<(Coupon & { _old?: string }) | null>(null);
+  const bDefs: FieldDef[] = [{ k: "title", label: "Title", type: "bi", req: true }, { k: "text", label: "Text", type: "bi" }, { k: "cta", label: "Button", type: "bi" },
+    { k: "link", label: "Link (e.g. #/c/fresh or #/sale)", help: "c/fruits · sale · p/<product>" }, { k: "emoji", label: "Emoji" }, { k: "color", label: "Background", type: "color" }, { k: "sort", label: "Order", type: "number" }, { k: "active", label: "Shown", type: "check" }];
+  const cDefs: FieldDef[] = [{ k: "code", label: "Code", req: true }, { k: "type", label: "Type", type: "select", options: [["percent", "% off"], ["fixed", "AED off"], ["freeDelivery", "Free delivery"]] },
+    { k: "value", label: "Value", type: "number", step: "0.01", min: 0 }, { k: "minSubtotal", label: "Minimum subtotal", type: "number", step: "0.01", min: 0 }, { k: "active", label: "Active", type: "check" }];
+  return (<>
+    <h1 className="mb-3 text-2xl font-extrabold">{A("Marketing")}</h1>
+    <Panel title="Home banners" actions={<Btn onClick={() => setB({ id: "", title: { en: "", ar: "" }, text: { en: "", ar: "" }, cta: { en: "Shop now", ar: "تسوق الآن" }, link: "", emoji: "🛒", color: "#3c4a2f", sort: 9, active: true })}><Plus className="size-4" />{A("Add banner")}</Btn>}>
+      <Table><tbody>{[...shop.banners].sort((x, y) => x.sort - y.sort).map((x) => (<tr key={x.id}><td className="w-14"><span className="grid size-10 place-items-center rounded-lg text-xl" style={{ background: x.color }}>{x.emoji}</span></td>
+        <td><b>{pickT(lang, x.title)}</b><br /><small className="text-muted">{pickT(lang, x.text)}</small></td><td>{A(x.active ? "Shown" : "Hidden")}</td>
+        <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setB(x)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this banner?")) await shop.removeItem("banners", x.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
+    <Panel title="Coupons" actions={<Btn onClick={() => setC({ code: "", type: "percent", value: 10, minSubtotal: 0, active: true })}><Plus className="size-4" />{A("Add coupon")}</Btn>}>
+      <Table><thead><tr><th>{A("Code")}</th><th>{A("Type")}</th><th>{A("Value")}</th><th>{A("Min. subtotal")}</th><th>{A("Used")}</th><th>{A("Active")}</th><th /></tr></thead>
+        <tbody>{shop.coupons.map((x) => (<tr key={x.code}><td className="font-mono font-bold">{x.code}</td><td>{A({ percent: "% off", fixed: "AED off", freeDelivery: "Free delivery" }[x.type])}</td>
+          <td>{x.type === "percent" ? `${x.value}%` : x.type === "fixed" ? money(x.value, lang) : "—"}</td><td>{money(x.minSubtotal, lang)}</td><td>{shop.orders.filter((o) => o.coupon === x.code).length}</td><td>{x.active ? "✓" : "—"}</td>
+          <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setC({ ...x, _old: x.code })}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this coupon?")) await shop.removeItem("coupons", x.code); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
+    <Panel title="Coming in Phase 2" className="text-muted"><p>{A("Catalog promotions & BOGO · reward points · gift cards · newsletters · abandoned-cart reminders · product bundles · Google/Meta product feeds.")}</p></Panel>
+    {b && <ItemModal item={b} defs={bDefs} title={b.id ? "Edit banner" : "Add banner"} onClose={() => setB(null)} onSave={(x) => shop.saveItem("banners", { ...x, link: x.link.replace(/^#\//, ""), sort: +x.sort })} />}
+    {c && <ItemModal item={c} defs={cDefs} title={c._old ? "Edit coupon" : "Add coupon"} onClose={() => setC(null)} onSave={async (x) => {
+      const code = x.code.toUpperCase().replace(/\s/g, ""); if (!code) throw new Error("Code required");
+      if (x.type === "percent" && (x.value <= 0 || x.value > 100)) throw new Error("Percent must be 1–100");
+      if (c._old && c._old !== code) await shop.removeItem("coupons", c._old);
+      const { _old, ...rest } = x; void _old; await shop.saveItem("coupons", { ...rest, code, value: +x.value, minSubtotal: +x.minSubtotal }); }} />}
+    {cUi}
+  </>);
+}
+
+export function Payments() {
+  const { A } = useAdmin(); const shop = useShop(); const p = shop.settings.payments;
+  const rows: [keyof typeof p, string, string][] = [["cod", "Cash / card on delivery", "Works now."], ["ziina", "Ziina: cards, Apple Pay, Google Pay", "Needs Ziina merchant account + API key and a server function (Stage 7). Switching on now only shows it at checkout."],
+    ["tabby", "Tabby: pay in 4", "Needs Tabby merchant onboarding + keys (Stage 7)."], ["tamara", "Tamara: pay later", "Needs Tamara merchant onboarding + keys (Stage 7)."]];
+  return (<><h1 className="mb-3 text-2xl font-extrabold">{A("Payment methods")}</h1>
+    <Panel>{rows.map(([k, n, note]) => (<label key={k} className="flex items-center justify-between gap-4 border-b border-line py-3.5 last:border-0"><span><b>{A(n)}</b><small className="block text-muted">{A(note)}</small></span>
+      <Switch checked={p[k]} label={A(n)} onChange={async (x) => { await shop.saveSettings({ payments: { ...p, [k]: x } }); toast.success(A("Saved")); }} /></label>))}</Panel>
+    <p className="rounded-xl bg-[#fff4e5] p-3">{A("⚠️ Keep Ziina, Tabby and Tamara switched off until Stage 7 is done, or customers will pick a method that can't take payment yet.")}</p></>);
+}
+
+export function Content() {
+  const { A } = useAdmin(); const shop = useShop();
+  const [v, set] = useForm<Record<string, unknown>>({ ...(shop.settings.pages || {}) });
+  return (<><h1 className="mb-3 text-2xl font-extrabold">{A("Pages & content")}</h1>
+    <Panel><form onSubmit={async (e) => { e.preventDefault(); await shop.saveSettings({ pages: v as Settings["pages"] }); toast.success(A("Saved")); }}>
+      <Fields defs={(["about", "terms", "privacy", "returns"] as const).map((k) => ({ k, label: k[0].toUpperCase() + k.slice(1), type: "bitext" as const }))} value={v} onChange={set} />
+      <Btn className="mt-4">{A("Save pages")}</Btn></form></Panel></>);
+}
+
+export function Integrations() {
+  const { A } = useAdmin();
+  const items: [string, string, "good" | "brand" | "warn", string][] = [
+    ["WhatsApp (click-to-chat)", "Active", "good", "Customers can send their order on WhatsApp. Add the store WhatsApp number in Settings."],
+    ["Supabase database & staff login", "Stage 5", "brand", "Central orders, real staff accounts and roles."], ["Ziina / Tabby / Tamara", "Stage 7", "brand", "Online payments."],
+    ["WhatsApp Business API", "Phase 2", "brand", "Automatic order messages (paid per message)."], ["Google Analytics 4 + Merchant feed", "Phase 2", "brand", "Dynamic remarketing package."],
+    ["Meta Pixel + Conversions API + catalog", "Phase 2", "brand", "Facebook & Instagram dynamic ads, Instagram shopping."], ["AI search, descriptions & translation", "Phase 2", "brand", "Smart search and one-click AR↔EN product text."],
+    ["Phenix ERP", "On hold", "warn", "Products, prices, stock and invoices sync. Waiting on Phenix API docs."], ["Talabat", "On hold", "warn", "Catalog, stock and orders sync. Waiting on partner credentials."]];
+  return (<><h1 className="mb-1 text-2xl font-extrabold">{A("Integrations")}</h1><p className="mb-3 text-muted">{A("Like CS-Cart add-ons: each connection is switched on here once its stage is done.")}</p>
+    <div className="grid gap-3 md:grid-cols-2">{items.map(([n, st, tone, d]) => (<div key={n} className="flex items-start justify-between gap-3 rounded-2xl bg-white p-4 shadow-card"><div><b>{A(n)}</b><p className="text-sm text-muted">{A(d)}</p></div><Tag tone={tone}>{A(st)}</Tag></div>))}</div></>);
+}
+
+export function StaffPage() { const live = useShop((s) => s.live); return live ? <LiveStaffPage /> : <DemoStaffPage />; }
+
+// Live mode: staff are Supabase logins listed in the `staff` table; the database enforces each ticked ability.
+function LiveStaffPage() {
+  const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
+  const [list, setList] = useState<LiveStaff[]>([]), [edit, setEdit] = useState<LiveStaff | null>(null), [isNew, setIsNew] = useState(false);
+  const load = () => shop.listStaff().then(setList).catch((e) => toast.error(String(e.message || e), { duration: 6000 }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- load once from the database
+  useEffect(() => { void load(); }, []);
+  return (<>
+    <div className="mb-3 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{A("Staff & permissions")}</h1>
+      <Btn data-testid="add-person" onClick={() => { setIsNew(true); setEdit({ email: "", name: "", perms: ["orders.view", "orders.status"], owner: false, active: true }); }}><Plus className="size-4" />{A("Add person")}</Btn></div>
+    <p className="mb-3 rounded-xl bg-brand-50 p-3 text-sm">{A("Create the login first in Supabase → Authentication → Users, then add the same e-mail here.")}</p>
+    <Panel><Table><thead><tr><th>{A("Name")}</th><th>{A("Login e-mail")}</th><th>{A("Abilities")}</th><th>{A("Active")}</th><th /></tr></thead><tbody>
+      {list.map((x) => (<tr key={x.email}><td><b>{x.name}</b></td><td dir="ltr">{x.email}</td><td>{x.owner ? <Tag tone="good">{A("Everything")}</Tag> : x.perms.map((p) => <Tag key={p}>{A(PERM_LABEL[p])}</Tag>)}</td><td>{x.active ? "✓" : "—"}</td>
+        <td className="whitespace-nowrap">{!x.owner && <><Btn variant="link" onClick={() => { setIsNew(false); setEdit(x); }}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Are you sure?")) { await shop.removeStaff(x.email); void load(); } }}>{A("Delete")}</Btn></>}</td></tr>))}
+    </tbody></Table></Panel>
+    {edit && <Modal open onClose={() => setEdit(null)} title={isNew ? "Add person" : "Edit person"} footer={<Btn data-testid="save" onClick={async () => {
+      if (!edit.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(edit.email.trim())) return toast.error(A("Name is required"), { duration: 6000 });
+      try { await shop.saveStaff({ ...edit, name: edit.name.trim() }); toast.success(A("Saved")); setEdit(null); void load(); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } }}>{A("Save")}</Btn>}>
+      <div className="grid gap-3">
+        <Fields defs={[{ k: "name", label: "Name", req: true }, { k: "email", label: "Login e-mail", req: true }, { k: "active", label: "Active", type: "check" }]} value={edit as unknown as Record<string, unknown>} onChange={(k, x) => setEdit({ ...edit, [k]: x })} />
+        <h4 className="font-bold">{A("What they can do")}</h4>
+        <div className="grid gap-2 sm:grid-cols-2">{PERMS.map((k) => (<label key={k} className={cn("flex items-center gap-2 rounded-xl border p-2.5", edit.perms.includes(k) ? "border-brand-600 bg-brand-50" : "border-line")}>
+          <input type="checkbox" className="size-[18px] accent-brand-600" checked={edit.perms.includes(k)} onChange={(e) => setEdit({ ...edit, perms: e.target.checked ? [...edit.perms, k] : edit.perms.filter((x) => x !== k) })} />{A(PERM_LABEL[k])}</label>))}</div>
+      </div></Modal>}{cUi}
+  </>);
+}
+
+function DemoStaffPage() {
+  const { A } = useAdmin(); const shop = useShop(); const staff = shop.settings.staff || []; const [ask, cUi] = useConfirm();
+  const [edit, setEdit] = useState<Staff | null>(null);
+  const save = async (list: Staff[]) => { await shop.saveSettings({ staff: list }); };
+  return (<>
+    <div className="mb-3 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{A("Staff & permissions")}</h1><Btn data-testid="add-person" onClick={() => setEdit({ id: "", name: "", pin: "", perms: ["orders.view", "orders.status"], active: true })}><Plus className="size-4" />{A("Add person")}</Btn></div>
+    <p className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-sm">{A("Staff login is a test version: it protects screens, not data. Real accounts arrive with the database (Stage 5).")}</p>
+    <Panel><Table><thead><tr><th>{A("Name")}</th><th>{A("Abilities")}</th><th>{A("Active")}</th><th /></tr></thead><tbody>
+      <tr><td><b>{A("Owner (PIN in Settings)")}</b></td><td><Tag tone="good">{A("Everything")}</Tag></td><td>✓</td><td /></tr>
+      {staff.map((x) => (<tr key={x.id}><td><b>{x.name}</b></td><td>{x.perms.map((p) => <Tag key={p}>{A(PERM_LABEL[p])}</Tag>)}</td><td>{x.active ? "✓" : "—"}</td>
+        <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setEdit(x)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Are you sure?")) await save(staff.filter((y) => y.id !== x.id)); }}>{A("Delete")}</Btn></td></tr>))}
+    </tbody></Table></Panel>
+    {edit && <PersonModal p={edit} onClose={() => setEdit(null)} onSave={async (x) => { const id = x.id || "s" + Date.now().toString(36); await save([...staff.filter((y) => y.id !== id), { ...x, id }]); }} />}{cUi}
+  </>);
+}
+function PersonModal({ p, onSave, onClose }: { p: Staff; onSave: (x: Staff) => Promise<void>; onClose: () => void }) {
+  const { A } = useAdmin(); const [v, setV] = useState<Staff>(p);
+  return (<Modal open onClose={onClose} title={p.id ? "Edit person" : "Add person"} footer={<Btn data-testid="save" onClick={async () => {
+    if (!v.name.trim()) return toast.error(A("Name is required"), { duration: 6000 });
+    if (!/^\d{4,8}$/.test(v.pin)) return toast.error(A("PIN (4–8 digits)"), { duration: 6000 });
+    await onSave({ ...v, name: v.name.trim() }); toast.success(A("Saved")); onClose(); }}>{A("Save")}</Btn>}>
+    <div className="grid gap-3">
+      <Fields defs={[{ k: "name", label: "Name", req: true }, { k: "pin", label: "PIN (4–8 digits)" }, { k: "active", label: "Active", type: "check" }]} value={v as unknown as Record<string, unknown>} onChange={(k, x) => setV({ ...v, [k]: x })} />
+      <h4 className="font-bold">{A("What they can do")}</h4>
+      <div className="grid gap-2 sm:grid-cols-2">{PERMS.map((k) => (<label key={k} className={cn("flex items-center gap-2 rounded-xl border p-2.5", v.perms.includes(k) ? "border-brand-600 bg-brand-50" : "border-line")}>
+        <input type="checkbox" className="size-[18px] accent-brand-600" checked={v.perms.includes(k)} onChange={(e) => setV({ ...v, perms: e.target.checked ? [...v.perms, k] : v.perms.filter((x) => x !== k) })} />{A(PERM_LABEL[k])}</label>))}</div>
+    </div></Modal>);
+}
+
+export function SettingsPage() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
+  return (<><h1 className="mb-3 text-2xl font-extrabold">{A("Settings")}</h1>
+    <SettingsForm title="Store" testid="set-store" defs={[{ k: "storeName", label: "Store name", type: "bi" }, { k: "address", label: "Address", type: "bi" }, { k: "hours", label: "Opening hours", type: "bi" },
+      { k: "phone", label: "Phone" }, { k: "whatsapp", label: "WhatsApp number (e.g. 0501234567)", help: 'Used for "Send order on WhatsApp".' }, { k: "email", label: "Email", type: "email" }]} />
+    <SettingsForm title="Links & social" defs={[{ k: "mapUrl", label: "Map link" }, { k: "talabatUrl", label: "Talabat link" }, { k: "instagram", label: "Instagram link" }, { k: "tiktok", label: "TikTok link" },
+      { k: "whatsappCommunity", label: "WhatsApp community link" }, { k: "googleReview", label: "Google review link" }]} />
+    <SettingsForm title="Order rules" defs={[{ k: "trn", label: "TRN (empty = not VAT-registered: no VAT charged, plain invoices)" }, { k: "vatRate", label: "VAT % (prices include VAT)", type: "number", step: "0.01" }, { k: "lowStock", label: "Low-stock alert at", type: "number" },
+      { k: "phoneCountry", label: "Default phone country code", type: "select", options: [["+971", "🇦🇪 +971"], ["+966", "🇸🇦 +966"], ["+968", "🇴🇲 +968"], ["+974", "🇶🇦 +974"], ["+973", "🇧🇭 +973"], ["+965", "🇰🇼 +965"]] },
+      { k: "defaultLang", label: "Default shop language", type: "select", options: [["ar", "Arabic"], ["en", "English"]] }, { k: "storeOpen", label: "Store open for online orders", type: "check" },
+      ...(shop.live ? [] : [{ k: "adminPin", label: "Admin PIN (test version only)", help: "Replaced by real staff login in Stage 5." }])]} />
+    {shop.live ? <Panel title="Database"><p className="mb-3 text-sm">{shop.products.length} · {A("Copy catalogue to database")}: {A("Products")} + {A("Categories")} (upsert, safe to repeat)</p>
+      <Btn data-testid="upload-cat" disabled={busy !== null} onClick={async () => { if (!(await ask("Copy catalogue to database"))) return;
+        try { setBusy("0%"); await shop.uploadCatalogue((d, a) => setBusy(Math.round((d / a) * 100) + "%")); toast.success(A("Catalogue copied")); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } finally { setBusy(null); } }}>{busy ?? A("Copy catalogue to database")}</Btn></Panel>
+    : <Panel title="Test data" className="border border-[#f3c7c3]"><p className="mb-3">{A("Reload the demo products and settings.")} {A("Orders are kept.")}</p>
+      <Btn variant="danger" onClick={async () => { if (await ask("Reload demo products, categories, banners, zones, coupons and settings?")) { shop.resetDemo(true); toast.success(A("Demo reloaded")); } }}>{A("Reset demo catalogue")}</Btn></Panel>}{cUi}</>);
+}

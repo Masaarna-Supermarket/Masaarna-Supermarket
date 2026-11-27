@@ -1,0 +1,135 @@
+"use client";
+import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { AlertTriangle, Loader2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { toast } from "sonner";
+import { useT } from "../Providers";
+import { useShop } from "@/lib/store";
+import { cartItems, totals, useCart } from "@/lib/cart";
+import { COUNTRIES, cn, dayLabel, makeSlots, money, normPhone, validPhone, vatOf } from "@/lib/util";
+import { SumRows } from "./Overlays";
+import { Empty } from "./ProductCard";
+
+const field = "w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 outline-none focus:border-brand-500";
+const errCls = "border-bad bg-[#fff7f6]";
+
+export function Checkout() {
+  const { lang, t, L } = useT(); const router = useRouter();
+  const shop = useShop(); const s = shop.settings;
+  const { lines, coupon, clear, addMyOrder } = useCart();
+  const items = useMemo(() => cartItems(lines, shop.products), [lines, shop.products]);
+  const zones = shop.zones.filter((z) => z.active);
+  const [f, setF] = useState({ name: "", cc: s.phoneCountry || "+971", phone: "", email: "", method: "delivery" as "delivery" | "pickup", zone: zones[0]?.id || "", building: "", notes: "", slot: "", pay: "cod" });
+  const [errs, setErrs] = useState<Record<string, string>>({}), [summary, setSummary] = useState<string[]>([]), [busy, setBusy] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const slots = useMemo(() => makeSlots(s), [s]);
+  const used = (k: string) => shop.orders.filter((o) => o.slot.key === k && o.status !== "cancelled").length;
+  const firstFree = slots.find((x) => used(x.key) < s.slotCapacity)?.key || "";
+  const slotKey = f.slot || firstFree; // first free slot is pre-selected
+  const zone = f.method === "pickup" ? null : zones.find((z) => z.id === f.zone) || null;
+  const tt = totals(items, zone, coupon, shop.coupons, vatOf(s));
+  const short = tt.minOrder && tt.subtotal < tt.minOrder ? tt.minOrder - tt.subtotal : 0;
+  const set = (k: keyof typeof f, v: string) => { setF((x) => ({ ...x, [k]: v })); setErrs((e) => { const n = { ...e }; delete n[k]; return n; }); };
+  if (!items.length) return <div className="mx-auto max-w-3xl px-4"><Empty emoji="🛒" title={t("emptyCart")}><Link href={`/${lang}/`} className="rounded-full bg-brand-600 px-6 py-2.5 font-bold text-white">{t("startShopping")}</Link></Empty></div>;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const er: Record<string, string> = {}, sum: string[] = [];
+    if (!s.storeOpen) sum.push(t("closed"));
+    if (!f.name.trim()) er.name = `${t("name")}: ${t("required")}`;
+    if (!validPhone(f.cc, f.phone)) er.phone = f.cc === "+971" ? t("badPhone") : `${t("phone")}: ${t("required")}`;
+    if (f.method === "delivery" && !f.building.trim()) er.building = `${t("building")}: ${t("required")}`;
+    if (!slotKey) er.slot = t("slotNeeded");
+    if (short) sum.push(t("belowMin", { m: money(tt.minOrder, lang), a: money(short, lang) }));
+    const all = [...Object.values(er), ...sum];
+    setErrs(er);
+    if (all.length) {
+      // Problems stay visible for 6 seconds (D-20): box at the top, red toast, fields outlined, scroll to the first one.
+      setSummary(all); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setSummary([]), 6000);
+      toast.error(`⚠️ ${all[0]}`, { duration: 6000 });
+      const first = document.querySelector<HTMLElement>(`[data-f="${Object.keys(er)[0]}"]`) || document.getElementById("errSummary");
+      first?.scrollIntoView({ block: "center", behavior: "smooth" }); first?.querySelector<HTMLElement>("input,select")?.focus({ preventScroll: true });
+      return;
+    }
+    setSummary([]); setBusy(true);
+    const slot = slots.find((x) => x.key === slotKey)!;
+    try {
+      const order = await shop.placeOrder({
+        customer: { name: f.name.trim(), phone: normPhone(f.cc, f.phone), country: f.cc, email: f.email.trim() },
+        method: f.method, address: zone ? { zone: zone.id, zoneName: zone.name, building: f.building.trim(), notes: f.notes.trim() } : null,
+        slot, payment: f.pay, lines: items.map((x) => ({ id: x.p.id, variant: x.v?.id || null, qty: x.qty })),
+        subtotal: tt.subtotal, discount: tt.discount, delivery: tt.delivery, total: tt.total, vat: tt.vat, coupon: tt.couponOk, lang,
+      });
+      clear(); addMyOrder(order.id);
+      router.push(`/${lang}/order/?id=${order.id}`);
+    } catch (err) {
+      setBusy(false);
+      const m = String((err as Error).message || err);
+      toast.error(`⚠️ ${m.startsWith("SLOT_FULL") ? t("full") : /NO_STOCK|ITEM_GONE/.test(m) ? t("outOfStock") : m}`, { duration: 6000 });
+    }
+  }
+  const box = "rounded-2xl bg-white p-4 shadow-card sm:p-5";
+  const err = (k: string) => errs[k] ? <em className="text-sm font-semibold not-italic text-bad">{errs[k]}</em> : null;
+  return (
+    <div className="mx-auto max-w-[1180px] px-4">
+      <h1 className="my-5 text-3xl font-extrabold">{t("checkout")}</h1>
+      {!s.storeOpen && <div className="mb-3 rounded-xl bg-[#fff4e5] p-3 font-bold text-warn">{t("closed")}</div>}
+      <AnimatePresence>{summary.length > 0 && (
+        <motion.div id="errSummary" role="alert" data-testid="err-summary" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+          className="sticky top-24 z-20 mb-4 rounded-xl border-[1.5px] border-bad bg-[#fdecea] p-3.5 text-[#7a1c15] shadow-card">
+          <b className="flex items-center gap-2"><AlertTriangle className="size-5" />{t("fixErrors")}</b>
+          <ul className="mt-1.5 list-disc ps-6">{summary.map((m) => <li key={m}>{m}</li>)}</ul></motion.div>)}</AnimatePresence>
+      <form onSubmit={submit} noValidate className="grid items-start gap-5 lg:grid-cols-[1fr_380px]" data-testid="checkout">
+        <div className="grid gap-4">
+          <div role="group" aria-labelledby="co-s1" className={box}><h2 id="co-s1" className="mb-3 text-lg font-extrabold">1. {t("contact")}</h2>
+            <div className="grid gap-3">
+              <label className="grid gap-1" data-f="name"><span className="text-sm font-semibold">{t("name")}</span>
+                <input className={cn(field, errs.name && errCls)} value={f.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" name="name" />{err("name")}</label>
+              <div className="grid gap-1" data-f="phone"><span className="text-sm font-semibold">{t("phone")}</span>
+                <div className="grid grid-cols-[minmax(120px,170px)_1fr] gap-2" dir="ltr">
+                  <select aria-label={t("country")} className={field} value={f.cc} onChange={(e) => set("cc", e.target.value)} name="cc">
+                    {COUNTRIES.map(([c, fl, en, ar]) => <option key={c} value={c}>{fl} {c} {lang === "ar" ? ar : en}</option>)}</select>
+                  <input className={cn(field, errs.phone && errCls)} value={f.phone} onChange={(e) => set("phone", e.target.value)} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="5X XXX XXXX" name="phone" /></div>{err("phone")}</div>
+              <label className="grid gap-1"><span className="text-sm font-semibold">{t("email")}</span><input className={field} value={f.email} onChange={(e) => set("email", e.target.value)} type="email" autoComplete="email" name="email" /></label>
+            </div></div>
+          <div role="group" aria-labelledby="co-s2" className={box}><h2 id="co-s2" className="mb-3 text-lg font-extrabold">2. {t("method")}</h2>
+            <div className="grid gap-3">
+              <div className="flex flex-wrap gap-2">{(["delivery", ...(s.pickup ? ["pickup"] : [])] as ("delivery" | "pickup")[]).map((m) => (
+                <label key={m} className={cn("flex min-w-40 flex-1 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] p-3", f.method === m ? "border-brand-600 bg-brand-50" : "border-line")}>
+                  <input type="radio" name="method" value={m} checked={f.method === m} onChange={() => set("method", m)} className="accent-brand-600" />{m === "delivery" ? `🚚 ${t("deliveryM")}` : `🏪 ${t("pickupM")}`}</label>))}</div>
+              {f.method === "delivery" && (<>
+                <label className="grid gap-1"><span className="text-sm font-semibold">{t("area")}</span>
+                  <select className={field} value={f.zone} onChange={(e) => set("zone", e.target.value)} name="zone">{zones.map((z) => <option key={z.id} value={z.id}>{L(z.name)}: {money(z.fee, lang)}</option>)}</select></label>
+                <label className="grid gap-1" data-f="building"><span className="text-sm font-semibold">{t("building")}</span>
+                  <input className={cn(field, errs.building && errCls)} value={f.building} onChange={(e) => set("building", e.target.value)} autoComplete="street-address" name="building" />{err("building")}</label>
+                <label className="grid gap-1"><span className="text-sm font-semibold">{t("notesF")}</span><input className={field} value={f.notes} onChange={(e) => set("notes", e.target.value)} name="notes" /></label></>)}
+              <div className="grid gap-1.5" data-f="slot"><span className="text-sm font-semibold">{t("slot")}</span>
+                <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2 rounded-xl", errs.slot && "ring-2 ring-bad")} data-testid="slots">
+                  {slots.map((x) => { const full = used(x.key) >= s.slotCapacity; return (
+                    <label key={x.key} className={cn("flex cursor-pointer items-start gap-2 rounded-xl border-[1.5px] p-2 text-sm font-bold", slotKey === x.key ? "border-brand-600 bg-brand-50" : "border-line", full && "cursor-not-allowed opacity-50")}>
+                      <input type="radio" name="slot" disabled={full} checked={slotKey === x.key} onChange={() => set("slot", x.key)} className="mt-1 accent-brand-600" />
+                      <span><small className="block font-normal text-muted">{dayLabel(x.start, lang)}</small><bdi dir="ltr">{x.label}</bdi>{full ? ` · ${t("full")}` : ""}</span></label>); })}
+                </div>{err("slot")}</div>
+            </div></div>
+          <div role="group" aria-labelledby="co-s3" className={box}><h2 id="co-s3" className="mb-3 text-lg font-extrabold">3. {t("payment")}</h2>
+            <div className="grid gap-2">{(["cod", "ziina", "tabby", "tamara"] as const).map((k) => { const on = s.payments[k]; return (
+              <label key={k} className={cn("flex items-center gap-3 rounded-xl border-[1.5px] p-3", f.pay === k ? "border-brand-600 bg-brand-50" : "border-line", on ? "cursor-pointer" : "cursor-not-allowed opacity-55")}>
+                <input type="radio" name="pay" disabled={!on} checked={f.pay === k} onChange={() => set("pay", k)} className="accent-brand-600" />{t(k)}
+                {!on && <em className="ms-auto rounded-full bg-sand px-2 text-xs not-italic">{t("soon")}</em>}</label>); })}</div></div>
+        </div>
+        <aside className={cn(box, "lg:sticky lg:top-28")} data-testid="summary">
+          <h3 className="mb-2 text-lg font-extrabold">{t("orderSummary")}</h3>
+          <div className="grid max-h-60 gap-1.5 overflow-auto text-sm">{items.map((x) => (<div key={x.p.id + (x.v?.id || "")} className="flex justify-between gap-3">
+            <span>{x.qty} × {L(x.p.name)}{x.v ? ` (${L(x.v.label)})` : ""}</span><b className="whitespace-nowrap">{money(x.total, lang)}</b></div>))}</div>
+          <hr className="my-3 border-line" /><SumRows tt={tt} />
+          {short > 0 && <p className="mt-2 font-semibold text-warn">{t("belowMin", { m: money(tt.minOrder, lang), a: money(short, lang) })}</p>}
+          <motion.button whileTap={{ scale: .97 }} disabled={busy} data-testid="place" className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-600 text-lg font-extrabold text-white hover:bg-brand-700 disabled:opacity-70">
+            {busy && <Loader2 className="size-5 animate-spin" />}{t("placeOrder")} · {money(tt.total, lang)}</motion.button>
+          <p className="mt-2.5 text-center text-xs text-muted">{t("consent")} <Link href={`/${lang}/page/terms/`} className="underline">{t("termsP")}</Link> · <Link href={`/${lang}/page/privacy/`} className="underline">{t("privacy")}</Link></p>
+        </aside>
+      </form>
+    </div>
+  );
+}

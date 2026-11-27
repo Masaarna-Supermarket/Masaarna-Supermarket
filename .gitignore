@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Masaarna
+.env.local
+config.local.*
+!.env.example
+
+# Phenix probe results (business data)
+phenix/probe-output/

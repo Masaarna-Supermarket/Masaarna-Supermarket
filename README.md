@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Masaarna Supermarket — Online Store & Admin (v1.0)
 
-## Getting Started
+Online supermarket for **Masaarna Supermarket** (Tilal City · Siyouh · Sharjah, UAE): Arabic + English storefront and a CS-Cart-style admin panel, built on a modern stack.
 
-First, run the development server:
+> **Rule for every developer (human or AI):** read `docs/HANDOVER.md`, `docs/PROJECT_STATUS.md` and `docs/DECISIONS.md` before starting any task. Update `CHANGELOG.md`, `docs/PROJECT_STATUS.md` and `docs/TODO.md` when you finish.
+
+## Stack
+
+| Part | Choice |
+|---|---|
+| Framework | **Next.js 16** (App Router, TypeScript), static export: one HTML page per product/category/language |
+| Styling | **Tailwind CSS 4** with Masaarna brand tokens (`src/app/globals.css`) |
+| UI | **Radix UI** (dialogs, drawers, menus, switches), **Embla** carousels, **Motion** animations, **lucide** icons, **Sonner** toasts |
+| State | **Zustand** (shop data, cart/favourites saved on the device) |
+| Data | Demo mode in the browser now → **Supabase** when keys are set (`supabase/schema.sql`) |
+| Font | Tajawal (Arabic + Latin), shipped with the site |
+| Tests | Playwright end-to-end (`tests/e2e.mjs`, 49 checks) |
+| Hosting | GitHub Pages (free, `.github/workflows/pages.yml`) → Cloudflare later |
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install          # once
+npm run dev          # live preview while editing → http://localhost:3000/ar/
+npm run build        # builds the static site into out/
+npm start            # serves out/ → http://localhost:3000/
+npm test             # build + all end-to-end checks
+npm run import:excel # rebuild demo catalogue from assets/Masaarna_Talabat_Fix_List_SHARE.xlsx
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Where | Address |
+|---|---|
+| Shop (Arabic, default) | `/ar/` |
+| Shop (English) | `/en/` |
+| Admin | `/ar/admin/` or `/en/admin/` · owner PIN **1234** (test only; change in Admin → Settings) |
+| Design studio | Log in to admin, then sidebar → **Design on storefront** (or open `/ar/?studio=theme`) |
+| Test coupons | `WELCOME10` (10% over AED 40), `FREEDEL` (free delivery over AED 30) |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Demo mode:** until Supabase keys are added (`.env.local`, see `.env.example`), every browser keeps its own products and orders. Fine for testing flows; not for real customers.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Folder layout
 
-## Learn More
+```
+masaarna supermarket MV/
+├── README.md · CHANGELOG.md · package.json · .env.example
+├── docs/            PROJECT_STATUS · HANDOVER · TECHNICAL_DOCUMENTATION · TODO · KNOWN_ISSUES · DECISIONS · REQUIREMENTS · recon/
+├── src/
+│   ├── app/[lang]/(shop)/   storefront pages (home, c/[cat], p/[slug], search, sale, checkout, order, track, account, favourites, stores, page/[slug])
+│   ├── app/[lang]/admin/    admin panel
+│   ├── components/shop/     header, footer, product card/rails, cart drawer, checkout, order views…
+│   ├── components/admin/    admin screens + Arabic labels (i18n.ts)
+│   ├── lib/                 types, store (data), cart, automation (order statuses), i18n, util
+│   ├── data/catalog.json    demo catalogue (from the Talabat Excel)
+│   └── fonts/               Tajawal
+├── public/          logo, QR codes, favicon, manifest, language redirect (index.html)
+├── assets/          originals: logo, flyer QR strip, QR PDF, Talabat Excel
+├── phenix/          read-only Phenix probe + Postman files (Stage 11)
+├── supabase/        database + security rules + automatic statuses (Stage 5)
+├── tools/           excel_to_demo.py · serve.mjs
+├── tests/           e2e.mjs
+├── archive/         previous version 0.3 (plain HTML/JS), kept for reference
+└── .github/workflows/pages.yml
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Security
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Never put passwords, API keys or tokens in this repo, in docs, or in chat. Supabase *anon* keys are public by design; everything secret goes into the host's secret store.

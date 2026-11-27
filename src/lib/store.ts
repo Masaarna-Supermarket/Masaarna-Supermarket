@@ -1,0 +1,237 @@
+"use client";
+// Shop data in one place (Zustand). Two backends, same actions:
+//  • DEMO (default): data lives in this browser (localStorage), seeded from the Talabat Excel catalogue.
+//  • LIVE: set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY → Supabase (supabase/schema.sql). Stage 5.
+// Prices, stock and slot capacity are re-checked when an order is placed (in the database when live).
+import { create } from "zustand";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { PERMS, type Banner, type Category, type Coupon, type LogItem, type Order, type OrderStatus, type Perm, type Product, type Settings, type Zone } from "./types";
+export type LiveStaff = { email: string; name: string; perms: Perm[]; owner: boolean; active: boolean };
+import { DEMO_VERSION, demoBanners, demoCategories, demoCoupons, demoProducts, demoSettings, demoZones } from "./demo";
+import { advance } from "./automation";
+
+type Kinds = { products: Product; categories: Category; banners: Banner; zones: Zone; coupons: Coupon };
+export type Kind = keyof Kinds;
+const KINDS: Kind[] = ["products", "categories", "banners", "zones", "coupons"];
+const keyOf = (k: Kind) => (k === "coupons" ? "code" : "id");
+
+export type OrderDraft = Omit<Order, "id" | "number" | "createdAt" | "status" | "history" | "lines"> & {
+  lines: { id: string; variant: string | null; qty: number }[];
+};
+
+type State = {
+  ready: boolean; live: boolean;
+  products: Product[]; categories: Category[]; banners: Banner[]; zones: Zone[]; coupons: Coupon[];
+  settings: Settings; orders: Order[]; log: LogItem[];
+  init: () => Promise<void>;
+  reload: () => void;
+  saveItem: <K extends Kind>(kind: K, item: Kinds[K]) => Promise<void>;
+  removeItem: (kind: Kind, id: string) => Promise<void>;
+  saveSettings: (patch: Partial<Settings>) => Promise<void>;
+  placeOrder: (d: OrderDraft) => Promise<Order>;
+  updateOrder: (id: string, patch: Partial<Order>, note?: string) => Promise<void>;
+  runAutomation: () => Promise<number>;
+  trackOrder: (number: string, phone: string) => Promise<Order | null>;
+  resetDemo: (keepOrders?: boolean) => void;
+  addLog: (action: string, detail: string) => void;
+  // live mode (Supabase): real staff accounts, data protected by Row Level Security
+  staffSignIn: (email: string, password: string) => Promise<{ name: string; perms: Perm[] } | string>;
+  staffSignOut: () => Promise<void>;
+  loadStaffData: () => Promise<void>;
+  listStaff: () => Promise<LiveStaff[]>;
+  saveStaff: (s: LiveStaff) => Promise<void>;
+  removeStaff: (email: string) => Promise<void>;
+  uploadCatalogue: (onStep?: (done: number, all: number) => void) => Promise<number>;
+};
+
+const ls = {
+  get<T>(k: string, d: T): T { try { const v = localStorage.getItem("ms_" + k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } },
+  set(k: string, v: unknown) { try { localStorage.setItem("ms_" + k, JSON.stringify(v)); } catch (e) { console.warn("storage blocked/full", e); } },
+};
+const phoneKey = (s: string) => String(s || "").replace(/\D/g, "").slice(-9);
+let sb: SupabaseClient | null = null;
+
+function seedDemo(keepOrders: boolean) {
+  ls.set("products", demoProducts); ls.set("categories", demoCategories); ls.set("banners", demoBanners);
+  ls.set("zones", demoZones); ls.set("coupons", demoCoupons); ls.set("settings", demoSettings);
+  if (!keepOrders) { ls.set("orders", []); ls.set("log", []); }
+  ls.set("seeded", DEMO_VERSION);
+}
+const fromLocal = () => ({
+  products: ls.get<Product[]>("products", demoProducts), categories: ls.get<Category[]>("categories", demoCategories),
+  banners: ls.get<Banner[]>("banners", demoBanners), zones: ls.get<Zone[]>("zones", demoZones), coupons: ls.get<Coupon[]>("coupons", demoCoupons),
+  settings: { ...demoSettings, ...ls.get<Partial<Settings>>("settings", {}) }, orders: ls.get<Order[]>("orders", []), log: ls.get<LogItem[]>("log", []),
+});
+
+export const useShop = create<State>((set, get) => ({
+  ready: false, live: false,
+  // Server render / first paint uses the built-in catalogue, so pages are complete for search engines.
+  products: demoProducts, categories: demoCategories, banners: demoBanners, zones: demoZones, coupons: demoCoupons,
+  settings: demoSettings, orders: [], log: [],
+
+  async init() {
+    if (get().ready) return;
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (url && key) {
+      try {
+        const { createClient } = await import("@supabase/supabase-js");
+        sb = createClient(url, key);
+        const next: Partial<State> = {};
+        for (const k of KINDS) {
+          const { data, error } = await sb.from(k).select("*");
+          if (error) throw error;
+          (next as Record<string, unknown>)[k] = data.map((r: { data: object; id?: string; code?: string }) => ({ ...r.data, [keyOf(k)]: r[keyOf(k) as "id"] }));
+        }
+        const s = await sb.from("settings").select("data").eq("id", 1).maybeSingle();
+        next.settings = { ...demoSettings, ...(s.data?.data || {}) };
+        set({ ...next, live: true, ready: true });
+        return;
+      } catch (e) { console.error("Supabase failed, using demo mode", e); sb = null; }
+    }
+    if (ls.get<number>("seeded", 0) !== DEMO_VERSION) seedDemo(false);
+    set({ ...fromLocal(), ready: true });
+    // one-off fixes for browsers seeded before 27 Nov 2026 (keeps their test orders and design)
+    { const cur = get().settings, fix: Partial<Settings> = {};
+      if (!cur.whatsapp) fix.whatsapp = demoSettings.whatsapp;
+      if (cur.googleReview === "https://www.google.com/search?q=masaarna+supermarket+sharjah+reviews") fix.googleReview = demoSettings.googleReview;
+      if (cur.hours?.en === "Daily 7:00 AM – 1:00 AM") Object.assign(fix, { hours: demoSettings.hours, slotStart: 10, slotEnd: 24 });
+      if (Object.keys(fix).length) { set({ settings: { ...cur, ...fix } }); ls.set("settings", { ...cur, ...fix }); } }
+    addEventListener("storage", (e) => { if (e.key?.startsWith("ms_") && !e.key.startsWith("ms_cart")) get().reload(); });
+  },
+  reload() { if (!sb) set(fromLocal()); },
+
+  async saveItem(kind, item) {
+    const k = keyOf(kind) as keyof typeof item;
+    const it = item as unknown as Record<string, string>;
+    if (!it[k as string]) it[k as string] = kind[0] + Date.now().toString(36);
+    const list = [...(get()[kind] as Kinds[typeof kind][])];
+    const i = list.findIndex((x) => (x as unknown as Record<string, string>)[k as string] === it[k as string]);
+    if (i >= 0) list[i] = item; else list.push(item);
+    set({ [kind]: list } as Partial<State>);
+    if (sb) { const { error } = await sb.from(kind).upsert({ [keyOf(kind)]: it[k as string], data: item }); if (error) throw error; }
+    else ls.set(kind, list);
+    get().addLog(`${kind}.save`, it[k as string]);
+  },
+  async removeItem(kind, id) {
+    const k = keyOf(kind);
+    const list = (get()[kind] as unknown as Record<string, string>[]).filter((x) => x[k] !== id);
+    set({ [kind]: list } as Partial<State>);
+    if (sb) { const { error } = await sb.from(kind).delete().eq(k, id); if (error) throw error; }
+    else ls.set(kind, list);
+    get().addLog(`${kind}.delete`, id);
+  },
+  async saveSettings(patch) {
+    const settings = { ...get().settings, ...patch };
+    set({ settings });
+    if (sb) { const { adminPin: _p, staff: _s, ...pub } = settings; void _p; void _s; const { error } = await sb.from("settings").upsert({ id: 1, data: pub }); if (error) throw error; }
+    else ls.set("settings", settings);
+    get().addLog("settings.save", Object.keys(patch).join(", "));
+  },
+
+  async placeOrder(d) {
+    if (sb) {
+      const { data, error } = await sb.rpc("place_order", { payload: d });
+      if (error) throw new Error(error.message);
+      set({ orders: [data as Order, ...get().orders] });
+      return data as Order;
+    }
+    const { products, settings } = fromLocal(); // re-read: another tab may have changed stock/prices
+    const lines = d.lines.map((l) => {
+      const p = products.find((x) => x.id === l.id);
+      if (!p || !p.active) throw new Error("ITEM_GONE:" + l.id);
+      if (p.stock < l.qty) throw new Error("NO_STOCK:" + l.id);
+      const v = l.variant ? p.variants.find((x) => x.id === l.variant) || null : null;
+      return { id: p.id, variant: v ? v.id : null, name: p.name, vlabel: v ? v.label : null, qty: l.qty, price: v ? v.price : p.price };
+    });
+    const orders = ls.get<Order[]>("orders", []);
+    const used = orders.filter((o) => o.slot.key === d.slot.key && o.status !== "cancelled").length;
+    if (used >= settings.slotCapacity) throw new Error("SLOT_FULL");
+    for (const l of lines) { const p = products.find((x) => x.id === l.id)!; p.stock -= l.qty; p.sold = (p.sold || 0) + l.qty; }
+    const seq = ls.get("seq", 1000) + 1; ls.set("seq", seq);
+    const now = Date.now();
+    const order: Order = { ...d, lines, id: "o" + seq, number: "MS-" + seq, status: "new", createdAt: now, history: [{ status: "new", at: now }] };
+    ls.set("products", products); ls.set("orders", [order, ...orders]);
+    set({ products, orders: [order, ...orders] });
+    get().addLog("order.create", order.number);
+    return order;
+  },
+  async updateOrder(id, patch, note) {
+    const orders = sb ? [...get().orders] : ls.get<Order[]>("orders", []);
+    const o = orders.find((x) => x.id === id); if (!o) return;
+    let products = get().products;
+    if (patch.status && patch.status !== o.status) {
+      o.history = [...o.history, { status: patch.status as OrderStatus, at: Date.now(), note }];
+      if (patch.status === "cancelled") {
+        products = products.map((p) => { const l = o.lines.find((x) => x.id === p.id); return l ? { ...p, stock: p.stock + l.qty } : p; });
+      }
+    }
+    Object.assign(o, patch);
+    set({ orders, products });
+    if (sb) { const { error } = await sb.from("orders").update({ status: o.status, history: o.history, staff_note: o.staffNote || null, data: o }).eq("id", id); if (error) throw error; }
+    else { ls.set("orders", orders); ls.set("products", products); }
+    get().addLog("order.update", `${o.number} → ${o.status}`);
+  },
+  async runAutomation() {
+    if (sb) return 0; // the database does it every minute
+    const s = get().settings;
+    let changed = 0;
+    const orders = ls.get<Order[]>("orders", []).map((o) => { const n = advance(o, s); if (n) changed++; return n || o; });
+    if (changed) { ls.set("orders", orders); set({ orders }); get().addLog("orders.auto", `${changed} order(s) moved forward automatically`); }
+    return changed;
+  },
+  async trackOrder(number, phone) {
+    if (sb) { const { data, error } = await sb.rpc("track_order", { p_number: number.trim(), p_phone: phone }); return error ? null : (data as Order); }
+    await get().runAutomation();
+    const orders = ls.get<Order[]>("orders", []);
+    return orders.find((o) => o.number.toLowerCase() === number.trim().toLowerCase() && phoneKey(o.customer.phone) === phoneKey(phone)) || null;
+  },
+  resetDemo(keepOrders = true) { seedDemo(keepOrders); set(fromLocal()); },
+  async staffSignIn(email, password) {
+    if (!sb) return "Database not connected";
+    const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) return error.message;
+    const { data } = await sb.from("staff").select("*").eq("email", email.trim().toLowerCase()).maybeSingle();
+    if (!data || !data.active) { await sb.auth.signOut(); return "This login is not on the staff list"; }
+    await get().loadStaffData();
+    return { name: data.name, perms: data.owner ? [...PERMS] : (data.perms as Perm[]) };
+  },
+  async staffSignOut() { if (sb) await sb.auth.signOut(); },
+  async loadStaffData() {
+    if (!sb) return;
+    const next: Partial<State> = {};
+    for (const k of KINDS) { const { data } = await sb.from(k).select("*"); if (data) (next as Record<string, unknown>)[k] = data.map((r: { data: object; id?: string; code?: string }) => ({ ...r.data, [keyOf(k)]: r[keyOf(k) as "id"] })); }
+    const o = await sb.from("orders").select("data,status,history,staff_note").order("created_at", { ascending: false }).limit(500);
+    if (o.data) next.orders = o.data.map((r: { data: Order; status: OrderStatus; history: Order["history"]; staff_note: string | null }) => ({ ...r.data, status: r.status, history: r.history, staffNote: r.staff_note || undefined }));
+    const l = await sb.from("activity_log").select("*").order("at", { ascending: false }).limit(300);
+    if (l.data) next.log = l.data.map((r: { at: string; action: string; detail: string; who: string }) => ({ at: Date.parse(r.at), action: r.action, detail: r.detail, who: r.who }));
+    set(next);
+  },
+  async listStaff() { if (!sb) return []; const { data, error } = await sb.from("staff").select("*").order("created_at"); if (error) throw error; return data as LiveStaff[]; },
+  async saveStaff(s) { if (!sb) return; const { error } = await sb.from("staff").upsert({ ...s, email: s.email.trim().toLowerCase() }); if (error) throw error; get().addLog("staff.save", s.email); },
+  async removeStaff(email) { if (!sb) return; const { error } = await sb.from("staff").delete().eq("email", email); if (error) throw error; get().addLog("staff.delete", email); },
+  async uploadCatalogue(onStep) {
+    // owner only (RLS): copies the built-in catalogue (real prices merged) into the database, 200 rows at a time
+    if (!sb) return 0;
+    const all = [...demoCategories.map((c) => ["categories", c.id, c] as const), ...demoProducts.map((p) => ["products", p.id, p] as const)];
+    let done = 0;
+    for (const kind of ["categories", "products"] as const) {
+      const rows = all.filter((r) => r[0] === kind).map((r) => ({ id: r[1], data: r[2] }));
+      for (let i = 0; i < rows.length; i += 200) {
+        const { error } = await sb.from(kind).upsert(rows.slice(i, i + 200)); if (error) throw error;
+        done += Math.min(200, rows.length - i); onStep?.(done, all.length);
+      }
+    }
+    await get().loadStaffData(); get().addLog("catalogue.upload", `${done} rows`);
+    return done;
+  },
+  addLog(action, detail) {
+    let who = "system";
+    try { who = sessionStorage.getItem("ms_admin_name") || "system"; } catch {}
+    const log = [{ at: Date.now(), action, detail, who }, ...get().log].slice(0, 500);
+    set({ log });
+    if (!sb) ls.set("log", log);
+    if (sb) void sb.from("activity_log").insert({ action, detail }).then(() => {});
+  },
+}));
+
+export const isLive = () => !!sb;

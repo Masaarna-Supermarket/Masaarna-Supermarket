@@ -1,0 +1,36 @@
+# TODO
+
+## Waiting on Saad
+- [ ] OK to push v1.1 to the public GitHub repo (old shop moved to `legacy/`)
+- [ ] Supabase (recommended) or keep MongoDB Atlas + add a server? (D-38)
+- [ ] Use the 732 products (prices + stock) from the old `products.json` as real prices?
+- [ ] Change the database password pasted in chat (27 Nov) and the Cloudflare token (25 Nov)
+- [ ] Where is `talabat_full_minue(AutoRecovered).xlsx` (732 items with sale prices, mentioned in Sept docs)? It can replace the demo prices
+- [ ] **Revoke the Cloudflare token shared in chat on 25 Nov** (K-01)
+- [ ] Try the test version (shop + admin PIN 1234) and list changes
+- [ ] Free hosting: create a GitHub account/repo (or give Claude repo access) → approve publishing
+- [ ] Free Supabase project for Masaarna (Saad already uses Supabase) → share project URL + anon key (public key, OK in chat)
+- [ ] **Price list** (code/barcode + price + stock) to replace demo prices · logo in high resolution
+- [ ] Store WhatsApp number, TRN (VAT number) for invoices, real delivery fees/areas/hours
+- [ ] Texts for About / Terms / Privacy / Returns (or ask Claude to draft)
+- [ ] Ziina, Tabby, Tamara merchant sign-ups (trade licence) → sandbox keys
+- [ ] Phenix (production PC, D-37): ask Phenix support for a **read-only** `phenixtoken`; only then a supervised read-only test, outside shop hours
+- [ ] Reply on D-32 (glass tab bar / sidebar)
+- [ ] **Phenix PC session**: Claude desktop app + a work folder added, DataService running (port?), read-only Phenix user or `phenixtoken`, company ID + branch ID
+- [ ] Later: Talabat partner credentials · domain
+
+- [ ] Google Business "ask for reviews" link (K-21)
+
+## Claude / developer next
+- [ ] Studio later (D-33): on-page text editing, icon replacement, video banners, skeleton sizing, AI assistant
+- [ ] Stage 5: load catalogue from Supabase (K-22), Supabase Auth for staff (K-24)
+- [ ] Driver "delivered" link (WhatsApp) to complete orders exactly (Phase 2)
+- [ ] Move product photos to own storage (Supabase/R2) before launch
+- [ ] Stage 5: apply `supabase/schema.sql`, staff login (replace PIN), test both modes
+- [ ] Phenix: map item/price/stock methods (read-only) → design incremental sync with `transaction_log_id`
+- [ ] Stage 6: publish to GitHub Pages after OK
+- [ ] Staff-created phone orders (CS-Cart "order management")
+- [ ] Order barcode on invoice, TRN on invoice
+- [ ] Payment dependencies (methods per delivery/pickup)
+- [ ] Customer accounts (login by mobile OTP), saved addresses
+- [ ] Phase 2 list in REQUIREMENTS.md (reviews, reward points, gift cards, RMA, bundles, feeds, pixels, AI…)

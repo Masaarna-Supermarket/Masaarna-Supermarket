@@ -1,0 +1,134 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { BarChart3, Boxes, ClipboardList, Cog, CreditCard, FileText, FolderTree, History, Megaphone, Plug, Truck, Users, UserCog, Zap, Menu, LogOut, Palette, Globe, ExternalLink } from "lucide-react";
+import { toast, Toaster } from "sonner";
+import { useShop, isLive } from "@/lib/store";
+import { PERMS, type Lang, type Perm, type Staff } from "@/lib/types";
+import { asset, cn } from "@/lib/util";
+import { adminT } from "./i18n";
+import { Btn, Ctx, inputCls, type AdminCtx } from "./kit";
+import { Dashboard, Orders, Customers, Log } from "./pages-orders";
+import { Products, Categories } from "./pages-catalog";
+import { Delivery, Automation, Marketing, Payments, Content, Integrations, StaffPage, SettingsPage } from "./pages-setup";
+
+export const PERM_LABEL: Record<Perm, string> = {
+  "orders.view": "View orders", "orders.status": "Change order status", "products.edit": "Edit products", "products.bulk": "Import / bulk edit", "categories.edit": "Edit categories",
+  "customers.view": "View customers", "delivery.edit": "Edit delivery", "marketing.edit": "Edit marketing", "payments.edit": "Edit payments", "content.edit": "Edit pages",
+  "settings.edit": "Edit settings", "staff.manage": "Manage staff", "log.view": "View activity log",
+};
+const NAV: [string, string, React.ElementType, Perm | null][] = [
+  ["dashboard", "Dashboard", BarChart3, null], ["orders", "Orders", ClipboardList, "orders.view"], ["products", "Products", Boxes, "products.edit"],
+  ["categories", "Categories", FolderTree, "categories.edit"], ["customers", "Customers", Users, "customers.view"], ["delivery", "Delivery", Truck, "delivery.edit"],
+  ["automation", "Automation", Zap, "settings.edit"], ["marketing", "Marketing", Megaphone, "marketing.edit"], ["payments", "Payments", CreditCard, "payments.edit"],
+  ["content", "Pages & content", FileText, "content.edit"], ["integrations", "Integrations", Plug, "settings.edit"], ["staff", "Staff & permissions", UserCog, "staff.manage"],
+  ["settings", "Settings", Cog, "settings.edit"], ["log", "Activity log", History, "log.view"],
+];
+const PAGES: Record<string, React.ComponentType> = { dashboard: Dashboard, orders: Orders, products: Products, categories: Categories, customers: Customers, delivery: Delivery,
+  automation: Automation, marketing: Marketing, payments: Payments, content: Content, integrations: Integrations, staff: StaffPage, settings: SettingsPage, log: Log };
+
+type Session = { name: string; perms: Perm[] };
+
+export function AdminApp({ lang }: { lang: Lang }) {
+  const A = useMemo(() => adminT(lang), [lang]);
+  const shop = useShop();
+  const [sess, setSess] = useState<Session | null>(null), [tab, setTab] = useState("dashboard"), [nav, setNav] = useState(false);
+  useEffect(() => {
+    shop.init().then(() => { shop.runAutomation(); if (isLive() && sessionStorage.getItem("ms_admin_sess")) void useShop.getState().loadStaffData(); });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring the signed-in session and tab from the browser
+    try { const s = sessionStorage.getItem("ms_admin_sess"); if (s) setSess(JSON.parse(s)); } catch {}
+    const h = () => setTab(location.hash.slice(1) || "dashboard"); h(); addEventListener("hashchange", h);
+    const id = setInterval(async () => { if (await useShop.getState().runAutomation()) toast(A("Status updated")); }, 30000);
+    return () => { removeEventListener("hashchange", h); clearInterval(id); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const can = (p: Perm) => !!sess && sess.perms.includes(p);
+  const ctx: AdminCtx = { lang, A, who: sess?.name || "", can };
+  const newCount = shop.orders.filter((o) => o.status === "new").length;
+  const other = lang === "ar" ? "en" : "ar";
+  const langBtn = <Link href={`/${other}/admin/${typeof location !== "undefined" ? location.hash : ""}`} data-testid="alang" className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line px-3 py-1.5 text-sm font-extrabold"><Globe className="size-4" />{lang === "ar" ? "English" : "عربي"}</Link>;
+  const toaster = <Toaster position="bottom-center" dir={lang === "ar" ? "rtl" : "ltr"} richColors closeButton toastOptions={{ duration: 2500 }} />;
+
+  if (!sess) return <Ctx.Provider value={ctx}><Login onIn={(s) => { setSess(s); sessionStorage.setItem("ms_admin_sess", JSON.stringify(s)); localStorage.setItem("ms_admin_studio", JSON.stringify({ ...s, exp: Date.now() + 12 * 3600e3 })); sessionStorage.setItem("ms_admin_name", s.name); useShop.getState().addLog("admin.login", s.name); }} langBtn={langBtn} />{toaster}</Ctx.Provider>;
+  const allowed = NAV.filter(([, , , p]) => !p || can(p));
+  const cur = allowed.find(([k]) => k === tab) ? tab : "dashboard";
+  const Page = PAGES[cur];
+  return (
+    <Ctx.Provider value={ctx}>
+      <div className="admin-bg grid min-h-dvh bg-[#f3f1ec] lg:grid-cols-[250px_1fr]">
+        <aside className={cn("fixed inset-y-0 start-0 z-40 flex w-[250px] flex-col bg-brand-700 text-brand-100 transition-transform lg:sticky lg:top-0 lg:h-dvh",
+          nav ? "translate-x-0" : "max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full")} data-testid="anav">
+          <a href={asset(`${lang}/`)} target="_blank" className="flex items-center gap-2.5 p-4 text-white"><img src={asset("img/logo-96.webp")} alt="" className="size-10 rounded-full" /><b>{A("Masaarna")}</b><small className="ms-auto opacity-70">{A("Admin")}</small></a>
+          {can("settings.edit") && <a href={asset(`${lang}/?studio=theme`)} target="_blank" data-testid="design-link" className="mx-2 mb-1 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2.5 font-bold text-white hover:bg-white/25"><Palette className="size-[18px]" />{A("Design on storefront")}</a>}
+          <nav className="grid gap-0.5 overflow-y-auto p-2" onClick={() => setNav(false)}>
+            {allowed.map(([k, label, Icon]) => (<a key={k} href={`#${k}`} className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5", cur === k ? "bg-white font-bold text-brand-700" : "hover:bg-white/10 hover:text-white")}>
+              <Icon className="size-[18px]" />{A(label)}{k === "orders" && newCount > 0 && <i className="ms-auto rounded-full bg-accent px-2 text-xs not-italic text-white">{newCount}</i>}</a>))}
+          </nav>
+          <div className="mt-auto flex items-center justify-between gap-2 p-4 text-sm">
+            <span className="rounded-full bg-white/15 px-2 py-0.5">{isLive() ? "Live" : A("Demo mode")}</span>
+            <button className="flex items-center gap-1 underline" onClick={() => { sessionStorage.removeItem("ms_admin_sess"); localStorage.removeItem("ms_admin_studio"); void useShop.getState().staffSignOut(); setSess(null); }} data-testid="logout"><LogOut className="size-4" />{A("Log out")}</button></div>
+        </aside>
+        {nav && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setNav(false)} />}
+        <div className="min-w-0">
+          <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-2.5">
+            <button className="grid size-10 place-items-center rounded-full hover:bg-sand lg:hidden" onClick={() => setNav(true)} aria-label="menu"><Menu /></button>
+            <span className="text-sm text-muted max-sm:hidden">👤 {sess.name} · {new Date().toLocaleDateString(lang === "ar" ? "ar-AE" : "en-AE", { weekday: "long", day: "numeric", month: "long" })}</span>
+            <span className="flex items-center gap-2">{langBtn}<a href={asset(`${lang}/`)} target="_blank" className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-brand-600 px-3 py-1.5 text-sm font-bold text-brand-700"><ExternalLink className="size-4" />{A("View shop ↗").replace(" ↗", "")}</a></span>
+          </header>
+          <main className="p-3 sm:p-6"><Page /></main>
+        </div>
+      </div>
+      {toaster}
+    </Ctx.Provider>
+  );
+}
+
+function Login({ onIn, langBtn }: { onIn: (s: Session) => void; langBtn: React.ReactNode }) {
+  const { A } = useAdminCtx();
+  const s = useShop((x) => x.settings);
+  const [who, setWho] = useState("owner"), [name, setName] = useState(""), [pin, setPin] = useState("");
+  const [email, setEmail] = useState(""), [pass, setPass] = useState(""), [busy, setBusy] = useState(false);
+  const staff: Staff[] = (s.staff || []).filter((x) => x.active);
+  const live = useShop((x) => x.live), ready = useShop((x) => x.ready);
+  if (!ready) return <div className="grid min-h-dvh place-items-center bg-cream"><div className="skeleton size-28 rounded-full" /></div>;
+  if (live) return (
+    <div className="grid min-h-dvh place-items-center bg-cream p-4">
+      <form className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-card" data-testid="login" onSubmit={async (e) => {
+        e.preventDefault(); setBusy(true);
+        const r = await useShop.getState().staffSignIn(email, pass); setBusy(false); setPass("");
+        if (typeof r === "string") return void toast.error(A("Wrong e-mail or password") + (r.includes("staff list") ? " · " + A("This login is not on the staff list") : ""), { duration: 6000, id: "pin" });
+        onIn(r);
+      }}>
+        <img src={asset("img/logo-240.webp")} alt="Masaarna Supermarket logo" className="mx-auto mb-2 size-28 rounded-full shadow-card" />
+        <h1 className="mb-4 text-2xl font-extrabold">{A("Masaarna Admin")}</h1>
+        <div className="grid gap-3 text-start">
+          <label className="grid gap-1"><span className="text-sm font-semibold">{A("E-mail")}</span><input className={inputCls} type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required name="email" autoComplete="username" /></label>
+          <label className="grid gap-1"><span className="text-sm font-semibold">{A("Password")}</span><input className={inputCls} type="password" dir="ltr" value={pass} onChange={(e) => setPass(e.target.value)} required name="password" autoComplete="current-password" /></label>
+          <Btn className="min-h-11 w-full text-base" disabled={busy}>{A("Sign in")}</Btn>
+        </div>
+        <div className="mt-4">{langBtn}</div>
+      </form>
+    </div>);
+  return (
+    <div className="grid min-h-dvh place-items-center bg-cream p-4">
+      <form className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-card" data-testid="login" onSubmit={(e) => {
+        e.preventDefault();
+        if (who === "owner") { if (pin === String(s.adminPin)) return onIn({ name: name.trim() || A("Owner"), perms: [...PERMS] }); }
+        else { const st = staff.find((x) => x.id === who); if (st && st.pin === pin) return onIn({ name: st.name, perms: st.perms }); }
+        toast.error(A("Wrong name or PIN"), { duration: 6000, id: "pin" });
+      }}>
+        <img src={asset("img/logo-240.webp")} alt="Masaarna Supermarket logo" className="mx-auto mb-2 size-28 rounded-full shadow-card" />
+        <h1 className="mb-4 text-2xl font-extrabold">{A("Masaarna Admin")}</h1>
+        <div className="grid gap-3 text-start">
+          <label className="grid gap-1"><span className="text-sm font-semibold">{A("Sign in as")}</span>
+            <select className={inputCls} value={who} onChange={(e) => setWho(e.target.value)} name="who"><option value="owner">{A("Owner")}</option>{staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+          {who === "owner" && <label className="grid gap-1"><span className="text-sm font-semibold">{A("Your name")}</span><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} name="name" autoComplete="name" /></label>}
+          <label className="grid gap-1"><span className="text-sm font-semibold">{A("PIN")}</span><input className={inputCls} type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} required name="pin" autoComplete="current-password" /></label>
+          <Btn className="min-h-11 w-full text-base">{A("Sign in")}</Btn>
+        </div>
+        <div className="mt-4">{langBtn}</div>
+        <p className="mt-3 text-xs text-muted">{A("Staff login is a test version: it protects screens, not data. Real accounts arrive with the database (Stage 5).")}</p>
+      </form>
+    </div>
+  );
+}
+import { useAdmin as useAdminCtx } from "./kit";

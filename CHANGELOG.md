@@ -1,0 +1,82 @@
+# CHANGELOG
+
+## [1.1.0] — 2026-11-27 — design right on the storefront
+### Added
+- **Design studio on the storefront** (UniTheme2 "less routine, more sales" ideas, rebuilt natively, D-33). Only a signed-in admin with the ability sees it; changes are a **draft** until Save.
+  - **Theme panel**: 7 colour schemes (incl. Ramadan night, UAE National Day) + custom colours, corner roundness, button shape, product card style, header size, glass look, stickers, quick view, price per kg; products per row **per device** (desktop / tablet / phone); settings search; reset to Masaarna default; panel side + dark panel remembered.
+  - **Edit layout**: home blocks outlined with a toolbar: drag, up/down, hide (hidden blocks stay as a compact bar).
+  - **Banner editor**: 4 types (emoji, text on background, products + text, image + text), 10 gradients from theme colours (follow the colour scheme) + 24 ready-made, alignment, text colour, up to 3 buttons, product picker (up to 20).
+  - **Phone & tablet frames**: the real mobile page with the draft applied.
+  - Admin bottom bar, collapsible to a round button; one tool at a time (unsaved changes block switching, 6-second message).
+- **Glass look** (D-32): floating glass bottom tab bar with active bubble, glass menus/header/admin sidebar; on by default, switchable.
+- Admin sidebar: "Design on storefront" link.
+- 17 new end-to-end checks (66 total).
+
+## [Unreleased]
+### Changed
+- Store hours 10:00 AM – 12:00 midnight; delivery slots 10:00–24:00.
+- No TRN yet → no VAT: "incl. VAT" hidden, invoice titled "Invoice"; new TRN field in Admin → Settings switches VAT and "Tax invoice" on (D-36).
+- Store WhatsApp = +971 6 715 8201 (confirmed); Google review button/QR link = write-a-review page of the Google listing. Old demo browsers are updated automatically.
+### Added
+- `phenix/`: read-only Phenix probe (PowerShell + .bat) and Postman collection/environment (no secrets).
+### Docs
+- Phenix item methods + field mapping; two-device note; D-30…D-32.
+- Phenix API notes (auth, URL format, incremental sync), roadmap, request 8.
+
+## [1.0.0] — 2026-11-25 — rebuilt on a modern stack
+### Changed
+- Whole site rebuilt with **Next.js 16 + TypeScript + Tailwind 4 + Radix UI + Embla + Motion + Zustand** (D-25, D-26). v0.3 kept in `archive/`.
+- Real page addresses: `/ar/p/<product>/`, `/ar/c/<category>/` (801 pre-built pages, Google product data on each product).
+- Root address always opens Arabic unless the visitor chose English (D-28).
+### Added
+- Swipeable product rows and banner slider, hover zoom on product photos, animated add-to-cart stepper, slide-in cart and menu.
+- Admin: 14-day revenue chart, **bulk edit** (price, % change, stock, category, show/hide), **CSV/Excel import with column matching + dry run**, **staff with per-person ticked abilities** (D-27, from the Sept 2026 decision).
+- Self-hosted Tajawal font; GitHub Pages sub-folder support; `.env.example`.
+### Fixed
+- Rows skipped by a fast scroll stayed as placeholders.
+- Arabic admin sidebar hidden on desktop; numbered labels not translated.
+- Photos that failed before the page was interactive showed a broken image.
+- Checkout form squeezed into a thin column; time ranges reversed in Arabic.
+
+## [0.3.0] — 2026-11-25
+### Added
+- Store logo everywhere (header, footer, loading screen, store page, admin, invoice, favicon, app icon).
+- Real social links + the store's own QR codes (WhatsApp community, location, Instagram, TikTok, Google review): footer "Scan & connect", store page, order page; topbar/footer/mobile-menu icons; editable in Admin → Settings.
+- Mobile bottom navigation (Home, Categories, Search, Favourites, Cart); arrows on product rails.
+### Fixed
+- Oversized "Start shopping" button on mobile.
+
+## [0.2.0] — 2026-11-25
+### Added
+- Demo catalogue from Saad's Talabat Excel (351 active items, 11 categories, photo links, kg items with 250 g/500 g/1 kg); `tools/excel_to_demo.py`.
+- Automatic order statuses (`js/automation.js`, Admin → Automation, `auto_advance_orders()` + pg_cron in schema).
+- Admin in Arabic and English (`js/admin-i18n.js`), Arabic default.
+- UniTheme-style storefront parts: side category menu, clickable mega menu, deals of the day + countdown, quick view, category blocks, features strip, mobile slide-in menu, back-to-top, sticky header.
+- Favourites with "Add all to cart", "Save for later" in cart, Buy again, Recently viewed.
+- Phone country picker (+971 default), numbers stored as +971….
+- 6-second error box + red toasts, fields outlined; broken photos fall back to a tile.
+- `tools/build.mjs` bundles → pages work when opened straight from a file.
+### Removed
+- Compare feature; terms checkbox (replaced by consent line).
+### Fixed
+- Orders showed "Today" forever: slots now keep their real date.
+
+## [0.1.0] — 2026-11-25
+### Added
+- CS-Cart Multi-Vendor feature recon (names only, no code): `replica/recon.md`, `replica/features.csv` (113 features: 33 built, 10 partial).
+- Test website `src/`: bilingual storefront (Arabic RTL default + English) and admin panel, demo data (42 products, 11 categories), PWA.
+- `supabase/schema.sql` with RLS, `place_order()` and `track_order()` (draft, Stage 5).
+- GitHub Pages workflow, Playwright e2e tests (24/24 passing).
+### Changed
+- Decisions D-13…D-17: Phenix + Talabat on hold, domain later, GitHub Pages + Supabase for testing, CS-Cart read for features only, all files in `D:\Masaarna supermarket\masaarna supermarket MV`.
+### Fixed
+- Order tracking showed stale status when the shop tab was open while staff changed it.
+- Typo search now handles swapped letters ("mlik" → Milk).
+- Checkout form layout; stray focus outline under the menu.
+
+## [0.0.1] — 2026-11-25
+### Added
+- Project handover pack: README, HANDOVER, REQUIREMENTS, PROJECT_STATUS, TECHNICAL_DOCUMENTATION, DECISIONS, TODO, KNOWN_ISSUES.
+- Decisions D-01…D-05 agreed; D-06…D-12 proposed.
+### Security
+- Flagged Cloudflare token exposed in chat (K-01). Not stored.

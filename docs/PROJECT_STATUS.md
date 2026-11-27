@@ -1,0 +1,34 @@
+# PROJECT STATUS
+
+**v1.1.0 (27 Nov):** design studio on the storefront + glass look, 66/66 checks.
+
+**Current stage:** Stage 4 done: v1.0 on the modern stack (49/49 tests). Next: Stage 5 (Supabase) + Stage 6 (GitHub Pages), both waiting on Saad
+**Last updated:** 2026-11-25
+
+Status keys: ⬜ Not started · 🟨 In progress · 🟥 Blocked · ✅ Done · ⏸ On hold
+
+| # | Stage | Status | Before (start condition) | After (done when) |
+|---|---|---|---|---|
+| 0 | Planning & handover docs | ✅ | Brief received | Docs written; D-01…D-17 logged |
+| 1 | Recon: CS-Cart feature inventory | ✅ | CS-Cart folder connected | `docs/recon/recon.md` + `docs/recon/features.csv` (113 features) |
+| 2 | Architecture | ✅ | Stage 1 done | Next.js static export + Zustand + Supabase schema (D-25, D-26) |
+| 3 | Design system | ✅ | Logo + flyer colours | Tailwind brand tokens, Radix components, Tajawal font |
+| 4 | Build test version: storefront + admin, demo mode | ✅ v1.0 rebuilt on Next.js/Tailwind; 49/49 tests | Stages 1–3 | P1 storefront + core admin work in demo mode |
+| 5 | Connect Supabase (real database, staff login) | ⬜ | Supabase project + keys | Orders saved centrally; admin protected by login |
+| 6 | Free test hosting on GitHub Pages | ⬜ | **Saad's OK** + GitHub repo | Test link live |
+| 7 | Payments sandbox (Ziina, Tabby, Tamara) | ⬜ | Merchant sandbox keys | Test payments pass end-to-end |
+| 8 | Test (replica-test) | ⬜ | Stages 4–7 | All e2e tests green |
+| 9 | Phase 2 growth features | ⬜ | Test version approved | All P2 items ☑ |
+| 10 | Domain + production launch | ⏸ | **Saad's OK**, domain decision | Live on real domain |
+| 11 | Phenix ERP | 🟨 probe ready (`phenix/`) | Phenix PC session + read-only user/token | API mapped (read-only) → sync design → products/stock/orders sync |
+| 12 | Talabat | ⏸ | Partner credentials | Catalog + orders sync |
+| 13 | Marketplace (vendors) | ⬜ | Store stable | All P3 items ☑ |
+
+## Roadmap (agreed order, 25 Nov 2026)
+1. **Phenix read-only test** on the Phenix PC (map items/prices/stock methods; real prices replace demo prices).
+2. **Stage 5 Supabase**: real database, staff login, catalogue loaded from the database (fixes K-22, K-24).
+3. **Stage 6 GitHub Pages** test link (needs OK).
+4. **Phenix → web sync** (every few minutes, only changes) via Cloudflare Tunnel + Supabase Edge Function (D-09).
+5. **Store upgrades:** customer login by mobile OTP + saved addresses · reviews · reward points · driver "delivered" link · staff phone orders · TRN/barcode on invoices · product photos on own storage.
+6. **Payments sandbox** (Ziina, Tabby, Tamara) → domain + launch.
+7. Later: web orders → Phenix invoices, Talabat, AI assistant, vendors.
