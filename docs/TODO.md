@@ -1,10 +1,8 @@
 # TODO
 
 ## Waiting on Saad
-- [ ] OK to push branch `v1-nextjs` to the public GitHub repo (main/old shop untouched)
-- [ ] Supabase: Authentication → Users → **Add user** (owner e-mail + strong password), tell Claude the e-mail (not the password) → owner row added
-- [ ] Supabase: Authentication → Sign In / Providers → turn **off** "Allow new users to sign up"
-- [ ] Send the Phenix support request (docs/PHENIX_SUPPORT_REQUEST.md)
+- [ ] Supabase: Authentication → Users → **Add user → Create new user**: masaarnasupermarket@gmail.com + strong password, tick auto-confirm (owner row already added)
+- [ ] Link the Phenix PC "chinami-lg2fb4m" to this chat (+ → Add folder) for the joint read-only Phenix session
 - [ ] Change the database password pasted in chat (27 Nov) and the Cloudflare token (25 Nov)
 - [ ] Where is `talabat_full_minue(AutoRecovered).xlsx` (732 items with sale prices, mentioned in Sept docs)? It can replace the demo prices
 - [ ] **Revoke the Cloudflare token shared in chat on 25 Nov** (K-01)

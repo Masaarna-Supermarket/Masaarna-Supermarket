@@ -112,6 +112,13 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Products are real (prices + images) → merged (D-39). Products still to load into the database: owner clicks **Admin → Settings → Copy catalogue to database** once logged in (live build).
 - Phenix support request text written (docs/PHENIX_SUPPORT_REQUEST.md).
 
+### Request 14 (27 Nov 2026, 22:12)
+- Saad: "OK, push" → branch **`v1-nextjs` pushed** to `Masaarna-Supermarket/masaarna-supermarket` (old shop on `main` untouched; Pages not enabled).
+- Owner = **masaarnasupermarket@gmail.com**: staff row added (owner). His screenshot showed dashboard membership, not a shop login: the **Auth user still has to be created** (Authentication → Users → Add user → Create new user, auto-confirm). Password never shared with Claude.
+- **Sign-ups switched off** (Saad's OK); checked after reload: sign-up off, anonymous off, manual linking off, confirm e-mail on.
+- Phenix: no e-mail to Phenix support for now; work together on the Phenix PC "chinami-lg2fb4m" (read-only, D-37). Next: link that PC to this chat and sync the folder (and bring its `phenix/sync*` files into GitHub).
+- MongoDB password + Cloudflare token rotation: later (Saad).
+
 ---
 
 ## Saad's working preferences (apply always)
