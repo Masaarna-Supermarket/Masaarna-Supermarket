@@ -1,9 +1,10 @@
 # TODO
 
 ## Waiting on Saad
-- [ ] OK to push v1.1 to the public GitHub repo (old shop moved to `legacy/`)
-- [ ] Supabase (recommended) or keep MongoDB Atlas + add a server? (D-38)
-- [ ] Use the 732 products (prices + stock) from the old `products.json` as real prices?
+- [ ] OK to push branch `v1-nextjs` to the public GitHub repo (main/old shop untouched)
+- [ ] Supabase: Authentication → Users → **Add user** (owner e-mail + strong password), tell Claude the e-mail (not the password) → owner row added
+- [ ] Supabase: Authentication → Sign In / Providers → turn **off** "Allow new users to sign up"
+- [ ] Send the Phenix support request (docs/PHENIX_SUPPORT_REQUEST.md)
 - [ ] Change the database password pasted in chat (27 Nov) and the Cloudflare token (25 Nov)
 - [ ] Where is `talabat_full_minue(AutoRecovered).xlsx` (732 items with sale prices, mentioned in Sept docs)? It can replace the demo prices
 - [ ] **Revoke the Cloudflare token shared in chat on 25 Nov** (K-01)
@@ -26,7 +27,8 @@
 - [ ] Stage 5: load catalogue from Supabase (K-22), Supabase Auth for staff (K-24)
 - [ ] Driver "delivered" link (WhatsApp) to complete orders exactly (Phase 2)
 - [ ] Move product photos to own storage (Supabase/R2) before launch
-- [ ] Stage 5: apply `supabase/schema.sql`, staff login (replace PIN), test both modes
+- [ ] Stage 5: live build (env vars) → owner logs in → Copy catalogue to database → test order end-to-end
+- [ ] Arabic names for 221 products (K-32)
 - [ ] Phenix: map item/price/stock methods (read-only) → design incremental sync with `transaction_log_id`
 - [ ] Stage 6: publish to GitHub Pages after OK
 - [ ] Staff-created phone orders (CS-Cart "order management")

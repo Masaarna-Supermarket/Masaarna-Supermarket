@@ -105,6 +105,13 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Store hours now **10:00 AM – 12:00 midnight**; delivery slots 10:00–24:00.
 - **Trade licence yes, TRN no** → VAT turned off until a TRN is entered (D-36).
 
+### Request 13 (27 Nov 2026, 21:43): Supabase, real products, Phenix support
+- Keep the old GitHub data. New repo allowed, but Claude cannot create repos → prepared branch **`v1-nextjs`** (old shop stays on `main`); **push blocked until Saad says OK** (public repo).
+- Supabase project **ekvoiwdrfomvlvljowdr** (org "Masaarna-Supermarket's Org", Free) was **empty and not linked to GitHub/Vercel**. Claude (through Saad's Chrome) ran schema v2 + store seed, moved helpers to `private`, Security Advisor: **0 errors** (remaining warnings: public RPCs `place_order`/`track_order` = intended; `rls_auto_enable` = Supabase's own).
+- Supabase MCP connector in this session belongs to another account (sees only "new", "saadabusaif-star's Project", "plate-request-demo"), so dashboard work went through Chrome.
+- Products are real (prices + images) → merged (D-39). Products still to load into the database: owner clicks **Admin → Settings → Copy catalogue to database** once logged in (live build).
+- Phenix support request text written (docs/PHENIX_SUPPORT_REQUEST.md).
+
 ---
 
 ## Saad's working preferences (apply always)

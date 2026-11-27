@@ -1,5 +1,7 @@
 # PROJECT STATUS
 
+**v1.2.0 (27 Nov, 22:30):** real catalogue (466 shown), Supabase schema v2 applied + secured, live login built. Waiting: owner login, GitHub OK.
+
 **v1.1.0 (27 Nov):** design studio on the storefront + glass look, 66/66 checks.
 
 **Current stage:** Stage 4 done: v1.0 on the modern stack (49/49 tests). Next: Stage 5 (Supabase) + Stage 6 (GitHub Pages), both waiting on Saad

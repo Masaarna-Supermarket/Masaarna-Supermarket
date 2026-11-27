@@ -28,6 +28,8 @@
 | K-25 | ~~Store phone 06 715 8201 is a landline~~ | — | ✅ Closed 27 Nov: Saad confirmed the landline has WhatsApp; set as store WhatsApp. (Google listing also shows +971 50 117 2320) |
 | K-26 | Claude's shell on the Phenix PC can't reach Phenix (localhost) or the internet | Claude can't call the API directly | Saad runs `phenix/run-probe.bat`; later Cloudflare Tunnel for the live sync (D-09) |
 | K-31 | Phenix PC is the live POS server | Any heavy or wrong call could slow or harm the shop | D-37: read-only token, small pages, outside hours, Saad present |
+| K-32 | 221 shown products have only an English name | Arabic page shows English for them | Translate (admin filter tag `needs-arabic-name`); Claude can draft translations |
+| K-33 | Product photos are linked from an outside image server (akinoncloudcdn.com) | If they remove them, photos disappear (tile fallback shows) | Later: copy photos to Supabase Storage |
 | K-29 | Saved layout/banners load after the first paint (static HTML shows the default for a moment); colours are cached per browser to avoid a flash | Brief flicker of hidden blocks on first visit | Stage 5: bake saved design into the build / serve from Supabase |
 | K-30 | Design studio checks the admin session in the browser (test version) | Not real security | Stage 5: Supabase Auth + RLS on settings/banners |
 | K-15 | CS-Cart folder still contains `config.local.php` (database passwords) | Risk if folder is shared | Not opened by Claude. Don't share that folder or zip it to anyone |

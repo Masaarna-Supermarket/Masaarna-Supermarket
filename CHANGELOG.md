@@ -12,6 +12,15 @@
 - Admin sidebar: "Design on storefront" link.
 - 17 new end-to-end checks (66 total).
 
+## [1.2.0] — 2026-11-27 — real catalogue + secure database
+### Added
+- **Real product list merged** (`tools/merge_real_products.py`, `assets/real-products-2026-09.json`): 246 items got real price/stock, 486 new items added, 125 items with made-up prices hidden → **466 products shown**, all with real prices (221 still need Arabic names).
+- **Supabase schema v2** (`supabase/schema.sql`): Row Level Security on every table, staff = Supabase logins listed in `staff` with ticked abilities enforced by the database, settings can never hold PINs, helpers in a private schema, automatic statuses via pg_cron, orders only through `place_order()` (prices re-checked), tracking only through `track_order()`. **Applied to project ekvoiwdrfomvlvljowdr** (categories, banners, zones, coupons, settings loaded). 14 security tests (`tests/db/`).
+- **Live mode in the app**: admin login with e-mail + password, staff page edits the `staff` table, "Copy catalogue to database" button, orders/log loaded from the database.
+- `docs/PHENIX_SUPPORT_REQUEST.md` (Arabic + English).
+### Changed
+- Only shown products get a pre-built page (987 pages instead of 1,700+).
+
 ## [Unreleased]
 ### Changed
 - Store hours 10:00 AM – 12:00 midnight; delivery slots 10:00–24:00.
