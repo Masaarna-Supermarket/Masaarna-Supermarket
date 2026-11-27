@@ -141,7 +141,7 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Note: chinami's local `.git` is still at v1.0; git work stays on "sa3dooo" (pull `v1-nextjs` there).
 - Next: Step 2 (read-only API test) only when Saad says "start step 2", after closing + Phenix backup, login typed by Saad.
 
-### Request 18 (27 Nov 2026, 23:37): "go" + "invite"
+### Request 18b (27 Nov 2026, 23:37): "go" + "invite"
 - Built D-43 website side (v1.3.0, see CHANGELOG). Order-key change applied to Supabase.
 - **Invite not sent yet:** Supabase invite links open the shop's admin to choose a password, and the shop isn't online yet (Auth "Site URL" still default). Options for Saad: (a) create the login himself in Supabase (Authentication → Users → Add user → Create new user, auto-confirm), or (b) turn on the GitHub Pages test link, set Site URL, then invite.
 - Step 2 (read-only Phenix API test): after the shop closes (midnight) and a Phenix backup, on another day is fine.
@@ -160,6 +160,10 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Phenix app runs **as Administrator** → Claude's computer use can't see it; worked from Saad's screenshots. Advised NOT to run Claude as admin on the POS PC.
 - Found in Phenix (looked only, nothing saved): **PhenixWebShop** plugin installed (menu: Sync, Sync classes/items, Synchronize item balances, Options) but **not configured** (Store name/user/token empty). Phenix install also has `PhenixConnector.pqx` (Excel/Power BI connector), `PhenixUDF`/`PhenixRTD` (Excel add-ins). Reports → Customised reports → "for shop" = a sales report (item, quantity).
 - Next (TODO): ask Phenix support for read-only token + company/branch ID, and whether PhenixWebShop can feed our site; fallback = Excel export of items/stock from the Stores menu.
+
+### Request 21 (28 Nov 2026, 01:46): privacy question + Phenix PC update
+- Pulled `7d3b1a7` from the Phenix PC chat (API on localhost:8282 answers 401 without login; probe not run; PhenixWebShop plugin installed but not configured; Excel fallback). Renumbered duplicate "Request 18" → 18b.
+- Saad asked if his files are private. Answer: the GitHub repo is **public** (code, docs, product list with prices are readable by anyone; no passwords/keys in it, checked). Customer orders, staff and logins live in Supabase behind RLS = private. Laptop/PC folders = private. Offered: make the code private (D-44).
 
 ---
 
