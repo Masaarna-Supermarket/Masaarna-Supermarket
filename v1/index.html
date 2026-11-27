@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><title>Masaarna Supermarket | مسارنا</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Send visitors to their language: their saved choice, otherwise Arabic (store default).
+  var l = null; try { l = localStorage.getItem('ms_lang'); } catch (e) {}
+  if (l !== 'en') l = 'ar';
+  location.replace('./' + l + '/' + location.search + location.hash);
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=./ar/"></noscript>
+</head><body style="font-family:system-ui;text-align:center;padding:40px"><a href="./ar/">مسارنا</a> · <a href="./en/">Masaarna</a></body></html>
