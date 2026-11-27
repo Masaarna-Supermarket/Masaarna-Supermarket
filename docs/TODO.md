@@ -21,6 +21,8 @@
 - [ ] Google Business "ask for reviews" link (K-21)
 
 ## Claude / developer next
+- [ ] D-42 Phase A: stock fields `phenixStock`, `reserved`, buffer in admin; sync job (after API test); "enter in Phenix" list for web orders
+- [ ] D-42 Phase B (later, OK + test company): push confirmed orders to Phenix
 - [ ] Studio later (D-33): on-page text editing, icon replacement, video banners, skeleton sizing, AI assistant
 - [ ] Stage 5: load catalogue from Supabase (K-22), Supabase Auth for staff (K-24)
 - [ ] Driver "delivered" link (WhatsApp) to complete orders exactly (Phase 2)

@@ -123,6 +123,10 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - "Add folder" is grey on the Phenix PC: **this chat is linked to "sa3dooo" only** (one computer per chat). Plan: a **new chat inside the "Masaarna supermarket" project on the Phenix PC**, folder added there; it starts from the project notes + GitHub branch `v1-nextjs` (starter prompt given to Saad).
 - Owner: one e-mail (masaarnasupermarket@gmail.com) is enough for both the Supabase dashboard and the shop admin, but the shop login must exist in Authentication → Users. Saad wants future staff added **from the shop admin** → needs a small owner-only Supabase Edge Function (secret key stays on Supabase) — proposed, waiting OK (D-41).
 
+### Request 16 (27 Nov 2026, 22:58): Phenix is the main store/warehouse
+- Website stock and prices come **from Phenix** (D-42). Website orders use Phenix stock. Two phases: A = read-only sync + reservations + staff enter web orders in Phenix; B (later, Saad's OK) = orders pushed into Phenix automatically.
+- Work split on the Phenix PC chat ("Phenix PC – API test & file sync"): Step 1 file sync only (no Phenix), Step 2 API test after closing time + backup.
+
 ---
 
 ## Saad's working preferences (apply always)
