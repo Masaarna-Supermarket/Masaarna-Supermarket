@@ -127,6 +127,9 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Website stock and prices come **from Phenix** (D-42). Website orders use Phenix stock. Two phases: A = read-only sync + reservations + staff enter web orders in Phenix; B (later, Saad's OK) = orders pushed into Phenix automatically.
 - Work split on the Phenix PC chat ("Phenix PC – API test & file sync"): Step 1 file sync only (no Phenix), Step 2 API test after closing time + backup.
 
+### Request 17 (27 Nov 2026, 23:04)
+- Saad asked how the shop handles "last item in someone's cart while someone else orders" and other Phenix-link situations → **docs/STOCK_RULES.md** (14 situations) + D-43. Website parts to build next on the main PC; Phenix parts after the API test.
+
 ---
 
 ## Saad's working preferences (apply always)
