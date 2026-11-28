@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [1.5.0] — 2026-11-28 — delivery circle 2.5 km, Excel bulk tools, staff invite fix
+### Added
+- **Delivery only within 2.5 km of the shop** (D-47). Checkout map (OpenStreetMap, free) with the shop, the delivery circle and a pin: "Use my location" (GPS) or tap/drag. Outside the circle: clear message + "Pick up from the shop instead". The **database checks it too** (`place_order`: NEED_LOCATION / TOO_FAR, distance saved on the order). Admin → Delivery: radius + shop position. Order window + invoice: "Open location in Google Maps" + km. Orders export has km + map link.
+- **Excel for every admin list** (D-48): **Excel template** (Data sheet with drop-downs + Arabic/English Help sheet + example row), **Export Excel**, **Upload Excel** with dry run (new/updated counts, row errors block saving; empty cells keep old values). Products, Categories, Delivery zones, Coupons, Banners; export only: Orders, Customers. Old "import any CSV with column matching" kept for Phenix/other files.
+### Fixed
+- Staff: "Send login invite" was hidden (only the owner existed). New hint, and saving a new person sends the invitation automatically.
+### Tests
+- 93 browser checks + DB tests T17–T19 (no pin, 5 km away refused, 0.4 km accepted).
+
 ## [1.4.2] — 2026-11-28 — banner pictures fit + YouTube/Vimeo videos
 ### Fixed
 - Banner pictures were cut / not centred: new **Picture size** setting, default **Whole picture** (centred, soft blurred fill around it, nothing cut); **Fill banner** crops with chosen side (start/centre/end + top/centre/bottom).

@@ -7,6 +7,7 @@ import { create } from "zustand";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PERMS, type Banner, type Category, type Coupon, type LogItem, type Order, type OrderStatus, type Perm, type Product, type Settings, type Zone } from "./types";
 export type LiveStaff = { email: string; name: string; perms: Perm[]; owner: boolean; active: boolean };
+import { distanceKm, radiusKm, shopPos } from "./util";
 import { DEMO_VERSION, demoBanners, demoCategories, demoCoupons, demoProducts, demoSettings, demoZones } from "./demo";
 import { advance } from "./automation";
 
@@ -148,6 +149,11 @@ export const useShop = create<State>((set, get) => ({
       const v = l.variant ? p.variants.find((x) => x.id === l.variant) || null : null;
       return { id: p.id, variant: v ? v.id : null, name: p.name, vlabel: v ? v.label : null, qty: l.qty, price: v ? v.price : p.price };
     });
+    if (d.method === "delivery") { // same circle rule as the database (D-47)
+      const R = radiusKm(settings);
+      if (R > 0) { const a = d.address; if (a?.lat == null || a?.lng == null) throw new Error("NEED_LOCATION");
+        const km = distanceKm(shopPos(settings), { lat: a.lat, lng: a.lng }); if (km > R) throw new Error("TOO_FAR:" + km.toFixed(1)); a.km = +km.toFixed(2); }
+    }
     const orders = ls.get<Order[]>("orders", []);
     const used = orders.filter((o) => o.slot.key === d.slot.key && o.status !== "cancelled").length;
     if (used >= settings.slotCapacity) throw new Error("SLOT_FULL");

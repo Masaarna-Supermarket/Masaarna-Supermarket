@@ -182,6 +182,9 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - v1.4.2: banner Picture size (whole/fill + focus), picture-only switch, YouTube/Shorts/Vimeo links play. Test site updated.
 - Supabase (Chrome "Browser 1" on sa3dooo, Saad signed in): bucket `media` + policies applied; 221 Arabic names written (names only, `supabase/migrations/2026-11-28-arabic-names.sql`); `invite-staff` deployed, legacy JWT verify off (function checks itself).
 
+### Request 26 (28 Nov 2026, 22:34): invite not visible, 2.5 km delivery, Excel templates
+- Invite fixed (only owner existed; auto-invite on save). D-47 delivery circle (map + DB check, `supabase/migrations/2026-11-28-delivery-circle.sql`, live function checked identical before replacing). D-48 Excel tools. v1.5.0.
+
 ---
 
 ## Saad's working preferences (apply always)

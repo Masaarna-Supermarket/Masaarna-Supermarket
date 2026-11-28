@@ -1,14 +1,15 @@
 "use client";
 import { useMemo, useState } from "react";
 import Papa from "papaparse";
-import { Download, Plus, Upload } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useShop } from "@/lib/store";
 import type { Category, Product } from "@/lib/types";
 import { cn, money, pickT } from "./util";
 import { Btn, Fields, Modal, Panel, Switch, Table, Tag, inputCls, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
 import { ProductImage } from "../shop/bits";
-import { download, toCsv } from "./csv";
+import { ExcelBar } from "./excel";
+import { categoriesDef, productsDef } from "./excel-defs";
 
 const UNITS: Record<string, { en: string; ar: string }> = { pc: { en: "pc", ar: "حبة" }, kg: { en: "kg", ar: "كغ" }, L: { en: "L", ar: "لتر" }, g100: { en: "100 g", ar: "100 غ" } };
 const unitKey = (u?: { en: string }) => Object.keys(UNITS).find((k) => UNITS[k].en === u?.en) || "pc";
@@ -115,8 +116,8 @@ export function Products() {
   return (<>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{A("Products")} <small className="text-muted">{list.length}</small></h1>
       <div className="flex flex-wrap gap-2">
-        {can("products.bulk") && <><Btn variant="ghost" onClick={() => setImp(true)} data-testid="import"><Upload className="size-4" />{A("Import CSV")}</Btn>
-          <Btn variant="ghost" onClick={() => download("masaarna-products.csv", toCsv([[...COLS], ...shop.products.map((p) => [p.id, p.code || "", p.barcode || "", p.name.en, p.name.ar, p.cat, p.brand, p.price, p.oldPrice ?? "", p.stock, p.size, unitKey(p.unit), p.uq, p.image, p.active ? 1 : 0])]))}><Download className="size-4" />{A("Export CSV")}</Btn></>}
+        {can("products.bulk") && <><Btn variant="ghost" onClick={() => setImp(true)} data-testid="import"><Upload className="size-4" />{A("Import any CSV (match columns)")}</Btn>
+          <ExcelBar def={productsDef()} rows={shop.products} testid="xl-products" /></>}
         <Btn onClick={() => setEdit("new")} data-testid="add-product"><Plus className="size-4" />{A("Add product")}</Btn></div></div>
     {shop.products.some((p) => p.demoPrice) && <p className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-sm"><b>{A("Demo prices")}</b><br />{A("Products imported from the Talabat Excel have no prices yet: prices shown are demo values. Import your real price list (CSV) to replace them.")}</p>}
     <div className="mb-3 flex flex-wrap gap-2"><input className={cn(inputCls, "max-w-sm")} placeholder={A("Search products…")} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -158,7 +159,7 @@ export function Categories() {
       if (shop.products.some((p) => p.cat === c.id) || shop.categories.some((x) => x.parent === c.id)) return toast.error(A("Move its products and sub-categories first"), { duration: 6000 });
       if (await ask("Delete this category?")) await shop.removeItem("categories", c.id); }}>{A("Delete")}</Btn></td></tr>);
   return (<>
-    <div className="mb-3 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{A("Categories")}</h1><Btn onClick={() => setEdit({ id: "", name: { en: "", ar: "" }, emoji: "🛒", color: "#efe7d8", parent: null, sort: 20 })}><Plus className="size-4" />{A("Add category")}</Btn></div>
+    <div className="mb-3 flex flex-wrap items-center gap-2"><h1 className="me-auto text-2xl font-extrabold">{A("Categories")}</h1><ExcelBar def={categoriesDef()} rows={shop.categories} testid="xl-categories" /><Btn onClick={() => setEdit({ id: "", name: { en: "", ar: "" }, emoji: "🛒", color: "#efe7d8", parent: null, sort: 20 })}><Plus className="size-4" />{A("Add category")}</Btn></div>
     <Panel><Table><thead><tr><th>{A("Name")}</th><th>{A("Products")}</th><th>{A("Order")}</th><th /></tr></thead>
       <tbody>{tops.map((c) => [<Row key={c.id} c={c} />, ...shop.categories.filter((s) => s.parent === c.id).map((s) => <Row key={s.id} c={s} sub />)])}</tbody></Table></Panel>
     {edit && <CatModal c={edit} defs={defs} onClose={() => setEdit(null)} />}{confirmUi}

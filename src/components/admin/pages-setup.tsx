@@ -8,6 +8,8 @@ import { PERMS, type Banner, type Coupon, type Settings, type Staff, type Zone }
 import { cn, fmtDate, money, pickT } from "./util";
 import { Btn, Fields, Modal, Panel, StatusPill, ST_LABEL, Switch, Table, Tag, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
 import { PERM_LABEL } from "./AdminApp";
+import { ExcelBar } from "./excel";
+import { bannersDef, couponsDef, zonesDef } from "./excel-defs";
 
 // Edit a few settings keys in one form.
 function SettingsForm({ defs, title, testid }: { defs: FieldDef[]; title?: string; testid?: string }) {
@@ -30,9 +32,11 @@ export function Delivery() {
     { k: "freeOver", label: "Free delivery over", type: "number", step: "0.01", min: 0 }, { k: "minOrder", label: "Minimum order", type: "number", step: "0.01", min: 0 }, { k: "active", label: "Active", type: "check" }];
   return (<>
     <div className="mb-3 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{A("Delivery")}</h1><Btn onClick={() => setEdit({ id: "", name: { en: "", ar: "" }, fee: 10, freeOver: 100, minOrder: 30, active: true })}><Plus className="size-4" />{A("Add zone")}</Btn></div>
-    <Panel title="Delivery zones"><Table><thead><tr><th>{A("Area")}</th><th>{A("Fee")}</th><th>{A("Free over")}</th><th>{A("Min order")}</th><th>{A("Active")}</th><th /></tr></thead>
+    <Panel title="Delivery zones" actions={<ExcelBar def={zonesDef()} rows={shop.zones} testid="xl-zones" />}><Table><thead><tr><th>{A("Area")}</th><th>{A("Fee")}</th><th>{A("Free over")}</th><th>{A("Min order")}</th><th>{A("Active")}</th><th /></tr></thead>
       <tbody>{shop.zones.map((z) => (<tr key={z.id}><td><b>{pickT(lang, z.name)}</b></td><td>{money(z.fee, lang)}</td><td>{money(z.freeOver, lang)}</td><td>{money(z.minOrder, lang)}</td><td>{z.active ? "✓" : "—"}</td>
         <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setEdit(z)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this zone?")) await shop.removeItem("zones", z.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
+    <SettingsForm title="Delivery area (circle around the shop)" defs={[{ k: "deliveryRadiusKm", label: "Deliver within (km, 0 = no limit)", type: "number", step: "0.1", min: 0, help: "Customers must pin their door on a map at checkout; farther pins can only choose pickup. The database checks it too." },
+      { k: "shopLat", label: "Shop latitude", type: "number", step: "0.0000001", help: "From Google Maps: right-click the shop → the first number." }, { k: "shopLng", label: "Shop longitude", type: "number", step: "0.0000001", help: "The second number." }]} />
     <SettingsForm title="Time slots & pickup" defs={[{ k: "slotStart", label: "First slot starts (hour, 0–23)", type: "number", min: 0 }, { k: "slotEnd", label: "Last slot ends (hour, up to 24)", type: "number", min: 1 },
       { k: "slotHours", label: "Slot length (hours)", type: "number", min: 1 }, { k: "slotCapacity", label: "Max orders per slot", type: "number", min: 1 },
       { k: "sameDayCutoffMins", label: "Minimum minutes before a slot starts", type: "number", min: 0 }, { k: "pickup", label: "Allow pickup from store", type: "check" }]} />
@@ -75,11 +79,11 @@ export function Marketing() {
     { k: "value", label: "Value", type: "number", step: "0.01", min: 0 }, { k: "minSubtotal", label: "Minimum subtotal", type: "number", step: "0.01", min: 0 }, { k: "active", label: "Active", type: "check" }];
   return (<>
     <h1 className="mb-3 text-2xl font-extrabold">{A("Marketing")}</h1>
-    <Panel title="Home banners" actions={<Btn onClick={() => setB({ id: "", title: { en: "", ar: "" }, text: { en: "", ar: "" }, cta: { en: "Shop now", ar: "تسوق الآن" }, link: "", emoji: "🛒", color: "#3c4a2f", sort: 9, active: true })}><Plus className="size-4" />{A("Add banner")}</Btn>}>
+    <Panel title="Home banners" actions={<><ExcelBar def={bannersDef()} rows={shop.banners} testid="xl-banners" /><Btn onClick={() => setB({ id: "", title: { en: "", ar: "" }, text: { en: "", ar: "" }, cta: { en: "Shop now", ar: "تسوق الآن" }, link: "", emoji: "🛒", color: "#3c4a2f", sort: 9, active: true })}><Plus className="size-4" />{A("Add banner")}</Btn></>}>
       <Table><tbody>{[...shop.banners].sort((x, y) => x.sort - y.sort).map((x) => (<tr key={x.id}><td className="w-14"><span className="grid size-10 place-items-center rounded-lg text-xl" style={{ background: x.color }}>{x.emoji}</span></td>
         <td><b>{pickT(lang, x.title)}</b><br /><small className="text-muted">{pickT(lang, x.text)}</small></td><td>{A(x.active ? "Shown" : "Hidden")}</td>
         <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setB(x)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this banner?")) await shop.removeItem("banners", x.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
-    <Panel title="Coupons" actions={<Btn onClick={() => setC({ code: "", type: "percent", value: 10, minSubtotal: 0, active: true })}><Plus className="size-4" />{A("Add coupon")}</Btn>}>
+    <Panel title="Coupons" actions={<><ExcelBar def={couponsDef()} rows={shop.coupons} testid="xl-coupons" /><Btn onClick={() => setC({ code: "", type: "percent", value: 10, minSubtotal: 0, active: true })}><Plus className="size-4" />{A("Add coupon")}</Btn></>}>
       <Table><thead><tr><th>{A("Code")}</th><th>{A("Type")}</th><th>{A("Value")}</th><th>{A("Min. subtotal")}</th><th>{A("Used")}</th><th>{A("Active")}</th><th /></tr></thead>
         <tbody>{shop.coupons.map((x) => (<tr key={x.code}><td className="font-mono font-bold">{x.code}</td><td>{A({ percent: "% off", fixed: "AED off", freeDelivery: "Free delivery" }[x.type])}</td>
           <td>{x.type === "percent" ? `${x.value}%` : x.type === "fixed" ? money(x.value, lang) : "—"}</td><td>{money(x.minSubtotal, lang)}</td><td>{shop.orders.filter((o) => o.coupon === x.code).length}</td><td>{x.active ? "✓" : "—"}</td>
@@ -138,8 +142,8 @@ function LiveStaffPage() {
   const load = () => shop.listStaff().then(setList).catch((e) => toast.error(String(e.message || e), { duration: 6000 }));
   const INV: Record<string, string> = { FN_MISSING: "Invite service is not switched on yet. For now add the login in the Supabase dashboard (Authentication → Users → Invite).",
     OWNER_ONLY: "Only the owner can send invites.", NOT_ON_STAFF_LIST: "Save this person first, then send the invite.", BAD_EMAIL: "Check the email address." };
-  const invite = async (email: string) => {
-    if (!(await ask("Send a login invitation email to this person?"))) return;
+  const invite = async (email: string, askFirst = true) => {
+    if (askFirst && !(await ask("Send a login invitation email to this person?"))) return;
     try { const k = await shop.inviteStaff(email); toast.success(A(k === "reset" ? "They already have a login: a password-reset email was sent." : "Invitation sent. They choose their own password from the email."), { duration: 6000 }); }
     catch (e) { const m = String((e as Error).message || e); toast.error(A(INV[m] || m), { duration: 8000 }); }
   };
@@ -148,14 +152,15 @@ function LiveStaffPage() {
   return (<>
     <div className="mb-3 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{A("Staff & permissions")}</h1>
       <Btn data-testid="add-person" onClick={() => { setIsNew(true); setEdit({ email: "", name: "", perms: ["orders.view", "orders.status"], owner: false, active: true }); }}><Plus className="size-4" />{A("Add person")}</Btn></div>
-    <p className="mb-3 rounded-xl bg-brand-50 p-3 text-sm">{A("Create the login first in Supabase → Authentication → Users, then add the same e-mail here.")}</p>
+    <p className="mb-3 rounded-xl bg-brand-50 p-3 text-sm">{A("Add a person with their e-mail and abilities. They get an e-mail invitation and choose their own password. Use “Send login invite” to send it again.")}</p>
     <Panel><Table><thead><tr><th>{A("Name")}</th><th>{A("Login e-mail")}</th><th>{A("Abilities")}</th><th>{A("Active")}</th><th /></tr></thead><tbody>
+      {list.length === 1 && <tr><td colSpan={5} className="text-center text-muted">{A("Only the owner so far. Press “Add person” to add staff; they get an invitation e-mail.")}</td></tr>}
       {list.map((x) => (<tr key={x.email}><td><b>{x.name}</b></td><td dir="ltr">{x.email}</td><td>{x.owner ? <Tag tone="good">{A("Everything")}</Tag> : x.perms.map((p) => <Tag key={p}>{A(PERM_LABEL[p])}</Tag>)}</td><td>{x.active ? "✓" : "—"}</td>
         <td className="whitespace-nowrap">{!x.owner && <><Btn variant="link" data-testid="invite" onClick={() => invite(x.email)}>{A("Send login invite")}</Btn> · <Btn variant="link" onClick={() => { setIsNew(false); setEdit(x); }}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Are you sure?")) { await shop.removeStaff(x.email); void load(); } }}>{A("Delete")}</Btn></>}</td></tr>))}
     </tbody></Table></Panel>
     {edit && <Modal open onClose={() => setEdit(null)} title={isNew ? "Add person" : "Edit person"} footer={<Btn data-testid="save" onClick={async () => {
       if (!edit.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(edit.email.trim())) return toast.error(A("Name is required"), { duration: 6000 });
-      try { await shop.saveStaff({ ...edit, name: edit.name.trim() }); toast.success(A("Saved")); setEdit(null); void load(); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } }}>{A("Save")}</Btn>}>
+      try { await shop.saveStaff({ ...edit, name: edit.name.trim() }); toast.success(A("Saved")); const fresh = isNew && edit.active; const em = edit.email.trim().toLowerCase(); setEdit(null); await load(); if (fresh) await invite(em, false); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } }}>{A("Save")}</Btn>}>
       <div className="grid gap-3">
         <Fields defs={[{ k: "name", label: "Name", req: true }, { k: "email", label: "Login e-mail", req: true }, { k: "active", label: "Active", type: "check" }]} value={edit as unknown as Record<string, unknown>} onChange={(k, x) => setEdit({ ...edit, [k]: x })} />
         <h4 className="font-bold">{A("What they can do")}</h4>

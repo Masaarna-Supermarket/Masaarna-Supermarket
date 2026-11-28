@@ -1,0 +1,143 @@
+// Column definitions for Excel template / export / upload, one per admin list (D-48).
+import type { Banner, Category, Coupon, Order, Product, Zone } from "@/lib/types";
+import { useShop } from "@/lib/store";
+import { fmtSlot } from "./util";
+import { xbool, xnum, type XCol, type XDef } from "./excel";
+
+export const UNITS: Record<string, { en: string; ar: string }> = { pc: { en: "pc", ar: "حبة" }, kg: { en: "kg", ar: "كغ" }, L: { en: "L", ar: "لتر" }, g100: { en: "100 g", ar: "100 غ" } };
+export const unitKey = (u?: { en: string }) => Object.keys(UNITS).find((k) => UNITS[k].en === u?.en) || "pc";
+export const slugify = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, "-").replace(/(^-|-$)/g, "") || "item";
+const save = <K extends "products" | "categories" | "zones" | "coupons" | "banners">(k: K) => (x: Parameters<ReturnType<typeof useShop.getState>["saveItem"]>[1]) => useShop.getState().saveItem(k, x as never);
+const num = (min = 0) => (v: string) => { const n = xnum(v); return Number.isFinite(n) && n >= min ? n : null; };
+const bi = <T,>(key: string, en: string, ar: string, path: (x: T) => { en: string; ar: string }, req = false, ex?: [string, string]): XCol<T>[] => [
+  { key: `${key}_en`, en: `${en} (English)`, ar: `${ar} (إنجليزي)`, get: (x) => path(x).en, set: (x, v) => { path(x).en = v; }, req, example: ex ? [ex[0], ""] : undefined, width: 30 },
+  { key: `${key}_ar`, en: `${en} (Arabic)`, ar: `${ar} (عربي)`, get: (x) => path(x).ar, set: (x, v) => { path(x).ar = v; }, example: ex ? [ex[1], ""] : undefined, width: 30 },
+];
+const active = <T extends { active: boolean }>(): XCol<T> => ({ key: "active", en: "Shown / active: 1 = yes, 0 = no", ar: "ظاهر / مفعّل: 1 = نعم، 0 = لا", get: (x) => (x.active ? 1 : 0), set: (x, v) => { x.active = xbool(v); }, list: ["1", "0"], example: [1, 1], width: 9 });
+
+export function productsDef(): XDef<Product> {
+  const cats = useShop.getState().categories;
+  return {
+    name: "Products", file: "masaarna-products", keyOf: (p) => p.id,
+    findKey: (r) => { const ps = useShop.getState().products; return (r.id && ps.find((p) => p.id === r.id)?.id) || (r.code && ps.find((p) => p.code === r.code)?.id) || (r.barcode && ps.find((p) => p.barcode === r.barcode)?.id) || ""; },
+    blank: () => ({ id: "", slug: "", name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: cats[0]?.id || "", brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: UNITS.pc, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 50, sold: 0, createdAt: Date.now() }),
+    validate: (p) => (!p.name.en && !p.name.ar ? "Name is required" : !(p.price > 0) ? "Price must be more than 0" : null),
+    save: async (p) => { if (!p.slug) p.slug = slugify(p.name.en || p.name.ar) + "-" + Math.random().toString(36).slice(2, 6); p.tags = (p.tags || []).filter((t) => t !== "ar-draft" || !p.name.ar); await save("products")(p); },
+    extraHelp: [["category: use the category id from the Categories export (e.g. fruits).", "القسم: استخدم رقم القسم من تصدير الأقسام (مثل fruits)."], ["price: AED, VAT included. Weighed items: price per unit_per_pack.", "السعر بالدرهم شامل الضريبة."]],
+    cols: [
+      { key: "id", en: "Product id (leave empty for a new product)", ar: "رقم المنتج (اتركه فارغاً للمنتج الجديد)", get: (p) => p.id, example: ["", ""], width: 16 },
+      { key: "code", en: "Phenix item code", ar: "كود الصنف في فينكس", get: (p) => p.code || "", set: (p, v) => { p.code = v; }, example: ["10025", ""] },
+      { key: "barcode", en: "Barcode", ar: "الباركود", get: (p) => p.barcode || "", set: (p, v) => { p.barcode = v; }, example: ["6281007070775", ""], width: 16 },
+      ...bi<Product>("name", "Name", "الاسم", (p) => p.name, true, ["Almarai Juice Mixed Fruit 1.4L", "عصير المراعي فواكه مشكلة 1.4 لتر"]),
+      { key: "category", en: "Category id", ar: "رقم القسم", get: (p) => p.cat, set: (p, v) => { const c = cats.find((c) => c.id === v || [c.name.en, c.name.ar].some((n) => n.toLowerCase() === v.toLowerCase())); if (!c) return `unknown category "${v}"`; p.cat = c.id; }, list: cats.map((c) => c.id), req: true, example: [cats[0]?.id || "fruits", ""] },
+      { key: "brand", en: "Brand", ar: "الماركة", get: (p) => p.brand, set: (p, v) => { p.brand = v; }, example: ["Almarai", ""] },
+      { key: "price", en: "Price (AED)", ar: "السعر (درهم)", get: (p) => p.price, req: true, example: [8.5, ""],
+        set: (p, v) => { const n = num(0.01)(v); if (n === null) return "price must be a number above 0";
+          if (p.variants.length && p.price > 0) { const f = n / (p.variants.find((x) => x.uq === 1)?.price || p.price); p.variants = p.variants.map((x) => ({ ...x, price: Math.round(x.price * f * 100) / 100 })); p.price = p.variants[0].price; } else p.price = n; p.demoPrice = false; } },
+      { key: "old_price", en: "Old price (shows as sale, optional)", ar: "السعر القديم (يظهر كخصم، اختياري)", get: (p) => p.oldPrice ?? "", set: (p, v) => { p.oldPrice = num(0)(v) || null; }, example: [10, ""] },
+      { key: "stock", en: "Stock (units)", ar: "المخزون (وحدات)", get: (p) => p.stock, set: (p, v) => { const n = num(0)(v); if (n === null) return "stock must be 0 or more"; p.stock = Math.floor(n); }, example: [24, ""] },
+      { key: "size", en: "Size text (e.g. 1.4 L)", ar: "الحجم (مثل 1.4 لتر)", get: (p) => p.size, set: (p, v) => { p.size = v; }, example: ["1.4 L", ""] },
+      { key: "unit", en: "Unit: pc, kg, L or g100", ar: "الوحدة: pc أو kg أو L أو g100", get: (p) => unitKey(p.unit), set: (p, v) => { if (!UNITS[v]) return "unit must be pc, kg, L or g100"; p.unit = UNITS[v]; }, list: Object.keys(UNITS), example: ["pc", ""] },
+      { key: "units_per_pack", en: "Units per pack (1 normally)", ar: "عدد الوحدات في العبوة (عادة 1)", get: (p) => p.uq, set: (p, v) => { const n = num(0.001)(v); if (n === null) return "must be above 0"; p.uq = n; }, example: [1, ""] },
+      { key: "image", en: "Photo link (https://…)", ar: "رابط الصورة", get: (p) => p.image, set: (p, v) => { if (!/^https?:\/\//.test(v)) return "photo must be a https:// link"; p.image = v; }, example: ["https://…/photo.webp", ""], width: 34 },
+      ...bi<Product>("desc", "Description", "الوصف", (p) => p.desc),
+      { key: "tags", en: "Tags, comma separated", ar: "وسوم مفصولة بفاصلة", get: (p) => (p.tags || []).join(", "), set: (p, v) => { p.tags = v.split(",").map((t) => t.trim()).filter(Boolean); }, example: ["juice, family", ""] },
+      { key: "featured", en: "Featured on home: 1/0", ar: "مميز في الرئيسية: 1/0", get: (p) => (p.featured ? 1 : 0), set: (p, v) => { p.featured = xbool(v); }, list: ["1", "0"], example: [0, ""] },
+      { key: "age18", en: "18+ only: 1/0", ar: "+18 فقط: 1/0", get: (p) => (p.age18 ? 1 : 0), set: (p, v) => { p.age18 = xbool(v); }, list: ["1", "0"], example: [0, ""] },
+      active<Product>(),
+    ],
+  };
+}
+
+export function categoriesDef(): XDef<Category> {
+  const cats = useShop.getState().categories;
+  return {
+    name: "Categories", file: "masaarna-categories", keyOf: (c) => c.id, findKey: (r) => (r.id && cats.find((c) => c.id === r.id) ? r.id : ""),
+    blank: () => ({ id: "", name: { en: "", ar: "" }, emoji: "🛒", color: "#efe7d8", parent: null, sort: 99 }),
+    validate: (c) => (!c.name.en && !c.name.ar ? "Name is required" : null), save: (c) => save("categories")(c),
+    cols: [
+      { key: "id", en: "Category id: short English, no spaces (new: you choose it)", ar: "رقم القسم: إنجليزي قصير بدون مسافات", get: (c) => c.id, set: (c, v) => { if (!c.id) c.id = slugify(v); }, example: ["bakery", ""] },
+      ...bi<Category>("name", "Name", "الاسم", (c) => c.name, true, ["Bakery", "المخبوزات"]),
+      { key: "emoji", en: "Emoji", ar: "إيموجي", get: (c) => c.emoji, set: (c, v) => { c.emoji = v; }, example: ["🥐", ""] },
+      { key: "color", en: "Tile colour (#hex)", ar: "لون المربع (#hex)", get: (c) => c.color, set: (c, v) => { if (!/^#[0-9a-f]{6}$/i.test(v)) return "colour like #efe7d8"; c.color = v; }, example: ["#f6e3c8", ""] },
+      { key: "parent", en: "Parent category id (empty = top level)", ar: "القسم الرئيسي (فارغ = رئيسي)", get: (c) => c.parent || "", set: (c, v) => { if (!cats.some((x) => x.id === v)) return `unknown parent "${v}"`; c.parent = v; }, list: cats.filter((c) => !c.parent).map((c) => c.id), example: ["", ""] },
+      { key: "sort", en: "Order (small first)", ar: "الترتيب (الأصغر أولاً)", get: (c) => c.sort, set: (c, v) => { c.sort = num(0)(v) ?? c.sort; }, example: [12, ""] },
+    ],
+  };
+}
+
+export function zonesDef(): XDef<Zone> {
+  const zones = useShop.getState().zones;
+  return {
+    name: "Delivery zones", file: "masaarna-delivery-zones", keyOf: (z) => z.id, findKey: (r) => (r.id && zones.find((z) => z.id === r.id) ? r.id : ""),
+    blank: () => ({ id: "", name: { en: "", ar: "" }, fee: 10, freeOver: 100, minOrder: 30, active: true }), validate: (z) => (!z.name.en && !z.name.ar ? "Name is required" : null), save: (z) => save("zones")(z),
+    cols: [
+      { key: "id", en: "Zone id (empty = new)", ar: "رقم المنطقة (فارغ = جديدة)", get: (z) => z.id, example: ["", ""] },
+      ...bi<Zone>("name", "Area name", "اسم المنطقة", (z) => z.name, true, ["Tilal City", "مدينة تلال"]),
+      { key: "fee", en: "Delivery fee (AED)", ar: "رسوم التوصيل (درهم)", get: (z) => z.fee, set: (z, v) => { const n = num(0)(v); if (n === null) return "number"; z.fee = n; }, example: [5, ""] },
+      { key: "free_over", en: "Free delivery over (AED)", ar: "توصيل مجاني فوق (درهم)", get: (z) => z.freeOver, set: (z, v) => { const n = num(0)(v); if (n === null) return "number"; z.freeOver = n; }, example: [75, ""] },
+      { key: "min_order", en: "Minimum order (AED)", ar: "الحد الأدنى للطلب (درهم)", get: (z) => z.minOrder, set: (z, v) => { const n = num(0)(v); if (n === null) return "number"; z.minOrder = n; }, example: [30, ""] },
+      active<Zone>(),
+    ],
+  };
+}
+
+export function couponsDef(): XDef<Coupon> {
+  const list = useShop.getState().coupons;
+  return {
+    name: "Coupons", file: "masaarna-coupons", keyOf: (c) => c.code, findKey: (r) => { const k = (r.code || "").toUpperCase().replace(/\s/g, ""); return list.some((c) => c.code === k) ? k : ""; },
+    blank: () => ({ code: "", type: "percent", value: 10, minSubtotal: 0, active: true }),
+    validate: (c) => (!c.code ? "Code required" : c.type === "percent" && (c.value <= 0 || c.value > 100) ? "Percent must be 1–100" : null), save: (c) => save("coupons")(c),
+    cols: [
+      { key: "code", en: "Coupon code (letters/numbers)", ar: "رمز الكوبون (حروف/أرقام)", get: (c) => c.code, set: (c, v) => { c.code = v.toUpperCase().replace(/\s/g, ""); }, req: true, example: ["RAMADAN10", ""] },
+      { key: "type", en: "Type: percent, fixed or freeDelivery", ar: "النوع: percent (نسبة) أو fixed (مبلغ) أو freeDelivery (توصيل مجاني)", get: (c) => c.type, set: (c, v) => { if (!["percent", "fixed", "freeDelivery"].includes(v)) return "percent, fixed or freeDelivery"; c.type = v as Coupon["type"]; }, list: ["percent", "fixed", "freeDelivery"], example: ["percent", ""] },
+      { key: "value", en: "Value (% or AED)", ar: "القيمة (٪ أو درهم)", get: (c) => c.value, set: (c, v) => { const n = num(0)(v); if (n === null) return "number"; c.value = n; }, example: [10, ""] },
+      { key: "min_subtotal", en: "Minimum basket (AED)", ar: "أقل قيمة للسلة (درهم)", get: (c) => c.minSubtotal, set: (c, v) => { const n = num(0)(v); if (n === null) return "number"; c.minSubtotal = n; }, example: [50, ""] },
+      active<Coupon>(),
+    ],
+  };
+}
+
+export function bannersDef(): XDef<Banner> {
+  const list = useShop.getState().banners;
+  const st = (b: Banner) => (b.style ||= { preset: "emoji" });
+  return {
+    name: "Home banners", file: "masaarna-banners", keyOf: (b) => b.id, findKey: (r) => (r.id && list.find((b) => b.id === r.id) ? r.id : ""),
+    blank: () => ({ id: "", title: { en: "", ar: "" }, text: { en: "", ar: "" }, cta: { en: "Shop now", ar: "تسوّق الآن" }, link: "sale", color: "#5f7249", emoji: "🛒", active: true, sort: 9, style: { preset: "text", gradient: "theme:2" } }),
+    validate: (b) => (!b.title.en && !b.title.ar ? "Title required" : null), save: (b) => save("banners")(b),
+    cols: [
+      { key: "id", en: "Banner id (empty = new)", ar: "رقم البنر (فارغ = جديد)", get: (b) => b.id, example: ["", ""] },
+      ...bi<Banner>("title", "Title", "العنوان", (b) => b.title, true, ["Weekend offers", "عروض نهاية الأسبوع"]),
+      ...bi<Banner>("text", "Text", "النص", (b) => b.text),
+      ...bi<Banner>("button", "Button", "الزر", (b) => b.cta),
+      { key: "link", en: "Link: sale, c/<category id> or item/?id=<product id>", ar: "الرابط: sale أو c/رقم القسم", get: (b) => b.link, set: (b, v) => { b.link = v.replace(/^#?\//, ""); }, example: ["sale", ""] },
+      { key: "picture", en: "Background picture link (optional)", ar: "رابط صورة الخلفية (اختياري)", get: (b) => b.style?.image || "", set: (b, v) => { st(b).image = v; if (st(b).preset !== "video") st(b).preset = "image"; }, width: 34, example: ["", ""] },
+      { key: "video", en: "Video link: YouTube, Vimeo or MP4 (optional)", ar: "رابط فيديو: يوتيوب أو فيميو أو MP4 (اختياري)", get: (b) => b.style?.video || "", set: (b, v) => { st(b).video = v; st(b).preset = "video"; }, width: 34, example: ["", ""] },
+      { key: "picture_size", en: "contain = whole picture, cover = fill", ar: "contain = الصورة كاملة، cover = ملء", get: (b) => b.style?.fit || "contain", set: (b, v) => { if (!["contain", "cover"].includes(v)) return "contain or cover"; st(b).fit = v as "contain" | "cover"; }, list: ["contain", "cover"], example: ["contain", ""] },
+      { key: "show_text", en: "Show title & buttons on picture: 1/0", ar: "إظهار العنوان والأزرار: 1/0", get: (b) => (b.style?.textOn === false ? 0 : 1), set: (b, v) => { st(b).textOn = xbool(v); }, list: ["1", "0"], example: [1, ""] },
+      { key: "sort", en: "Order (small first)", ar: "الترتيب", get: (b) => b.sort, set: (b, v) => { b.sort = num(0)(v) ?? b.sort; }, example: [1, ""] },
+      active<Banner>(),
+    ],
+  };
+}
+
+/** Export only. */
+export function ordersDef(lang: "ar" | "en"): XDef<Order> {
+  return {
+    name: "Orders", file: "masaarna-orders", keyOf: (o) => o.id, findKey: () => "", blank: () => ({}) as Order,
+    cols: ([
+      ["number", (o) => o.number], ["date", (o) => new Date(o.createdAt).toISOString().slice(0, 16).replace("T", " ")], ["customer", (o) => o.customer.name], ["mobile", (o) => o.customer.phone],
+      ["method", (o) => o.method], ["area", (o) => o.address?.zoneName.en || ""], ["building", (o) => o.address?.building || ""], ["km", (o) => o.address?.km ?? ""],
+      ["map", (o) => (o.address?.lat != null ? `https://www.google.com/maps?q=${o.address.lat},${o.address.lng}` : "")], ["slot", (o) => fmtSlot(o.slot, lang)], ["payment", (o) => o.payment],
+      ["items", (o) => o.lines.map((l) => `${l.qty}× ${l.name.en}`).join("; ")], ["subtotal", (o) => o.subtotal], ["discount", (o) => o.discount], ["delivery", (o) => o.delivery], ["vat", (o) => o.vat], ["total", (o) => o.total], ["status", (o) => o.status],
+    ] as [string, (o: Order) => unknown][]).map(([key, get]) => ({ key, en: key, ar: key, get, width: key === "items" ? 50 : 14 })),
+  };
+}
+export type CustomerRow = { name: string; phone: string; orders: number; spent: number; last: number };
+export function customersDef(): XDef<CustomerRow> {
+  return {
+    name: "Customers", file: "masaarna-customers", keyOf: (c) => c.phone, findKey: () => "", blank: () => ({ name: "", phone: "", orders: 0, spent: 0, last: 0 }),
+    cols: ([["name", (c) => c.name], ["mobile", (c) => c.phone], ["orders", (c) => c.orders], ["spent", (c) => Math.round(c.spent * 100) / 100], ["last_order", (c) => new Date(c.last).toISOString().slice(0, 10)]] as [string, (c: CustomerRow) => unknown][])
+      .map(([key, get]) => ({ key, en: key, ar: key, get, width: 18 })),
+  };
+}

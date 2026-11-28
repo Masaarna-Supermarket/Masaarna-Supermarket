@@ -87,6 +87,7 @@ declare
   s jsonb; z jsonb; c jsonb; p jsonb; v jsonb; l jsonb;
   lines jsonb := '[]'; subtotal numeric := 0; discount numeric := 0; delivery numeric := 0; total numeric; vat numeric;
   qty int; price numeric; free_del boolean := false; n bigint; oid text; onum text; result jsonb; used int;
+  lat float8; lng float8; slat float8; slng float8; km float8; radius numeric;
 begin
   -- same checkout sent twice (double click / slow network): return the first order (D-43 #11)
   if payload->>'idem' is not null then
@@ -121,6 +122,16 @@ begin
     select data into z from zones where id = payload#>>'{address,zone}';
     if z is null or coalesce((z->>'active')::boolean, true) = false then raise exception 'BAD_ZONE'; end if;
     if subtotal < coalesce((z->>'minOrder')::numeric, 0) then raise exception 'MIN_ORDER'; end if;
+    -- delivery circle around the shop (D-47): the pinned door must be inside it
+    radius := coalesce((s->>'deliveryRadiusKm')::numeric, 2.5);
+    if radius > 0 then
+      lat := (payload#>>'{address,lat}')::float8; lng := (payload#>>'{address,lng}')::float8;
+      if lat is null or lng is null or lat not between -90 and 90 or lng not between -180 and 180 then raise exception 'NEED_LOCATION'; end if;
+      slat := coalesce((s->>'shopLat')::float8, 25.2619552); slng := coalesce((s->>'shopLng')::float8, 55.5870278);
+      km := 2 * 6371 * asin(sqrt(power(sin(radians(lat - slat) / 2), 2) + cos(radians(slat)) * cos(radians(lat)) * power(sin(radians(lng - slng) / 2), 2)));
+      if km > radius then raise exception 'TOO_FAR:%', round(km::numeric, 1); end if;
+      payload := jsonb_set(payload, '{address,km}', to_jsonb(round(km::numeric, 2)));
+    end if;
   end if;
 
   if payload->>'coupon' is not null then

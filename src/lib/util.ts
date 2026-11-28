@@ -109,3 +109,15 @@ export function searchProducts(q: string, products: Product[], cats: Category[])
   }
   return scored.sort((a, b) => b[0] - a[0]).map((x) => x[1]);
 }
+
+/** Shop location (Masaarna Supermarket, Tilal City) and delivery circle (D-47). */
+export const SHOP_POS = { lat: 25.2619552, lng: 55.5870278 };
+export const shopPos = (s: { shopLat?: number; shopLng?: number }) => ({ lat: s.shopLat || SHOP_POS.lat, lng: s.shopLng || SHOP_POS.lng });
+export const radiusKm = (s: { deliveryRadiusKm?: number }) => (s.deliveryRadiusKm ?? 2.5);
+/** Straight-line distance in km (haversine). */
+export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = (d: number) => (d * Math.PI) / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+export const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;

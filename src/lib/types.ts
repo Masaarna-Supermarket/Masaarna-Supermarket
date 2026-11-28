@@ -50,7 +50,7 @@ export type Order = {
   id: string; number: string; createdAt: number; status: OrderStatus; history: HistoryItem[];
   customer: { name: string; phone: string; country: string; email: string };
   method: "delivery" | "pickup";
-  address: { zone: string; zoneName: Bi; building: string; notes: string } | null;
+  address: { zone: string; zoneName: Bi; building: string; notes: string; lat?: number; lng?: number; km?: number } | null;
   slot: Slot; payment: string; lines: OrderLine[];
   subtotal: number; discount: number; delivery: number; total: number; vat: number; coupon: string | null; lang: Lang;
   staffNote?: string;
@@ -77,4 +77,5 @@ export type Settings = {
   staff?: Staff[];
   theme?: Theme; homeLayout?: HomeBlock[];
   stockBuffer?: number; // units kept back from the website per item (Phenix sync, D-43)
+  shopLat?: number; shopLng?: number; deliveryRadiusKm?: number; // delivery only inside this circle (0 = no limit), D-47
 };

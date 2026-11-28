@@ -1,6 +1,7 @@
 // End-to-end tests for the whole shop + admin. Run: npm test  (builds first, then serves out/ on :4310)
 // Uses Playwright + Chrome. External product photos are blocked on purpose (offline-safe): tiles must appear instead.
 import { chromium } from "playwright";
+import ExcelJS from "exceljs";
 import { createServer } from "node:http";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { extname, join, dirname } from "node:path";
@@ -22,7 +23,7 @@ const errors = [];
 const block = (ctx) => ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
 const watch = (p, tag = "") => { p.on("pageerror", (e) => errors.push(tag + e.message)); p.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text()) && errors.push(tag + m.text().slice(0, 200))); };
 const shot = (p, n) => SHOTS && p.screenshot({ path: `${SHOTS}/${n}.png` });
-const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } }); await block(ctx);
+const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, geolocation: { latitude: 25.2650, longitude: 55.5900 }, permissions: ["geolocation"] }); await block(ctx);
 const page = await ctx.newPage(); watch(page);
 const tid = (id) => page.getByTestId(id);
 
@@ -93,6 +94,13 @@ await shot(page, "05-checkout-errors");
 await page.waitForTimeout(5000); ok(await tid("err-summary").isVisible(), "Error box still visible after 5 s");
 await page.waitForTimeout(1600); ok(await tid("err-summary").count() === 0, "Error box gone after 6 s");
 await page.fill('input[name="name"]', "Test Customer"); await page.fill('input[name="phone"]', "050 123 4567"); await page.fill('input[name="building"]', "Villa 12, Street 5");
+// delivery circle (D-47): a far pin is refused with a pickup option, a near pin works
+await ctx.setGeolocation({ latitude: 25.3069, longitude: 55.5870 }); await tid("use-location").click(); await tid("loc-status").waitFor();
+ok(await tid("loc-status").getAttribute("data-ok") === "0" && await tid("switch-pickup").isVisible(), "5 km away: outside delivery area, pickup offered");
+await tid("place").click(); ok((await tid("err-summary").textContent()).includes("2.5"), "Order blocked outside 2.5 km with a clear message");
+await ctx.setGeolocation({ latitude: 25.2650, longitude: 55.5900 }); await tid("use-location").click();
+await page.waitForFunction(() => document.querySelector('[data-testid="loc-status"]')?.getAttribute("data-ok") === "1");
+ok(true, "Use my location: inside the delivery area");
 await tid("place").click(); await page.waitForURL(/\/order\/\?id=/); await tid("order-no").waitFor();
 const orderNo = (await tid("order-no").textContent()).trim();
 ok(/^MS-\d+$/.test(orderNo), `Order placed ${orderNo}`);
@@ -138,6 +146,29 @@ await at("import").click(); await at("csv-file").setInputFiles("/tmp/ms-import.c
 ok((await at("plan").textContent()).includes("1"), "Import: dry run shows what would change before saving");
 await at("apply").click(); await admin.waitForTimeout(300);
 await admin.fill('main input[placeholder]', "Honey"); ok((await admin.textContent("main")).includes("Test Honey Jar"), "Import: new product added");
+// Excel (D-48): template with help sheet, upload with dry run, errors block saving, export
+const dl = async (id) => { const [d] = await Promise.all([admin.waitForEvent("download"), at(id).click()]); const f = `/tmp/${d.suggestedFilename()}`; await d.saveAs(f); return f; };
+const tpl = new ExcelJS.Workbook(); await tpl.xlsx.readFile(await dl("xl-products-template"));
+ok(tpl.getWorksheet("Data")?.getRow(1).values.includes("name_ar") && !!tpl.worksheets.find((w) => w.name.startsWith("Help")), "Excel template: Data sheet + Arabic/English help sheet");
+const firstId = (await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_products"))[0].id));
+const up = new ExcelJS.Workbook(); const ws = up.addWorksheet("Data");
+ws.addRow(["id", "name_en", "name_ar", "category", "price", "stock", "unit", "active"]);
+ws.addRow([firstId, "", "", "", "", 55, "", ""]);
+ws.addRow(["", "Excel Dates Box", "علبة تمر إكسل", "fruits", 19.75, 12, "pc", 1]);
+await up.xlsx.writeFile("/tmp/ms-up.xlsx");
+await at("xl-products-import").click(); await at("xl-products-file").setInputFiles("/tmp/ms-up.xlsx"); await at("xl-products-plan").waitFor();
+ok((await at("xl-products-plan").textContent()).replace(/\s+/g, " ").match(/1 .*1 /) !== null, "Excel upload: dry run 1 new + 1 updated");
+await at("xl-products-apply").click(); await admin.waitForTimeout(400);
+ok(await admin.evaluate((id) => { const ps = JSON.parse(localStorage.getItem("ms_products")); const a = ps.find((p) => p.id === id), b = ps.find((p) => p.name.en === "Excel Dates Box"); return a.stock === 55 && !!a.name.en && b?.price === 19.75 && b.name.ar === "علبة تمر إكسل"; }, firstId),
+  "Excel upload: stock updated (other fields kept), new product added in AR + EN");
+await admin.goto(BASE + "/ar/admin/#marketing"); await at("xl-coupons").waitFor();
+const cw = new ExcelJS.Workbook(); const cs = cw.addWorksheet("Data"); cs.addRow(["code", "type", "value", "min_subtotal", "active"]); cs.addRow(["eid5", "half", 5, 0, 1]); await cw.xlsx.writeFile("/tmp/ms-coupons.xlsx");
+await at("xl-coupons-import").click(); await at("xl-coupons-file").setInputFiles("/tmp/ms-coupons.xlsx"); await at("xl-coupons-errs").waitFor();
+ok(await at("xl-coupons-apply").isDisabled(), "Excel upload: wrong value shows the row and blocks saving");
+await admin.keyboard.press("Escape");
+await admin.goto(BASE + "/ar/admin/#orders"); await at("xl-orders").waitFor();
+const ow = new ExcelJS.Workbook(); await ow.xlsx.readFile(await dl("xl-orders-export"));
+ok(ow.getWorksheet("Data").rowCount >= 2, "Orders export to Excel");
 await admin.goto(BASE + "/ar/admin/#staff"); await at("add-person").click();
 await at("modal").locator('input[name="name"]').fill("Ahmad"); await at("modal").locator('input[name="pin"]').fill("4321"); await at("save").click();
 await at("logout").click(); await at("login").waitFor();
@@ -153,7 +184,7 @@ await tid("timeline").waitFor(); ok(await tid("timeline").locator('li[data-on="t
 await page.goto(BASE + "/en/search/?q=honey"); await tid("grid").waitFor(); ok((await tid("grid").textContent()).includes("Test Honey Jar"), "Imported product appears in the shop");
 
 console.log("Mobile");
-const m = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await block(m);
+const m = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, geolocation: { latitude: 25.2650, longitude: 55.5900 }, permissions: ["geolocation"] }); await block(m);
 const mp = await m.newPage(); watch(mp, "mobile: ");
 await mp.goto(BASE + "/ar/"); await mp.waitForSelector('[data-testid="card"]');
 ok(!(await mp.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), "No sideways scrolling on mobile");
@@ -272,6 +303,7 @@ for (let i = 0; i < 3; i++) { await mp.getByTestId("drawer").getByTestId("cart-l
 ok(await mp.getByTestId("to-checkout").isVisible() && await mp.evaluate(() => { const b = document.querySelector('[data-testid="to-checkout"]').getBoundingClientRect(); const e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!e?.closest('[data-testid="to-checkout"]'); }), "Phone: Checkout button pinned and not covered");
 await mp.getByTestId("to-checkout").tap(); await mp.getByTestId("checkout").waitFor();
 await mp.fill('input[name="name"]', "Phone Customer"); await mp.fill('input[name="phone"]', "050 765 4321"); await mp.fill('input[name="building"]', "Villa 3");
+await mp.getByTestId("use-location").tap(); await mp.waitForFunction(() => document.querySelector('[data-testid="loc-status"]')?.getAttribute("data-ok") === "1");
 await mp.getByTestId("place").tap(); await mp.waitForURL(/\/order\/\?id=/, { timeout: 8000 }).catch(() => {});
 ok(/\/order\/\?id=/.test(mp.url()), "Phone: full checkout places the order");
 

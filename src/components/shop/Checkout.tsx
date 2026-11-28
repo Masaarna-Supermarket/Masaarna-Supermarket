@@ -6,9 +6,10 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useT } from "../Providers";
+import { DeliveryMap, type Pos } from "./DeliveryMap";
 import { useShop } from "@/lib/store";
 import { cartItems, totals, useCart } from "@/lib/cart";
-import { COUNTRIES, cn, dayLabel, makeSlots, money, normPhone, validPhone, vatOf } from "@/lib/util";
+import { COUNTRIES, cn, dayLabel, distanceKm, makeSlots, money, normPhone, radiusKm, shopPos, validPhone, vatOf } from "@/lib/util";
 import { SumRows } from "./Overlays";
 import { Empty } from "./ProductCard";
 
@@ -43,6 +44,9 @@ export function Checkout() {
   const firstFree = slots.find((x) => used(x.key) < s.slotCapacity)?.key || "";
   const slotKey = f.slot || firstFree; // first free slot is pre-selected
   const zone = f.method === "pickup" ? null : zones.find((z) => z.id === f.zone) || null;
+  // Delivery circle (D-47): customer must pin the door; only inside the radius can order delivery
+  const [loc, setLoc] = useState<Pos | null>(null);
+  const shopAt = shopPos(s), R = radiusKm(s), km = loc ? distanceKm(shopAt, loc) : null, inside = R <= 0 || (km !== null && km <= R);
   const tt = totals(items, zone, coupon, shop.coupons, vatOf(s));
   const short = tt.minOrder && tt.subtotal < tt.minOrder ? tt.minOrder - tt.subtotal : 0;
   const set = (k: keyof typeof f, v: string) => { setF((x) => ({ ...x, [k]: v })); setErrs((e) => { const n = { ...e }; delete n[k]; return n; }); };
@@ -55,6 +59,8 @@ export function Checkout() {
     if (!f.name.trim()) er.name = `${t("name")}: ${t("required")}`;
     if (!validPhone(f.cc, f.phone)) er.phone = f.cc === "+971" ? t("badPhone") : `${t("phone")}: ${t("required")}`;
     if (f.method === "delivery" && !f.building.trim()) er.building = `${t("building")}: ${t("required")}`;
+    if (f.method === "delivery" && R > 0 && !loc) er.loc = t("locNeeded");
+    else if (f.method === "delivery" && !inside) er.loc = t("tooFar", { r: String(R), km: (km ?? 0).toFixed(1) });
     if (!slotKey) er.slot = t("slotNeeded");
     if (short) sum.push(t("belowMin", { m: money(tt.minOrder, lang), a: money(short, lang) }));
     const all = [...Object.values(er), ...sum];
@@ -72,7 +78,7 @@ export function Checkout() {
     try {
       const order = await shop.placeOrder({
         customer: { name: f.name.trim(), phone: normPhone(f.cc, f.phone), country: f.cc, email: f.email.trim() },
-        method: f.method, address: zone ? { zone: zone.id, zoneName: zone.name, building: f.building.trim(), notes: f.notes.trim() } : null,
+        method: f.method, address: zone ? { zone: zone.id, zoneName: zone.name, building: f.building.trim(), notes: f.notes.trim(), ...(loc ? { lat: +loc.lat.toFixed(6), lng: +loc.lng.toFixed(6), km: +(km ?? 0).toFixed(2) } : {}) } : null,
         slot, payment: f.pay, lines: items.map((x) => ({ id: x.p.id, variant: x.v?.id || null, qty: x.qty })),
         subtotal: tt.subtotal, discount: tt.discount, delivery: tt.delivery, total: tt.total, vat: tt.vat, coupon: tt.couponOk, lang, idem,
       });
@@ -88,7 +94,7 @@ export function Checkout() {
         const p = useShop.getState().products.find((x) => x.id === gone[1]);
         toast.error(`⚠️ ${t("soldOutNow", { name: p ? L(p.name) : "" })}`, { duration: 6000 });
         setChanges([p && p.active && p.stock > 0 ? t("lineLess", { name: L(p.name), n: p.stock }) : t("lineGone", { name: p ? L(p.name) : gone[1] })]);
-      } else toast.error(`⚠️ ${m.startsWith("SLOT_FULL") ? t("full") : m}`, { duration: 6000 });
+      } else toast.error(`⚠️ ${m.startsWith("SLOT_FULL") ? t("full") : m.startsWith("TOO_FAR") ? t("tooFar", { r: String(R), km: m.split(":")[1] || "" }) : m.startsWith("NEED_LOCATION") ? t("locNeeded") : m}`, { duration: 6000 });
     }
   }
   const box = "rounded-2xl bg-white p-4 shadow-card sm:p-5";
@@ -124,6 +130,9 @@ export function Checkout() {
               {f.method === "delivery" && (<>
                 <label className="grid gap-1"><span className="text-sm font-semibold">{t("area")}</span>
                   <select className={field} value={f.zone} onChange={(e) => set("zone", e.target.value)} name="zone">{zones.map((z) => <option key={z.id} value={z.id}>{L(z.name)}: {money(z.fee, lang)}</option>)}</select></label>
+                <div className="grid gap-1" data-f="loc"><span className="text-sm font-semibold">{t("deliverTo")}</span>
+                  <DeliveryMap shop={shopAt} radius={R} value={loc} onChange={(p) => { setLoc(p); setErrs((e) => { const n = { ...e }; delete n.loc; return n; }); }} lang={lang} />{err("loc")}
+                  {loc && !inside && s.pickup && <button type="button" onClick={() => set("method", "pickup")} className="w-fit rounded-full border-2 border-brand-600 px-4 py-2 text-sm font-extrabold text-brand-700" data-testid="switch-pickup">🏪 {t("pickupInstead")}</button>}</div>
                 <label className="grid gap-1" data-f="building"><span className="text-sm font-semibold">{t("building")}</span>
                   <input className={cn(field, errs.building && errCls)} value={f.building} onChange={(e) => set("building", e.target.value)} autoComplete="street-address" name="building" />{err("building")}</label>
                 <label className="grid gap-1"><span className="text-sm font-semibold">{t("notesF")}</span><input className={field} value={f.notes} onChange={(e) => set("notes", e.target.value)} name="notes" /></label></>)}

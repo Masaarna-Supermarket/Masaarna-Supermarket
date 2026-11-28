@@ -1,14 +1,17 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Printer, Zap, Download } from "lucide-react";
+import { Printer, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useShop } from "@/lib/store";
 import { nextStep, flowFor } from "@/lib/automation";
 import type { Order, OrderStatus } from "@/lib/types";
 import { asset, cn, fmtDate, fmtSlot, fmtTime, money, pickT, waLink } from "./util";
+import { mapsLink } from "@/lib/util";
 import { Btn, Kpi, Modal, Panel, StatusPill, ST_LABEL, Table, Tag, inputCls, useAdmin, useConfirm } from "./kit";
 import { ProductImage } from "../shop/bits";
 import { toCsv, download } from "./csv";
+import { ExcelBar } from "./excel";
+import { customersDef, ordersDef } from "./excel-defs";
 
 const PAY: Record<string, string> = { cod: "Cash / card on delivery", ziina: "Ziina", tabby: "Tabby", tamara: "Tamara" };
 
@@ -43,7 +46,8 @@ export function OrderModal({ id, onClose }: { id: string | null; onClose: () => 
       <div><h4 className="font-bold">{A("Customer")}</h4><p>{o.customer.name}<br /><bdi>{o.customer.phone}</bdi>{o.customer.email && <><br />{o.customer.email}</>}</p>
         <a className="mt-2 inline-flex rounded-full bg-[#1f9d55] px-4 py-1.5 text-sm font-bold text-white" target="_blank" rel="noopener" href={waLink(o.customer.phone, `Masaarna ${o.number}: ${ST_LABEL[o.status]}`)}>{A("WhatsApp customer")}</a></div>
       <div><h4 className="font-bold">{A(o.method === "pickup" ? "Pickup" : "Delivery")}</h4>
-        <p>{o.address ? <>{pickT(lang, o.address.zoneName)}<br />{o.address.building}{o.address.notes && <><br /><i>{o.address.notes}</i></>}</> : A("Customer collects from store")}<br /><b>{fmtSlot(o.slot, lang)}</b></p>
+        <p>{o.address ? <>{pickT(lang, o.address.zoneName)}<br />{o.address.building}{o.address.notes && <><br /><i>{o.address.notes}</i></>}
+          {o.address.lat != null && o.address.lng != null && <><br /><a href={mapsLink(o.address.lat, o.address.lng)} target="_blank" rel="noopener" className="font-bold text-accent underline" data-testid="order-map">📍 {A("Open location in Google Maps")}</a>{o.address.km != null && <small className="text-muted"> · {o.address.km} km</small>}</>}</> : A("Customer collects from store")}<br /><b>{fmtSlot(o.slot, lang)}</b></p>
         <p className="mt-1"><span>{A("Payment:")}</span> <b>{A(PAY[o.payment] || o.payment)}</b><br /><span>{A("Placed:")}</span> {fmtDate(o.createdAt, lang)}</p></div>
     </div>
     <Table className="my-3"><thead><tr><th>{A("Item")}</th><th>{A("Qty")}</th><th>{A("Price")}</th><th>{A("Total")}</th></tr></thead>
@@ -79,7 +83,7 @@ function printInvoice(o: Order, s: ReturnType<typeof useShop.getState>["settings
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${e(o.number)}</title><style>body{font:14px system-ui;margin:32px;color:#111}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}.r{text-align:right}.top{display:flex;justify-content:space-between;gap:20px}.big{font-size:26px;font-family:monospace}</style></head><body>
   <div class="top"><div><img src="${location.origin}${asset("img/logo-240.webp")}" width="80" height="80"><h1>${e(s.storeName.en)}</h1><div>${e(s.address.en)}<br>${e(s.phone)}</div></div>
   <div class="r"><h2>${s.trn ? "TAX INVOICE / فاتورة ضريبية" : "INVOICE / فاتورة"}</h2>${s.trn ? `<div>TRN: ${e(s.trn)}</div>` : ""}<div class="big">${e(o.number)}</div><div>${new Date(o.createdAt).toLocaleString("en-AE")}</div></div></div>
-  <p><b>Customer:</b> ${e(o.customer.name)} · ${e(o.customer.phone)}<br>${o.address ? e(`${o.address.zoneName.en}, ${o.address.building}`) : "Pickup"} · Slot: ${e(fmtSlot(o.slot, "en"))}</p>
+  <p><b>Customer:</b> ${e(o.customer.name)} · ${e(o.customer.phone)}<br>${o.address ? e(`${o.address.zoneName.en}, ${o.address.building}`) + (o.address.lat != null ? ` · ${e(mapsLink(o.address.lat, o.address.lng!))}` : "") : "Pickup"} · Slot: ${e(fmtSlot(o.slot, "en"))}</p>
   <table><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Total</th></tr>
   ${o.lines.map((l) => `<tr><td>${e(l.name.en)} ${e(l.name.ar)}</td><td class="r">${l.qty}</td><td class="r">${l.price.toFixed(2)}</td><td class="r">${(l.price * l.qty).toFixed(2)}</td></tr>`).join("")}
   <tr><td colspan="3" class="r">Subtotal</td><td class="r">${o.subtotal.toFixed(2)}</td></tr>${o.discount ? `<tr><td colspan="3" class="r">Discount</td><td class="r">-${o.discount.toFixed(2)}</td></tr>` : ""}
@@ -132,16 +136,13 @@ export function Orders() {
   const STS: OrderStatus[] = ["new", "confirmed", "preparing", "out", "ready", "done", "cancelled"];
   return (<>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{A("Orders")}</h1>
-      <Btn variant="ghost" onClick={() => download("masaarna-orders.csv", toCsv([["number", "date", "customer", "mobile", "method", "area", "slot", "payment", "subtotal", "discount", "delivery", "vat", "total", "status"],
-        ...orders.map((o) => [o.number, new Date(o.createdAt).toISOString(), o.customer.name, o.customer.phone, o.method, o.address?.zoneName.en || "", fmtSlot(o.slot, "en"), o.payment, o.subtotal, o.discount, o.delivery, o.vat, o.total, o.status])]))}>
-        <Download className="size-4" />{A("Export CSV")}</Btn></div>
+      <ExcelBar def={ordersDef(lang)} rows={orders} testid="xl-orders" /></div>
     <div className="mb-3 flex flex-wrap gap-1.5">{(["all", ...STS] as const).map((st) => (
       <button key={st} onClick={() => setF(st)} className={cn("rounded-full border px-3 py-1 text-sm font-semibold", f === st ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>
         {st === "all" ? A("All") : A(ST_LABEL[st])} <i className="not-italic opacity-70">{st === "all" ? orders.length : orders.filter((o) => o.status === st).length}</i></button>))}</div>
     <input className={cn(inputCls, "mb-3 max-w-md")} placeholder={A("Search number, name, mobile…")} value={q} onChange={(e) => setQ(e.target.value)} />
     <Panel><OrdersTable list={list} onOpen={(o) => setOpen(o.id)} /></Panel>
     <OrderModal id={open} onClose={() => setOpen(null)} />
-    {void lang}
   </>);
 }
 
@@ -153,7 +154,7 @@ export function Customers() {
       c.orders++; if (o.status !== "cancelled") c.spent += o.total; c.last = Math.max(c.last, o.createdAt); m.set(k, c); }
     return [...m.values()].sort((a, b) => b.last - a.last);
   }, [orders]);
-  return (<><h1 className="mb-2 text-2xl font-extrabold">{A("Customers")} <small className="text-muted">{list.length}</small></h1>
+  return (<><div className="mb-2 flex flex-wrap items-center gap-2"><h1 className="me-auto text-2xl font-extrabold">{A("Customers")} <small className="text-muted">{list.length}</small></h1><ExcelBar def={customersDef()} rows={list} testid="xl-customers" /></div>
     <p className="mb-3 text-muted">{A("Built from orders. Customer accounts and groups arrive with Supabase login (Stage 5).")}</p>
     <Panel>{list.length ? <Table><thead><tr><th>{A("Name")}</th><th>{A("Mobile")}</th><th>{A("Orders")}</th><th>{A("Spent")}</th><th>{A("Last order")}</th><th /></tr></thead>
       <tbody>{list.map((c) => (<tr key={c.phone}><td>{c.name}</td><td><bdi>{c.phone}</bdi></td><td>{c.orders}</td><td>{money(c.spent, lang)}</td><td>{fmtDate(c.last, lang)}</td>

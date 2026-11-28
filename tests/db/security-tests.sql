@@ -13,7 +13,7 @@ with u as (update settings set data = '{}' returning 1) select count(*)=0 from u
 \echo T4 anon sees no orders, no staff, no log
 select (select count(*) from orders)+(select count(*) from staff)+(select count(*) from activity_log) = 0;
 \echo T5 anon places order with a fake low price: server uses real price, VAT 0 without TRN
-select (r->>'number') like 'MS-%' , (r->'lines'->0->>'price')::numeric = :'price'::numeric, (r->>'vat')::numeric = 0 from (select place_order(('{"customer":{"name":"Test","phone":"+971501234567"},"method":"delivery","address":{"zone":"z1","building":"x"},"lines":[{"id":"' || :'pid' || '","qty":15,"price":0.01}],"slot":{"key":"k1"},"payment":"cod"}')::jsonb) r) x;
+select (r->>'number') like 'MS-%' , (r->'lines'->0->>'price')::numeric = :'price'::numeric, (r->>'vat')::numeric = 0 from (select place_order(('{"customer":{"name":"Test","phone":"+971501234567"},"method":"delivery","address":{"zone":"z1","building":"x","lat":25.2650,"lng":55.5900},"lines":[{"id":"' || :'pid' || '","qty":15,"price":0.01}],"slot":{"key":"k1"},"payment":"cod"}')::jsonb) r) x;
 \echo T6 track with right phone works, wrong phone gets nothing
 select track_order('MS-1001','0501234567') is not null, track_order('MS-1001','0509999999') is null;
 \echo T7 anon cannot run the automation job
@@ -46,3 +46,11 @@ select (place_order(('{"idem":"k-dup","customer":{"name":"Dup","phone":"+9715011
 reset role; update products set data = jsonb_set(data, '{stock}', '1') where id = :'pid'; set role anon;
 select (place_order(('{"customer":{"name":"First","phone":"+971502222222"},"method":"pickup","lines":[{"id":"' || :'pid' || '","qty":1}],"slot":{"key":"kl"},"payment":"cod"}')::jsonb))->>'number' like 'MS-%';
 select place_order(('{"customer":{"name":"Second","phone":"+971503333333"},"method":"pickup","lines":[{"id":"' || :'pid' || '","qty":1}],"slot":{"key":"kl"},"payment":"cod"}')::jsonb);
+\echo T17 delivery without a map pin is refused (NEED_LOCATION)
+reset role; update products set data = jsonb_set(data, '{stock}', '50') where id = :'pid'; set role anon;
+select place_order(('{"customer":{"name":"NoPin","phone":"+971504444444"},"method":"delivery","address":{"zone":"z1","building":"x"},"lines":[{"id":"' || :'pid' || '","qty":15}],"slot":{"key":"kp"},"payment":"cod"}')::jsonb);
+\echo T18 delivery 5 km away is refused (TOO_FAR), stock not taken
+select place_order(('{"customer":{"name":"Far","phone":"+971505555555"},"method":"delivery","address":{"zone":"z1","building":"x","lat":25.3069,"lng":55.5870},"lines":[{"id":"' || :'pid' || '","qty":15}],"slot":{"key":"kf"},"payment":"cod"}')::jsonb);
+reset role; select (data->>'stock')::int = 50 from products where id = :'pid'; set role anon;
+\echo T19 delivery 0.4 km away is accepted and the server writes the distance
+select (r#>>'{address,km}')::numeric between 0.3 and 0.6 from (select place_order(('{"customer":{"name":"Near","phone":"+971506666666"},"method":"delivery","address":{"zone":"z1","building":"x","lat":25.2650,"lng":55.5900,"km":0},"lines":[{"id":"' || :'pid' || '","qty":15}],"slot":{"key":"kn"},"payment":"cod"}')::jsonb) r) x;
