@@ -14,6 +14,7 @@ import { SumRows } from "./Overlays";
 import { Empty, ProductGrid } from "./ProductCard";
 import { WaIcon } from "./bits";
 import { QrRow } from "./Footer";
+import { CopyButton } from "@/components/ui/moments";
 
 export function Timeline({ o }: { o: Order }) {
   const { lang, t } = useT();
@@ -54,7 +55,7 @@ export function OrderDone({ id }: { id: string }) {
     <div className="mx-auto max-w-3xl px-4 text-center">
       <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 15 }} className="mx-auto mt-8 grid size-20 place-items-center rounded-full bg-good text-white"><Check className="size-10" /></motion.div>
       <h1 className="mt-3 text-3xl font-extrabold">{t("orderPlaced")}</h1>
-      <p className="mt-1">{t("orderNo")}: <b className="font-mono" data-testid="order-no">{o.number}</b></p>
+      <p className="mt-1">{t("orderNo")}: <b className="font-mono" data-testid="order-no">{o.number}</b> <CopyButton text={o.number} testid="copy-order" label={lang === "ar" ? "نسخ" : "Copy"} done={lang === "ar" ? "تم النسخ" : "Copied"} /></p>
       <PayBox o={o} />
       <Timeline o={o} /><p className="flex items-center justify-center gap-1.5 text-sm text-muted"><RefreshCw className="size-4" />{t("autoNote")}</p>
       <div className="my-4 rounded-2xl bg-white p-4 text-start shadow-card">

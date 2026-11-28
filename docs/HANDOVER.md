@@ -4,7 +4,7 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 ---
 
-## ▶ Where we are (updated 29 Nov 2026, 03:00): read this first
+## ▶ Where we are (updated 29 Nov 2026, 03:40): read this first
 
 **Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
 
@@ -33,6 +33,13 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 - **Home collections** (Most popular · Bestsellers · New arrivals): Marketing → Home collections panel (mode, pins, reorder, preview); Products bulk "Add to … / Remove from …"; product form checkboxes; Excel `lists`. "See all" pages `/list/?k=popular|best|new`. "New" badge (last 30 days).
 - **Brands** detected from names for 243 products (tools/brands.py), also in live DB (only empty brands).
 - Tests: browser checks incl. brand filter + link, price chip, unit price, endless list, phone sheet, emoji, bulk pins → Bestsellers first.
+
+**Done 29 Nov 02:37–03:40 (v1.8.0, live): "moments" (D-53)**: ideas from the UI Moments gallery (guanmo-ai.github.io/ui-moments, MIT) rebuilt natively in `src/components/ui/moments.tsx` (no code copied), all off when the phone/PC asks for reduced motion:
+- Shop: add-to-cart flies a little product emoji into the cart and the cart button bumps; rolling numbers in the quantity stepper and cart/favourite badges; heart burst on favourite; wave ("tide") free-delivery bar in the cart; paper-plane "Place order"; ripple on main buttons; one-time map tip at checkout ("tap the map or drag the pin"); copy button next to the order number.
+- Admin: copy-with-tick for the driver link; Excel template/export buttons show a ring while working then a tick; ink-style switches (thumb stretches when pressed); ripple on all admin buttons.
+- Both: every checkbox gets a drawn tick.
+- Not taken (on purpose): heavy 3D/WebGL items, sound effects, effects that slow phones; rating ("pebble") left for later, needs a database function.
+- Tests: ALL PASSED (+3 new checks: rolling stepper, cart bump, order copy button).
 
 **What Claude can do without Saad (pick any next session):**
 1. Draft About / Terms / Privacy / Returns pages (Arabic + English) for Saad to approve.
@@ -251,6 +258,9 @@ Agreed direction (Claude's recommendation, sent 23:40):
 
 ### Request 29 (29 Nov 2026, 02:10): filters, price-per-unit, picture emoji, collections, modern lists; "what can we do tonight"; update handover
 - Built v1.7.0 (see top). Brands were empty for all products → detected from names. Answer to "tonight": the list "What Claude can do without Saad" above.
+
+### Request 30 (29 Nov 2026, 02:37): "check UI Moments and use what suits the website, front and back; you choose; update handover"
+- Built v1.8.0 (see top, D-53). Chose only light, useful moments that guide the customer (cart feedback, progress, copy, tips) and skip decorative/heavy ones.
 
 ---
 

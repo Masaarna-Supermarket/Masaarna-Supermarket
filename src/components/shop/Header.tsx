@@ -15,6 +15,7 @@ import { Logo, ProductImage, productHref, socials } from "./bits";
 import { BUILT } from "@/lib/built";
 import { useStudio } from "@/lib/studio";
 import { withTheme } from "@/lib/theme";
+import { RollingNumber } from "@/components/ui/moments";
 const LIVE_BUILD = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 /** Direction-aware scroll: "hidden" after scrolling down past the top area, shown again on any scroll up (UniTheme2-style smart header). */
@@ -112,7 +113,7 @@ export function Header() {
     put(); const tm = setTimeout(put, 320); addEventListener("resize", put); return () => { clearTimeout(tm); removeEventListener("resize", put); }; }, [hidden, shrink]);
   const onCat = (id: string) => !!path?.includes(`/c/${id}/`);
   const countIn = (id: string) => products.filter((p) => p.active && (p.cat === id || cats.find((c) => c.id === p.cat)?.parent === id)).length;
-  const badge = (n: number) => n > 0 && <motion.i key={n} initial={{ scale: .4 }} animate={{ scale: 1 }} className="absolute -top-1 -end-1 min-w-[19px] rounded-full bg-accent px-1 text-center text-[11px] font-bold not-italic leading-[19px] text-white">{n}</motion.i>;
+  const badge = (n: number) => n > 0 && <motion.i initial={{ scale: .4 }} animate={{ scale: 1 }} className="absolute -top-1 -end-1 min-w-[19px] rounded-full bg-accent px-1 text-center text-[11px] font-bold not-italic leading-[19px] text-white"><RollingNumber value={n} /></motion.i>;
   return (<>
     <div className="bg-brand-700 text-sm text-brand-50">
       <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-1.5">
@@ -137,7 +138,7 @@ export function Header() {
           <LangSwitch short className="border-line text-brand-700 md:hidden" />
           <Link href={`/${lang}/favourites/`} className="relative grid size-11 place-items-center rounded-full text-brand-700 hover:bg-sand" aria-label={t("favourites")}><Heart className="size-[22px]" />{badge(wish)}</Link>
           <Link href={`/${lang}/account/`} className="relative grid size-11 place-items-center rounded-full text-brand-700 hover:bg-sand max-sm:hidden" aria-label={t("account")}><User className="size-[22px]" /></Link>
-          <button onClick={() => ui({ cartOpen: true })} data-testid="cart-btn" className="relative flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 font-extrabold text-white hover:bg-accent-600 max-md:hidden" aria-label={t("cart")}>
+          <button onClick={() => ui({ cartOpen: true })} data-testid="cart-btn" data-cart-target className="relative flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 font-extrabold text-white hover:bg-accent-600 max-md:hidden" aria-label={t("cart")}>
             <ShoppingBasket className="size-5" />{sub > 0 && <span>{money(sub, lang)}</span>}{badge(count)}</button>
         </nav>
       </div>

@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, Send } from "lucide-react";
+import { TeachTip } from "@/components/ui/moments";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { useT } from "../Providers";
@@ -135,6 +136,7 @@ export function Checkout() {
                 <label className="grid gap-1"><span className="text-sm font-semibold">{t("area")}</span>
                   <select className={field} value={f.zone} onChange={(e) => set("zone", e.target.value)} name="zone">{zones.map((z) => <option key={z.id} value={z.id}>{L(z.name)}: {money(z.fee, lang)}</option>)}</select></label>
                 <div className="grid gap-1" data-f="loc"><span className="text-sm font-semibold">{t("deliverTo")}</span>
+                  <TeachTip id="map-pin" className="mb-2">{lang === "ar" ? "📍 اضغط على الخريطة أو اسحب الدبوس إلى باب منزلك، أو استخدم «موقعي الحالي»." : "📍 Tap the map or drag the pin to your door, or use “My location”."}</TeachTip>
                   <DeliveryMap shop={shopAt} radius={R} value={loc} onChange={(p) => { setLoc(p); setErrs((e) => { const n = { ...e }; delete n.loc; return n; }); }} lang={lang} />{err("loc")}
                   {loc && !inside && s.pickup && <button type="button" onClick={() => set("method", "pickup")} className="w-fit rounded-full border-2 border-brand-600 px-4 py-2 text-sm font-extrabold text-brand-700" data-testid="switch-pickup">🏪 {t("pickupInstead")}</button>}</div>
                 <label className="grid gap-1" data-f="building"><span className="text-sm font-semibold">{t("building")}</span>
@@ -160,8 +162,8 @@ export function Checkout() {
             <span>{x.qty} × {L(x.p.name)}{x.v ? ` (${L(x.v.label)})` : ""}</span><b className="whitespace-nowrap">{money(x.total, lang)}</b></div>))}</div>
           <hr className="my-3 border-line" /><SumRows tt={tt} />
           {short > 0 && <p className="mt-2 font-semibold text-warn">{t("belowMin", { m: money(tt.minOrder, lang), a: money(short, lang) })}</p>}
-          <motion.button whileTap={{ scale: .97 }} disabled={busy} data-testid="place" className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-600 text-lg font-extrabold text-white hover:bg-brand-700 disabled:opacity-70">
-            {busy && <Loader2 className="size-5 animate-spin" />}{t("placeOrder")} · {money(tt.total, lang)}</motion.button>
+          <motion.button whileTap={{ scale: .97 }} disabled={busy} data-testid="place" data-ripple className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-600 text-lg font-extrabold text-white hover:bg-brand-700 disabled:opacity-70">
+            <motion.span aria-hidden animate={busy ? { x: [0, 6, 40], y: [0, -4, -30], opacity: [1, 1, 0], rotate: [0, -10, -20] } : { x: 0, y: 0, opacity: 1, rotate: 0 }} transition={busy ? { duration: .9, repeat: Infinity, repeatDelay: .2 } : { duration: .2 }} className="grid rtl:-scale-x-100"><Send className="size-5" /></motion.span>{t("placeOrder")} · {money(tt.total, lang)}</motion.button>
           <p className="mt-2.5 text-center text-xs text-muted">{t("consent")} <Link href={`/${lang}/page/terms/`} className="underline">{t("termsP")}</Link> · <Link href={`/${lang}/page/privacy/`} className="underline">{t("privacy")}</Link></p>
         </aside>
       </form>

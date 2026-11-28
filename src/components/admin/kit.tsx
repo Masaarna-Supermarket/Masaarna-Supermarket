@@ -22,7 +22,7 @@ export function Panel({ title, actions, children, className }: { title?: string;
     {children}</section>);
 }
 export function Btn({ children, variant = "primary", className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" | "link" }) {
-  return <button {...p} className={cn("inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold transition disabled:opacity-50",
+  return <button data-ripple {...p} className={cn("inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold transition disabled:opacity-50",
     variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700", variant === "ghost" && "border-[1.5px] border-brand-600 text-brand-700 hover:bg-brand-50",
     variant === "danger" && "bg-bad text-white", variant === "link" && "min-h-0 px-0 text-brand-600 underline", className)}>{children}</button>;
 }
@@ -31,7 +31,7 @@ export function Tag({ children, tone = "brand" }: { children: React.ReactNode; t
 }
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return <Sw.Root checked={checked} onCheckedChange={onChange} aria-label={label} className="relative h-6 w-11 shrink-0 rounded-full bg-[#cfcabd] transition data-[state=checked]:bg-brand-600">
-    <Sw.Thumb className="block size-[18px] translate-x-[3px] rounded-full bg-white shadow transition data-[state=checked]:translate-x-[23px] rtl:-translate-x-[3px] rtl:data-[state=checked]:-translate-x-[23px]" /></Sw.Root>;
+    <Sw.Thumb className="block h-[18px] w-[18px] translate-x-[3px] rounded-full bg-white shadow transition-all duration-200 [[role=switch]:active>&]:w-[24px] data-[state=checked]:[[role=switch]:active>&]:translate-x-[17px] rtl:data-[state=checked]:[[role=switch]:active>&]:-translate-x-[17px] data-[state=checked]:translate-x-[23px] rtl:-translate-x-[3px] rtl:data-[state=checked]:-translate-x-[23px]" /></Sw.Root>;
 }
 export const inputCls = "w-full rounded-xl border-[1.5px] border-line bg-white px-3 py-2 outline-none focus:border-brand-500";
 

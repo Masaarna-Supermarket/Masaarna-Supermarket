@@ -12,6 +12,7 @@ import { useUI } from "@/lib/ui";
 import { useShop } from "@/lib/store";
 import { cartItems, totals, useCart } from "@/lib/cart";
 import { cn, money, vatOf } from "@/lib/util";
+import { TideBar, RollingNumber } from "@/components/ui/moments";
 import { AddButton, ProductImage, productHref, socials, useAddToCart } from "./bits";
 import { ProductDetail } from "./ProductDetail";
 import { Empty } from "./ProductCard";
@@ -80,9 +81,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
           </motion.div>
         ))}
       </AnimatePresence>
-      {left > 0 && (<div className="relative grid h-8 place-items-center overflow-hidden rounded-full bg-sand">
-        <motion.span className="absolute inset-y-0 start-0 bg-brand-200" initial={false} animate={{ width: `${Math.min(100, (tt.subtotal / tt.freeOver) * 100)}%` }} />
-        <small className="relative font-bold text-brand-700">{t("freeDeliveryLeft", { a: money(left, lang) })}</small></div>)}
+      {left > 0 && <TideBar pct={(tt.subtotal / tt.freeOver) * 100} testid="free-bar">{t("freeDeliveryLeft", { a: money(left, lang) })}</TideBar>}
       <form className="flex items-center gap-2" data-testid="coupon" onSubmit={(e) => {
         e.preventDefault();
         const c = coupons.find((x) => x.active && x.code.toLowerCase() === code.trim().toLowerCase());
@@ -151,14 +150,14 @@ export function BottomNav() {
   const count = useCart((s) => s.lines.reduce((a, l) => a + l.qty, 0)), wish = useCart((s) => s.wish.length);
   const item = "relative isolate grid justify-items-center gap-0.5 py-1.5 text-[11px] font-semibold text-muted transition-colors";
   const path = (usePathname() || "").replace(/\/$/, ""), cur = (p: string) => (path === `/${lang}${p}`.replace(/\/$/, "") ? "page" : undefined);
-  const badge = (n: number) => n > 0 && <i className="absolute -top-0.5 start-[calc(50%+6px)] min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] not-italic leading-[18px] text-white">{n}</i>;
+  const badge = (n: number) => n > 0 && <i className="absolute -top-0.5 start-[calc(50%+6px)] min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] not-italic leading-[18px] text-white"><RollingNumber value={n} /></i>;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" data-testid="bottomnav">
       <Link href={`/${lang}/`} className={item} aria-current={cur("/")}><Home className="size-6" />{t("home")}</Link>
       <button onClick={() => ui({ menuOpen: true })} className={item} data-testid="bn-menu"><Grid2x2 className="size-6" />{t("categories")}</button>
       <button onClick={() => { scrollTo({ top: 0, behavior: "smooth" }); document.getElementById("q")?.focus(); }} className={item}><Search className="size-6" />{t("searchShort")}</button>
       <Link href={`/${lang}/favourites/`} className={item} aria-current={cur("/favourites/")}><Heart className="size-6" />{t("favourites")}{badge(wish)}</Link>
-      <button onClick={() => ui({ cartOpen: true })} className={item} data-testid="bn-cart"><ShoppingBasket className="size-6" />{t("cart")}{badge(count)}</button>
+      <button onClick={() => ui({ cartOpen: true })} className={item} data-testid="bn-cart" data-cart-target><ShoppingBasket className="size-6" />{t("cart")}{badge(count)}</button>
     </nav>
   );
 }

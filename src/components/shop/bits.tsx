@@ -11,6 +11,7 @@ import { useCart } from "@/lib/cart";
 import { useUI } from "@/lib/ui";
 import type { Product, Settings } from "@/lib/types";
 import { asset, cn } from "@/lib/util";
+import { Burst, RollingNumber, flyToCart } from "@/components/ui/moments";
 
 // ---- brand marks (simple outline glyphs) ----
 export const IgIcon = (p: { className?: string }) => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={p.className} aria-hidden><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1" fill="currentColor" /></svg>);
@@ -82,7 +83,7 @@ export function AddButton({ p, variant, big = false }: { p: Product; variant: st
     <AnimatePresence mode="popLayout" initial={false}>
       {qty === 0 ? (
         <motion.button key="add" initial={{ opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .9 }} whileTap={{ scale: .94 }}
-          onClick={() => add(p, variant, 1)} data-testid="add"
+          onClick={(e) => { add(p, variant, 1); flyToCart(e.currentTarget, suggestEmoji(p, "🛒")); }} data-testid="add" data-ripple
           className={cn("flex flex-1 items-center justify-center gap-1.5 rounded-full border-[1.5px] border-brand-600 font-extrabold text-brand-700 transition-colors hover:bg-brand-600 hover:text-white",
             big ? "min-h-13 bg-brand-600 px-8 text-lg text-white hover:bg-brand-700" : "min-h-10 bg-white text-sm")}>
           <ShoppingBasket className={big ? "size-5" : "size-4"} /><span className={big ? "" : "max-sm:hidden"}>{big ? t("addToCart") : t("add")}</span>
@@ -91,8 +92,8 @@ export function AddButton({ p, variant, big = false }: { p: Product; variant: st
         <motion.div key="step" initial={{ opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .9 }}
           className={cn("flex flex-1 items-center justify-between rounded-full bg-brand-600 px-1 text-white", big ? "min-h-13 max-w-52 text-lg" : "min-h-10 max-w-40")}>
           <button onClick={() => add(p, variant, -1)} aria-label="−" data-testid="dec" className="grid size-9 place-items-center rounded-full hover:bg-white/15"><Minus className="size-4" /></button>
-          <motion.output key={qty} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-extrabold" data-testid="qty">{qty}</motion.output>
-          <button onClick={() => add(p, variant, 1)} aria-label="+" data-testid="inc" className="grid size-9 place-items-center rounded-full hover:bg-white/15"><Plus className="size-4" /></button>
+          <output className="font-extrabold" data-testid="qty"><RollingNumber value={qty} /></output>
+          <button onClick={() => { add(p, variant, 1); flyToCart(null); }} aria-label="+" data-testid="inc" className="grid size-9 place-items-center rounded-full hover:bg-white/15"><Plus className="size-4" /></button>
         </motion.div>
       )}
     </AnimatePresence>
@@ -104,8 +105,8 @@ export function WishButton({ id, className }: { id: string; className?: string }
   return (
     <motion.button whileTap={{ scale: .85 }} aria-pressed={on} aria-label={t("favourites")} title={t("favourites")} data-testid="wish"
       onClick={(e) => { e.preventDefault(); const now = toggle(id); toast(now ? `♡ ${t("favourites")} ✓` : `${t("favourites")} −`); }}
-      className={cn("grid size-9 place-items-center rounded-full bg-white/95 shadow-sm transition-colors", on ? "text-accent" : "text-muted hover:text-brand-600", className)}>
-      <Heart className={cn("size-[18px]", on && "fill-current")} />
+      className={cn("relative grid size-9 place-items-center rounded-full bg-white/95 shadow-sm transition-colors", on ? "text-accent" : "text-muted hover:text-brand-600", className)}>
+      <Burst on={on} /><motion.span key={String(on)} initial={on ? { scale: .5 } : false} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }}><Heart className={cn("size-[18px]", on && "fill-current")} /></motion.span>
     </motion.button>
   );
 }

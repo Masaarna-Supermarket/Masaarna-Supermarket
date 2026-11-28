@@ -11,6 +11,7 @@ import { Btn, Kpi, Modal, Panel, StatusPill, ST_LABEL, Table, Tag, inputCls, use
 import { ProductImage } from "../shop/bits";
 import { toCsv, download } from "./csv";
 import { ExcelBar } from "./excel";
+import { CopyButton } from "@/components/ui/moments";
 import { customersDef, ordersDef } from "./excel-defs";
 
 const PAY: Record<string, string> = { cod: "Cash / card on delivery", ziina: "Ziina", network: "Network International", tabby: "Tabby", tamara: "Tamara" };
@@ -195,7 +196,7 @@ function AutoPanel({ o }: { o: Order }) {
     {o.method === "delivery" && link && <div className="flex flex-wrap items-center gap-2"><span className="w-40 text-sm">{A("Driver link")}</span>
       <a className="inline-flex rounded-full bg-[#1f9d55] px-3 py-1.5 text-sm font-bold text-white" target="_blank" rel="noopener" data-testid="driver-wa"
         href={s.driverPhone ? waLink(s.driverPhone, msg) : `https://wa.me/?text=${encodeURIComponent(msg)}`}>{A("Send to driver (WhatsApp)")}</a>
-      <Btn variant="link" data-testid="driver-copy" onClick={() => { void navigator.clipboard?.writeText(link); toast.success(A("Link copied")); }}>{A("Copy link")}</Btn>
+      <CopyButton text={link} testid="driver-copy" label={A("Copy link")} done={A("Link copied")} />
       <small className="text-muted">{o.deliveredAt ? `✓ ${A("Delivered")}` : o.pickedAt ? `🚚 ${A("On the way")}` : ""}</small></div>}
   </div>);
 }

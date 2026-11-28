@@ -5,6 +5,8 @@ import type { Lang } from "@/lib/types";
 import { translate, pick, type Key } from "@/lib/i18n";
 import { useShop } from "@/lib/store";
 import { ThemeStyle } from "./studio/ThemeStyle";
+import { Ripples } from "./ui/moments";
+import { MotionConfig } from "motion/react";
 
 const LangCtx = createContext<Lang>("ar");
 export const useLang = () => useContext(LangCtx);
@@ -27,7 +29,8 @@ export function Providers({ lang, children }: { lang: Lang; children: React.Reac
   return (
     <LangCtx.Provider value={lang}>
       <ThemeStyle />
-      {children}
+      <Ripples />
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
       {/* problems stay 6 seconds, confirmations 2.5 seconds (D-20) */}
       <Toaster position={narrow ? "top-center" : "bottom-center"} dir={lang === "ar" ? "rtl" : "ltr"} richColors closeButton
         toastOptions={{ duration: 2500, className: "font-sans", style: { fontFamily: "var(--font-tajawal)" } }} offset={{ bottom: 84 }} mobileOffset={{ top: 12 }} />

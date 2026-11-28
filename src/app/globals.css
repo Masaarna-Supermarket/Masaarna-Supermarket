@@ -73,3 +73,22 @@ html[data-glass="on"] .admin-bg { background: radial-gradient(circle at 0 0, var
 /* Edit-layout outlines */
 [data-edit-block] { position: relative; outline: 2px dashed transparent; outline-offset: 4px; border-radius: 12px; transition: outline-color .15s; }
 [data-edit-block]:hover, [data-edit-block]:focus-within { outline-color: var(--color-accent); }
+
+/* ---- moments (D-53) ---- */
+.ms-fly { position: fixed; z-index: 90; width: 28px; height: 28px; display: grid; place-items: center; font-size: 20px; border-radius: 9999px; background: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / .18); pointer-events: none; }
+@keyframes ms-bump { 0% { transform: scale(1) } 35% { transform: scale(1.22) } 70% { transform: scale(.94) } 100% { transform: scale(1) } }
+.ms-bump { animation: ms-bump .45s ease-out; }
+.ms-ripple { position: absolute; border-radius: 9999px; background: currentColor; opacity: .18; transform: scale(0); pointer-events: none; animation: ms-ripple .6s ease-out forwards; }
+@keyframes ms-ripple { to { transform: scale(1); opacity: 0 } }
+@keyframes ms-spin { to { transform: rotate(360deg) } }
+.ms-spin { animation: ms-spin .8s linear infinite; transform-box: fill-box; }
+.ms-draw { stroke-dasharray: 14; stroke-dashoffset: 14; animation: ms-draw .35s ease-out forwards; }
+@keyframes ms-draw { to { stroke-dashoffset: 0 } }
+/* tide: soft wave on the leading edge of a progress fill */
+.ms-tide::after { content: ""; position: absolute; inset-block: -4px; inset-inline-end: -7px; width: 14px; border-radius: 45%; background: inherit; animation: ms-wave 1.6s ease-in-out infinite; }
+@keyframes ms-wave { 50% { transform: translateY(3px) scaleX(1.25) } }
+/* drawn checkbox tick for every checkbox */
+input[type="checkbox"]:not([role="switch"]) { appearance: none; -webkit-appearance: none; width: 1.15rem; height: 1.15rem; flex-shrink: 0; border: 1.5px solid #b9b3a5; border-radius: .35rem; background: #fff center/80% no-repeat; display: inline-grid; place-items: center; cursor: pointer; transition: background-color .15s, border-color .15s; vertical-align: middle; }
+input[type="checkbox"]:not([role="switch"]):checked { background-color: var(--color-brand-600, #2b8a3e); border-color: var(--color-brand-600, #2b8a3e); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='16' stroke-dashoffset='16'%3E%3Canimate attributeName='stroke-dashoffset' to='0' dur='.25s' fill='freeze'/%3E%3C/path%3E%3C/svg%3E"); }
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--color-brand-500, #37b24d); outline-offset: 2px; }
+input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }

@@ -6,6 +6,7 @@ import Papa from "papaparse";
 import { toast } from "sonner";
 import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import { Btn, Modal, useAdmin } from "./kit";
+import { RingStatus } from "@/components/ui/moments";
 
 export type XCol<T> = {
   key: string; en: string; ar: string;            // column name (row 1) + help text
@@ -97,7 +98,7 @@ export async function readRows(file: File): Promise<string[][]> {
 export function ExcelBar<T>({ def, rows, testid = "xl", only, labels = {} }: { def: XDef<T>; rows: T[]; testid?: string; only?: ("template" | "export" | "import" | "csv")[]; labels?: Partial<Record<"template" | "export" | "import" | "csv", string>> }) {
   const show = (k: "template" | "export" | "import" | "csv") => (!only || only.includes(k)) && (k === "csv" ? !!def.csv : k === "export" ? true : !!def.save);
   const { A } = useAdmin();
-  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [which, setWhich] = useState("");
   const [plan, setPlan] = useState<{ add: T[]; upd: T[]; errs: string[]; unknown: string[] } | null>(null);
   const run = async (f: () => Promise<void>) => { setBusy(true); try { await f(); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } setBusy(false); };
   const load = (file: File) => run(async () => {
@@ -122,9 +123,9 @@ export function ExcelBar<T>({ def, rows, testid = "xl", only, labels = {} }: { d
   const apply = () => run(async () => { for (const x of [...plan!.upd, ...plan!.add]) await def.save!(x); toast.success(`${A("Done")}: +${plan!.add.length} / ${plan!.upd.length}`); setPlan(null); setOpen(false); });
   return (<>
     <span className="inline-flex flex-wrap gap-1.5" data-testid={testid}>
-      {show("template") && <Btn variant="ghost" disabled={busy} onClick={() => run(() => writeXlsx(def, [], true))} data-testid={`${testid}-template`}><FileSpreadsheet className="size-4" />{A(labels.template || "Excel template")}</Btn>}
-      {show("export") && <Btn variant="ghost" disabled={busy} onClick={() => run(() => writeXlsx(def, rows, false))} data-testid={`${testid}-export`}><Download className="size-4" />{A(labels.export || "Export Excel")}</Btn>}
-      {show("csv") && <Btn variant="ghost" disabled={busy} onClick={() => run(async () => writeCsv(def, rows))} data-testid={`${testid}-csv`}><Download className="size-4" />{A(labels.csv || "Export CSV")}</Btn>}
+      {show("template") && <Btn variant="ghost" disabled={busy} onClick={() => { setWhich("template"); run(() => writeXlsx(def, [], true)); }} data-testid={`${testid}-template`}>{which === "template" && <RingStatus busy={busy} />}{which !== "template" && <FileSpreadsheet className="size-4" />}{A(labels.template || "Excel template")}</Btn>}
+      {show("export") && <Btn variant="ghost" disabled={busy} onClick={() => { setWhich("export"); run(() => writeXlsx(def, rows, false)); }} data-testid={`${testid}-export`}>{which === "export" && <RingStatus busy={busy} />}{which !== "export" && <Download className="size-4" />}{A(labels.export || "Export Excel")}</Btn>}
+      {show("csv") && <Btn variant="ghost" disabled={busy} onClick={() => { setWhich("csv"); run(async () => writeCsv(def, rows)); }} data-testid={`${testid}-csv`}>{which === "csv" && <RingStatus busy={busy} />}{which !== "csv" && <Download className="size-4" />}{A(labels.csv || "Export CSV")}</Btn>}
       {show("import") && <Btn variant="ghost" disabled={busy} onClick={() => { setPlan(null); setOpen(true); }} data-testid={`${testid}-import`}><Upload className="size-4" />{A(labels.import || "Upload Excel")}</Btn>}
     </span>
     {open && <Modal open onClose={() => setOpen(false)} title={`${A("Upload Excel")}: ${A(def.name)}`}

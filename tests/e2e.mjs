@@ -65,7 +65,9 @@ ok(await page.locator('script[type="application/ld+json"]').count() > 0 && (awai
 const p1 = await tid("price").textContent(); await tid("variant").nth(2).click();
 ok(await tid("price").textContent() !== p1, "Sold by weight: 250 g / 500 g / 1 kg change the price");
 await tid("pdp").getByTestId("add").click(); await tid("pdp").getByTestId("inc").click();
-ok(await tid("pdp").getByTestId("qty").textContent() === "2", "Quantity stepper");
+await page.waitForTimeout(600); // rolling number settles
+ok(await tid("pdp").getByTestId("qty").textContent() === "2", "Quantity stepper (rolling number)");
+ok(await page.locator("[data-cart-target].ms-bump").count() > 0, "Moments: cart bumps after adding");
 await tid("pdp").getByTestId("wish").click(); await shot(page, "03-product");
 await page.goto(BASE + "/en/favourites/"); await tid("add-all").waitFor(); ok(await tid("grid").getByTestId("card").count() === 1, "Favourites page with Add all");
 
@@ -104,6 +106,7 @@ ok(true, "Use my location: inside the delivery area");
 await tid("place").click(); await page.waitForURL(/\/order\/\?id=/); await tid("order-no").waitFor();
 const orderNo = (await tid("order-no").textContent()).trim();
 ok(/^MS-\d+$/.test(orderNo), `Order placed ${orderNo}`);
+ok(await tid("copy-order").count() === 1, "Moments: copy button next to the order number");
 ok(await tid("cta").locator("a").count() === 2, "Order page invites to WhatsApp community + Google review");
 await shot(page, "06-order");
 await page.goto(BASE + "/en/p/pepsi-295ml-1171/"); await tid("pdp").getByTestId("add").click();

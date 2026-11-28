@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [1.8.0] — 2026-11-29 — "moments" (micro-interactions)
+### Added
+- `src/components/ui/moments.tsx` (D-53): RollingNumber, Burst, CopyButton, TideBar, RingStatus, TeachTip, flyToCart/bumpCart, Ripples. Ideas from the UI Moments gallery (MIT), written fresh.
+- Shop: fly-to-cart + cart bump, rolling quantity and badges, heart burst, tide free-delivery bar, paper-plane Place order, one-time map tip, copy order number, button ripple.
+- Admin: copy-tick driver link, Excel ring → tick, ink switches, ripple on all buttons. Drawn tick on every checkbox.
+- `MotionConfig reducedMotion="user"`; CSS effects also off with reduced motion.
+- Tests: rolling stepper, cart bump, order copy button.
+
 ## [1.7.0] — 2026-11-29 — filters, price per kg/L, emoji pictures, home collections
 ### Added
 - **Filters** (D-52): brand (with counts, search, "No brand / local"), price chips (Under 5 · 5–15 · 15–30 · 30+) + min/max, in stock, on sale, new arrivals, sold by (weight / volume / multipack), sub-categories. Counts follow the other filters. Removable chips + Clear all. **Filters live in the link** (Back, refresh and sharing keep them).
