@@ -9,7 +9,7 @@ import { cn, money, pickT } from "./util";
 import { Btn, Fields, Modal, Panel, Switch, Table, Tag, inputCls, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
 import { ProductImage } from "../shop/bits";
 import { ExcelBar } from "./excel";
-import { categoriesDef, productsDef } from "./excel-defs";
+import { categoriesDef, phenixDef, productsDef, talabatDef } from "./excel-defs";
 
 const UNITS: Record<string, { en: string; ar: string }> = { pc: { en: "pc", ar: "حبة" }, kg: { en: "kg", ar: "كغ" }, L: { en: "L", ar: "لتر" }, g100: { en: "100 g", ar: "100 غ" } };
 const unitKey = (u?: { en: string }) => Object.keys(UNITS).find((k) => UNITS[k].en === u?.en) || "pc";
@@ -117,7 +117,10 @@ export function Products() {
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{A("Products")} <small className="text-muted">{list.length}</small></h1>
       <div className="flex flex-wrap gap-2">
         {can("products.bulk") && <><Btn variant="ghost" onClick={() => setImp(true)} data-testid="import"><Upload className="size-4" />{A("Import any CSV (match columns)")}</Btn>
-          <ExcelBar def={productsDef()} rows={shop.products} testid="xl-products" /></>}
+          <ExcelBar def={productsDef()} rows={shop.products} testid="xl-products" />
+          <span className="flex flex-wrap items-center gap-1.5 rounded-xl bg-sand/60 px-2 py-1" data-testid="sync-files"><b className="text-xs text-muted">Phenix / Talabat</b>
+            <ExcelBar def={phenixDef()} rows={shop.products} only={["template", "import"]} labels={{ template: "Phenix template", import: "Upload Phenix file" }} testid="xl-phenix" />
+            <ExcelBar def={talabatDef()} rows={shop.products.filter((p) => p.code || p.barcode)} only={["csv", "export"]} labels={{ csv: "Talabat file (CSV)", export: "Talabat (Excel)" }} testid="xl-talabat" /></span></>}
         <Btn onClick={() => setEdit("new")} data-testid="add-product"><Plus className="size-4" />{A("Add product")}</Btn></div></div>
     {shop.products.some((p) => p.demoPrice) && <p className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-sm"><b>{A("Demo prices")}</b><br />{A("Products imported from the Talabat Excel have no prices yet: prices shown are demo values. Import your real price list (CSV) to replace them.")}</p>}
     <div className="mb-3 flex flex-wrap gap-2"><input className={cn(inputCls, "max-w-sm")} placeholder={A("Search products…")} value={q} onChange={(e) => setQ(e.target.value)} />

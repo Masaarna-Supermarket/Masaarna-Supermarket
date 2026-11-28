@@ -4,6 +4,30 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 ---
 
+## ▶ Where we are (updated 28 Nov 2026, 23:45): read this first
+
+**Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
+
+**Done on 28 Nov (v1.4.0 → v1.5.0):**
+- Media library (Supabase Storage bucket `media`, staff-only upload), picture + video banners (MP4, YouTube, Shorts, Vimeo), "whole picture / fill" + "picture only" banners, one picture/video field in every edit form.
+- Smart header (hides on scroll down), phone category chips, desktop strip arrows, Load more, sticky add-to-cart bar on phone.
+- Phone checkout fix (pop-ups covered the button).
+- Staff invite: Edge Function `invite-staff` deployed; adding a person sends the invitation automatically.
+- 221 Arabic product names drafted (tag `ar-draft`, admin "Arabic names to check"), also written to the live database (names only).
+- **Delivery only within 2.5 km of the shop** (25.2619552, 55.5870278): checkout map + pin, database refuses NEED_LOCATION / TOO_FAR (tested live). Admin → Delivery to change radius/position.
+- **Excel** template / export / upload (dry run) for products, categories, zones, coupons, banners; export for orders, customers.
+
+**Working notes (how things are done):**
+- Supabase dashboard work goes through Saad's Chrome on sa3dooo (shows up as "Browser 1"; Saad signs in himself). SQL is fetched from raw GitHub into the SQL editor and run; results read from the grid. Before replacing a live function, compare `md5(prosrc)` with our file.
+- Order of release: publish the website first, then apply SQL that tightens rules (so customers are never blocked in between).
+- Laptop folder sync: zip → `_sync/` → in-place write (deleting is blocked on the laptop).
+- Tests: `npm test` (93 browser checks) + `tests/db/security-tests.sql` T1–T19 on local Postgres.
+- Never on the Phenix PC without Saad's per-step OK; never store pasted passwords/tokens.
+
+**Waiting on Saad:** Phenix reply (company/branch ID, read-only token) · repo privacy choice (D-44) · rotate MongoDB password + Cloudflare token · merchant accounts/API keys for Ziina and Network International (sandbox first) · Talabat account-manager reply.
+
+---
+
 ## Session 1: 24–25 Nov 2026
 
 ### Request 1: "Will the replica-skill work? Zip or folder?"
@@ -184,6 +208,14 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 
 ### Request 26 (28 Nov 2026, 22:34): invite not visible, 2.5 km delivery, Excel templates
 - Invite fixed (only owner existed; auto-invite on save). D-47 delivery circle (map + DB check, `supabase/migrations/2026-11-28-delivery-circle.sql`, live function checked identical before replacing). D-48 Excel tools. v1.5.0.
+
+### Request 27 (28 Nov 2026, 23:37): Excel for Talabat + Phenix, real automation, Network payments, backups
+Saad's points: (1) Excel must also match **Talabat** and **Phenix**; (2) Automation with **no human interference**, idea: order numbers in sequence, "entered in Phenix" = Preparing, payment receipt number entered = Completed; (3) new payment integration **Network International (UAE) API** next to Ziina; (4) is "Copy catalogue to database" safe? How to keep **restore points**; (5) update the handover.
+Agreed direction (Claude's recommendation, sent 23:40):
+- Keep our own sequential order numbers (MS-xxxx, database sequence); store the **Phenix invoice number** on the order → status **Preparing** automatically. Later the Phenix sync fills it.
+- **Driver link** per order (no login, secret token): "Picked up" → Out for delivery, "Delivered + cash received" → Completed.
+- **Online payments** (Ziina, Network N-Genius): the gateway's confirmation marks the order paid → Completed after delivery. Timers stay only as a backup.
+- Hide "Copy catalogue to database" (it overwrites live prices/stock) → owner-only advanced. Add **daily automatic backups (14 days) + Backup now + Download + Restore with preview**.
 
 ---
 

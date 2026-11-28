@@ -9,6 +9,7 @@ import { cn, fmtDate, money, pickT } from "./util";
 import { Btn, Fields, Modal, Panel, StatusPill, ST_LABEL, Switch, Table, Tag, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
 import { PERM_LABEL } from "./AdminApp";
 import { ExcelBar } from "./excel";
+import { BackupsPanel } from "./pages-backup";
 import { bannersDef, couponsDef, zonesDef } from "./excel-defs";
 
 // Edit a few settings keys in one form.
@@ -49,7 +50,18 @@ export function Automation() {
   const open = shop.orders.filter((o) => !["done", "cancelled"].includes(o.status));
   return (<>
     <h1 className="mb-3 text-2xl font-extrabold">{A("Automation")}</h1>
-    <Panel title="Automatic order status">
+    <Panel title="Real events move the orders (no clicks)">
+      <ol className="mb-2 list-decimal ps-6 leading-8" data-testid="event-rules">
+        <li>{A("Order placed → Confirmed (after the minutes below)")}</li>
+        <li>{A("Phenix invoice number saved on the order → Preparing (later filled by the Phenix sync)")}</li>
+        <li>{A("Driver taps “Picked up” on his link → Out for delivery")}</li>
+        <li>{A("Driver taps “Delivered” + cash collected, or card paid online → Completed")}</li>
+        <li>{A("Pickup: paid (receipt no. or online) → Completed")}</li></ol>
+      <p className="text-sm text-muted">{A("The driver link is in each delivery order (Send to driver). It needs no login and only shows that order.")}</p>
+    </Panel>
+    <SettingsForm title="Event mode" testid="event-form" defs={[{ k: "autoMode", label: "How statuses move", type: "select", options: [["both", "Events + timers as backup (recommended now)"], ["events", "Events only (when Phenix sync + driver links are in use)"]] },
+      { k: "driverPhone", label: "Driver WhatsApp number (optional)", help: "Driver links are sent to this number, e.g. +971501234567." }]} />
+    <Panel title="Timers (backup)">
       <p className="mb-2 text-muted">{A("Statuses move forward by themselves. Staff can still change any order by hand; automation continues from there.")}</p>
       <ol className="mb-1 list-decimal ps-6 leading-8"><li><b>{A("New")}</b> → <b>{A("Confirmed")}</b></li><li><b>{A("Confirmed")}</b> → <b>{A("Preparing")}</b></li>
         <li>{A("Preparing → Out for delivery / Ready: when the slot starts")}</li><li><b>{A("Out for delivery")}</b> / <b>{A("Ready for pickup")}</b> → <b>{A("Completed")}</b></li></ol>
@@ -104,12 +116,23 @@ export function Marketing() {
 
 export function Payments() {
   const { A } = useAdmin(); const shop = useShop(); const p = shop.settings.payments;
-  const rows: [keyof typeof p, string, string][] = [["cod", "Cash / card on delivery", "Works now."], ["ziina", "Ziina: cards, Apple Pay, Google Pay", "Needs Ziina merchant account + API key and a server function (Stage 7). Switching on now only shows it at checkout."],
-    ["tabby", "Tabby: pay in 4", "Needs Tabby merchant onboarding + keys (Stage 7)."], ["tamara", "Tamara: pay later", "Needs Tamara merchant onboarding + keys (Stage 7)."]];
+  const [st, setSt] = useState<{ ziina: boolean; network: boolean; ziinaTest?: boolean; networkSandbox?: boolean } | null | undefined>(undefined);
+  const paymentStatus = useShop((x) => x.paymentStatus);
+  useEffect(() => { void paymentStatus().then(setSt).catch(() => setSt(null)); }, [paymentStatus]);
+  const live = (k: "ziina" | "network") => st === undefined ? "…" : !st ? A("Test version: not connected") : st[k] ? `✓ ${A("Keys set")}${(k === "ziina" ? st.ziinaTest : st.networkSandbox) ? " · " + A("TEST mode") : " · " + A("LIVE")}` : `✗ ${A("No keys yet")}`;
+  const rows: [keyof typeof p, string, string, ("ziina" | "network")?][] = [["cod", "Cash / card on delivery", "Works now."],
+    ["ziina", "Ziina: cards, Apple Pay, Google Pay", "Ziina merchant account → API token from ziina.com/business/connect → Supabase → Edge Functions → Secrets: ZIINA_API_TOKEN, ZIINA_WEBHOOK_SECRET, ZIINA_TEST=true while testing.", "ziina"],
+    ["network", "Network International (N-Genius): Visa, Mastercard, Apple Pay", "Network merchant account (sandbox first) → Service Account API key + Outlet reference → Secrets: NGENIUS_API_KEY, NGENIUS_OUTLET, NGENIUS_BASE (sandbox by default).", "network"],
+    ["tabby", "Tabby: pay in 4", "Needs Tabby merchant onboarding + keys (later)."], ["tamara", "Tamara: pay later", "Needs Tamara merchant onboarding + keys (later)."]];
   return (<><h1 className="mb-3 text-2xl font-extrabold">{A("Payment methods")}</h1>
-    <Panel>{rows.map(([k, n, note]) => (<label key={k} className="flex items-center justify-between gap-4 border-b border-line py-3.5 last:border-0"><span><b>{A(n)}</b><small className="block text-muted">{A(note)}</small></span>
-      <Switch checked={p[k]} label={A(n)} onChange={async (x) => { await shop.saveSettings({ payments: { ...p, [k]: x } }); toast.success(A("Saved")); }} /></label>))}</Panel>
-    <p className="rounded-xl bg-[#fff4e5] p-3">{A("⚠️ Keep Ziina, Tabby and Tamara switched off until Stage 7 is done, or customers will pick a method that can't take payment yet.")}</p></>);
+    <Panel>{rows.map(([k, n, note, prov]) => (<label key={k} className="flex items-center justify-between gap-4 border-b border-line py-3.5 last:border-0" data-testid={`pay-${k}`}><span><b>{A(n)}</b><small className="block text-muted">{A(note)}</small>
+        {prov && <small className={cn("mt-1 block font-bold", st && st[prov] ? "text-good" : "text-warn")} data-testid={`pay-status-${prov}`}>{live(prov)}</small>}</span>
+      <Switch checked={!!p[k]} label={A(n)} onChange={async (x) => { if (x && prov && st && !st[prov] && !(window.confirm(A("Keys are not set yet. Customers could pick a method that can't take payment. Switch on anyway?")))) return; await shop.saveSettings({ payments: { ...p, [k]: x } }); toast.success(A("Saved")); }} /></label>))}</Panel>
+    <Panel title="How online payment works">
+      <ol className="list-decimal ps-6 text-sm leading-7"><li>{A("Customer chooses card at checkout → the order is saved → the bank's secure page opens (we never see card numbers).")}</li>
+        <li>{A("The bank confirms → the order is marked Paid automatically (webhook + check when the customer returns).")}</li>
+        <li>{A("Delivered + paid → Completed. No staff click.")}</li>
+        <li>{A("Webhook address for the provider:")} <code dir="ltr" className="break-all text-xs">https://ekvoiwdrfomvlvljowdr.supabase.co/functions/v1/pay?hook=ziina</code> · <code dir="ltr" className="break-all text-xs">…/pay?hook=network</code></li></ol></Panel></>);
 }
 
 export function Content() {
@@ -201,7 +224,7 @@ function PersonModal({ p, onSave, onClose }: { p: Staff; onSave: (x: Staff) => P
 
 export function SettingsPage() {
   const [busy, setBusy] = useState<string | null>(null);
-  const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
+  const { A, can } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
   return (<><h1 className="mb-3 text-2xl font-extrabold">{A("Settings")}</h1>
     <SettingsForm title="Store" testid="set-store" defs={[{ k: "storeName", label: "Store name", type: "bi" }, { k: "address", label: "Address", type: "bi" }, { k: "hours", label: "Opening hours", type: "bi" },
       { k: "phone", label: "Phone" }, { k: "whatsapp", label: "WhatsApp number (e.g. 0501234567)", help: 'Used for "Send order on WhatsApp".' }, { k: "email", label: "Email", type: "email" }]} />
@@ -211,9 +234,11 @@ export function SettingsPage() {
       { k: "phoneCountry", label: "Default phone country code", type: "select", options: [["+971", "🇦🇪 +971"], ["+966", "🇸🇦 +966"], ["+968", "🇴🇲 +968"], ["+974", "🇶🇦 +974"], ["+973", "🇧🇭 +973"], ["+965", "🇰🇼 +965"]] },
       { k: "defaultLang", label: "Default shop language", type: "select", options: [["ar", "Arabic"], ["en", "English"]] }, { k: "storeOpen", label: "Store open for online orders", type: "check" },
       ...(shop.live ? [] : [{ k: "adminPin", label: "Admin PIN (test version only)", help: "Replaced by real staff login in Stage 5." }])]} />
-    {shop.live ? <Panel title="Database"><p className="mb-3 text-sm">{shop.products.length} · {A("Copy catalogue to database")}: {A("Products")} + {A("Categories")} (upsert, safe to repeat)</p>
-      <Btn data-testid="upload-cat" disabled={busy !== null} onClick={async () => { if (!(await ask("Copy catalogue to database"))) return;
-        try { setBusy("0%"); await shop.uploadCatalogue((d, a) => setBusy(Math.round((d / a) * 100) + "%")); toast.success(A("Catalogue copied")); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } finally { setBusy(null); } }}>{busy ?? A("Copy catalogue to database")}</Btn></Panel>
+    {can("staff.manage") && <BackupsPanel />}
+    {shop.live ? <details className="mb-5 rounded-2xl bg-white p-4 shadow-card"><summary className="cursor-pointer font-extrabold">{A("Advanced (owner)")}</summary>
+      <p className="my-3 text-sm">{A("Add products from the built-in list that are missing in the database. Existing products, prices and stock are never changed.")}</p>
+      <Btn variant="ghost" data-testid="upload-cat" disabled={busy !== null} onClick={async () => { if (!(await ask("Add missing built-in products? Existing ones are not changed."))) return;
+        try { setBusy("0%"); await shop.uploadCatalogue((d, a) => setBusy(Math.round((d / a) * 100) + "%")); toast.success(A("Done")); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } finally { setBusy(null); } }}>{busy ?? A("Add missing products")}</Btn></details>
     : <Panel title="Test data" className="border border-[#f3c7c3]"><p className="mb-3">{A("Reload the demo products and settings.")} {A("Orders are kept.")}</p>
       <Btn variant="danger" onClick={async () => { if (await ask("Reload demo products, categories, banners, zones, coupons and settings?")) { shop.resetDemo(true); toast.success(A("Demo reloaded")); } }}>{A("Reset demo catalogue")}</Btn></Panel>}{cUi}</>);
 }

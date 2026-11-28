@@ -141,3 +141,43 @@ export function customersDef(): XDef<CustomerRow> {
       .map(([key, get]) => ({ key, en: key, ar: key, get, width: 18 })),
   };
 }
+
+/** Talabat (Delivery Hero Q-Commerce) assortment file: sku, barcode, active, price, quantity (D-45, D-48).
+ *  One CSV per branch, UTF-8, only existing Talabat items are updated, max every 30 minutes (Delivery Hero SFTP docs). */
+export function talabatDef(vendorCode = "1118657"): XDef<Product> {
+  const s = useShop.getState().settings, buffer = s.stockBuffer ?? 1;
+  const avail = (p: Product) => Math.max(0, p.stock - buffer);
+  return {
+    name: "Talabat assortment", file: `talabat-${vendorCode}`, keyOf: (p) => p.id, findKey: () => "", blank: () => ({}) as Product,
+    csv: { file: `${vendorCode}.csv` },
+    cols: [
+      { key: "sku", en: "SKU (Phenix item code)", ar: "SKU (كود فينكس)", get: (p) => p.code || p.id },
+      { key: "barcode", en: "Barcode", ar: "الباركود", get: (p) => p.barcode || "" },
+      { key: "active", en: "1 = on sale, 0 = off (off when stock ≤ safety buffer)", ar: "1 = متاح، 0 = غير متاح", get: (p) => (p.active && avail(p) > 0 ? 1 : 0) },
+      { key: "price", en: "Price AED", ar: "السعر", get: (p) => Math.round(p.price * 1000) / 1000 },
+      { key: "quantity", en: "Available quantity (stock − buffer)", ar: "الكمية المتاحة", get: (p) => avail(p) },
+    ],
+  };
+}
+
+/** Phenix item list (Excel export from Phenix, or API field names). Phenix is the master: updates price/stock/names by code or barcode;
+ *  unknown items are added HIDDEN with tag "from-phenix" so staff add a category + photo first (D-42). */
+export function phenixDef(): XDef<Product> {
+  const base = productsDef();
+  const pick = (k: string) => base.cols.find((c) => c.key === k)!;
+  return {
+    ...base, name: "Phenix items", file: "phenix-items",
+    blank: () => ({ ...base.blank(), active: false, tags: ["from-phenix"] }),
+    validate: (p) => (!p.name.en && !p.name.ar ? "Name is required" : null),
+    extraHelp: [["Use the item list exported from Phenix (Stores menu → items → Excel). Arabic or Phenix column names are recognised.", "استخدم قائمة الأصناف المصدّرة من فينكس (قائمة المخازن ← الأصناف ← إكسل). يتم التعرف على أسماء الأعمدة العربية أو أسماء فينكس."],
+      ["New Phenix items are added hidden (tag from-phenix): give them a category and photo, then show them.", "الأصناف الجديدة تضاف مخفية (وسم from-phenix): أضف القسم والصورة ثم أظهرها."]],
+    cols: [
+      { ...pick("code"), aliases: ["Material_code", "item code", "كود الصنف", "الكود", "رقم الصنف"] },
+      { ...pick("barcode"), aliases: ["Material_BarCode", "ut_barcode", "الباركود", "باركود"] },
+      { ...pick("name_ar"), aliases: ["Material_aname", "اسم الصنف", "الاسم العربي", "اسم الصنف عربي"] },
+      { ...pick("name_en"), req: false, aliases: ["Material_ename", "English name", "الاسم الانجليزي", "اسم الصنف انجليزي"] },
+      { ...pick("price"), req: false, aliases: ["Ut_Sell_Price", "sell price", "sale price", "سعر البيع", "السعر"] },
+      { ...pick("stock"), aliases: ["Material_Resturant_RemainAmount", "quantity", "qty", "balance", "الكمية", "الرصيد", "الكمية المتاحة"] },
+    ],
+  };
+}

@@ -161,6 +161,16 @@ ok((await at("xl-products-plan").textContent()).replace(/\s+/g, " ").match(/1 .*
 await at("xl-products-apply").click(); await admin.waitForTimeout(400);
 ok(await admin.evaluate((id) => { const ps = JSON.parse(localStorage.getItem("ms_products")); const a = ps.find((p) => p.id === id), b = ps.find((p) => p.name.en === "Excel Dates Box"); return a.stock === 55 && !!a.name.en && b?.price === 19.75 && b.name.ar === "علبة تمر إكسل"; }, firstId),
   "Excel upload: stock updated (other fields kept), new product added in AR + EN");
+// Talabat file (Delivery Hero SFTP format) + Phenix upload with Arabic column names
+const tcsv = await (await import("node:fs/promises")).readFile(await dl("xl-talabat-csv"), "utf8");
+ok(tcsv.split("\n")[0] === "sku,barcode,active,price,quantity" && tcsv.split("\n").length > 100, "Talabat file: sku, barcode, active, price, quantity");
+const bc = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_products")).find((p) => p.barcode && p.active).barcode);
+const ph = new ExcelJS.Workbook(); const pw = ph.addWorksheet("Sheet1");
+pw.addRow(["كود الصنف", "الباركود", "اسم الصنف", "سعر البيع", "الكمية"]); pw.addRow(["", bc, "", 7.25, 33]); pw.addRow(["PX-900", "9990001112223", "صنف جديد من فينكس", 4.5, 10]);
+await ph.xlsx.writeFile("/tmp/ms-phenix.xlsx");
+await at("xl-phenix-import").click(); await at("xl-phenix-file").setInputFiles("/tmp/ms-phenix.xlsx"); await at("xl-phenix-plan").waitFor(); await at("xl-phenix-apply").click(); await admin.waitForTimeout(400);
+ok(await admin.evaluate((bc) => { const ps = JSON.parse(localStorage.getItem("ms_products")); const a = ps.find((p) => p.barcode === bc), b = ps.find((p) => p.code === "PX-900");
+  return a.price === 7.25 && a.stock === 33 && b && !b.active && b.tags.includes("from-phenix"); }, bc), "Phenix file (Arabic headers): price + stock updated, new item added hidden for review");
 await admin.goto(BASE + "/ar/admin/#marketing"); await at("xl-coupons").waitFor();
 const cw = new ExcelJS.Workbook(); const cs = cw.addWorksheet("Data"); cs.addRow(["code", "type", "value", "min_subtotal", "active"]); cs.addRow(["eid5", "half", 5, 0, 1]); await cw.xlsx.writeFile("/tmp/ms-coupons.xlsx");
 await at("xl-coupons-import").click(); await at("xl-coupons-file").setInputFiles("/tmp/ms-coupons.xlsx"); await at("xl-coupons-errs").waitFor();
@@ -169,6 +179,28 @@ await admin.keyboard.press("Escape");
 await admin.goto(BASE + "/ar/admin/#orders"); await at("xl-orders").waitFor();
 const ow = new ExcelJS.Workbook(); await ow.xlsx.readFile(await dl("xl-orders-export"));
 ok(ow.getWorksheet("Data").rowCount >= 2, "Orders export to Excel");
+// No-click flow (D-49): Phenix invoice → Preparing, driver link → Out → Delivered + cash → Completed
+await admin.goto(BASE + "/en/admin/#orders"); await at("order-row").filter({ hasText: orderNo }).click(); await at("auto-panel").waitFor();
+await at("phenix-invoice").fill("INV-7788"); await at("save-invoice").click(); await admin.waitForTimeout(300);
+ok(await admin.evaluate((n) => { const o = JSON.parse(localStorage.getItem("ms_orders")).find((o) => o.number === n); return o.status === "preparing" && o.phenixInvoice === "INV-7788" && o.history.some((h) => h.status === "preparing" && /auto/.test(h.note || "")); }, orderNo), "Entered in Phenix / invoice number → Preparing automatically");
+const dlink = await admin.evaluate((n) => { const o = JSON.parse(localStorage.getItem("ms_orders")).find((o) => o.number === n); return `/en/driver/?o=${o.id}&t=${o.driverToken}`; }, orderNo);
+await admin.keyboard.press("Escape");
+const drv = await ctx.newPage(); watch(drv, "driver: ");
+await drv.goto(BASE + dlink.replace(/t=\w+/, "t=wrongwrongwrongwrongwrong")); ok(await drv.getByTestId("driver-bad").waitFor({ timeout: 5000 }).then(() => true, () => false), "Driver link with a wrong code is refused");
+await drv.goto(BASE + dlink); await drv.getByTestId("driver").waitFor();
+ok(await drv.getByTestId("driver-map").isVisible() && (await drv.getByTestId("driver-amount").textContent()).includes("Collect"), "Driver page: map link + cash to collect");
+await drv.getByTestId("driver-picked").click(); await drv.waitForTimeout(300);
+ok(await admin.evaluate((n) => JSON.parse(localStorage.getItem("ms_orders")).find((o) => o.number === n).status === "out", orderNo), "Driver taps Picked up → Out for delivery");
+await drv.getByTestId("driver-delivered").click(); await drv.getByTestId("driver-done").waitFor();
+ok(await admin.evaluate((n) => { const o = JSON.parse(localStorage.getItem("ms_orders")).find((o) => o.number === n); return o.status === "done" && o.paid?.by === "cash"; }, orderNo), "Delivered + cash collected → Completed, no staff click");
+await drv.close();
+// Restore points (D-51)
+await admin.goto(BASE + "/en/admin/#settings"); await at("backup-now").click(); await at("backup-row").first().waitFor();
+const pid0 = await admin.evaluate(() => { const ps = JSON.parse(localStorage.getItem("ms_products")); const p = ps[0]; const old = p.price; p.price = 999; localStorage.setItem("ms_products", JSON.stringify(ps)); return [p.id, old]; });
+await at("backup-restore").first().click(); await at("restore-go").click(); await at("yes").click(); await admin.waitForTimeout(400);
+ok(await admin.evaluate(([id, old]) => JSON.parse(localStorage.getItem("ms_products")).find((p) => p.id === id).price === old, pid0), "Backup now + restore products: wrong price put back");
+await admin.goto(BASE + "/en/admin/#payments"); await at("pay-network").waitFor();
+ok((await at("pay-network").textContent()).includes("Network International"), "Payments: Network International next to Ziina");
 await admin.goto(BASE + "/ar/admin/#staff"); await at("add-person").click();
 await at("modal").locator('input[name="name"]').fill("Ahmad"); await at("modal").locator('input[name="pin"]').fill("4321"); await at("save").click();
 await at("logout").click(); await at("login").waitFor();

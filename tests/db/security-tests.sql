@@ -54,3 +54,34 @@ select place_order(('{"customer":{"name":"Far","phone":"+971505555555"},"method"
 reset role; select (data->>'stock')::int = 50 from products where id = :'pid'; set role anon;
 \echo T19 delivery 0.4 km away is accepted and the server writes the distance
 select (r#>>'{address,km}')::numeric between 0.3 and 0.6 from (select place_order(('{"customer":{"name":"Near","phone":"+971506666666"},"method":"delivery","address":{"zone":"z1","building":"x","lat":25.2650,"lng":55.5900,"km":0},"lines":[{"id":"' || :'pid' || '","qty":15}],"slot":{"key":"kn"},"payment":"cod"}')::jsonb) r) x;
+\echo T20 Phenix invoice number → Preparing automatically (no status click)
+reset role; select set_config('t.oid', (select id from orders where data#>>'{customer,name}' = 'Near' order by created_at desc limit 1), false);
+set role authenticated; select set_config('request.jwt.claims', '{"email":"clerk@test.ae"}', false);
+update orders set data = jsonb_set(data, '{phenixInvoice}', '"INV-5531"') where id = current_setting('t.oid');
+reset role; select status = 'preparing' and history->-1->>'note' like 'auto: in Phenix #INV-5531' from orders where id = current_setting('t.oid');
+\echo T21 driver link: wrong token refused, right token → Out for delivery → Delivered + cash → Completed
+set role anon;
+select driver_order(current_setting('t.oid'), 'wrong-token-wrong-token') is null;
+reset role; select set_config('t.tok', (select driver_token from orders where id = current_setting('t.oid')), false); set role anon;
+select (driver_action(current_setting('t.oid'), current_setting('t.tok'), 'picked'))->>'status' = 'out';
+select (driver_action(current_setting('t.oid'), current_setting('t.tok'), 'delivered', 45.5))->>'status' = 'done';
+\echo T22 closed order: driver cannot change it again (ORDER_CLOSED)
+select driver_action(current_setting('t.oid'), current_setting('t.tok'), 'picked');
+\echo T23 anon cannot mark an order paid; customer tracking never shows the driver token
+select mark_paid(current_setting('t.oid'), 'card', 'x', 1);
+select (track_order(r.number, '+971506666666') ? 'driver_token') = false from (select number from orders where id = current_setting('t.oid')) r;
+\echo T24 visitors and staff (not owner) cannot see or make backups
+set role anon; select count(*) = 0 from backups;
+select backup_now();
+set role authenticated; select set_config('request.jwt.claims', '{"email":"clerk@test.ae"}', false); select count(*) = 0 from backups;
+select backup_now();
+\echo T25 owner: backup, change a price by mistake, restore products only → price back, safety copy made, orders untouched
+select set_config('request.jwt.claims', '{"email":"owner@test.ae"}', false);
+select set_config('t.bk', backup_now()::text, false);
+reset role; select set_config('t.p', (select data->>'price' from products where id = :'pid'), false); select set_config('t.n', (select count(*)::text from orders), false);
+update products set data = jsonb_set(data, '{price}', '999') where id = :'pid';
+set role authenticated; select set_config('request.jwt.claims', '{"email":"owner@test.ae"}', false);
+select (restore_backup(current_setting('t.bk')::bigint, array['products']))->>'safety' is not null;
+reset role; select data->>'price' = current_setting('t.p') from products where id = :'pid';
+select count(*)::text = current_setting('t.n') from orders;
+select count(*) >= 1 from backups where kind = 'pre-restore';

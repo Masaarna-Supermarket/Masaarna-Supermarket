@@ -9,7 +9,7 @@ import { PERMS, type Banner, type Category, type Coupon, type LogItem, type Orde
 export type LiveStaff = { email: string; name: string; perms: Perm[]; owner: boolean; active: boolean };
 import { distanceKm, radiusKm, shopPos } from "./util";
 import { DEMO_VERSION, demoBanners, demoCategories, demoCoupons, demoProducts, demoSettings, demoZones } from "./demo";
-import { advance } from "./automation";
+import { advance, applyEvents } from "./automation";
 
 type Kinds = { products: Product; categories: Category; banners: Banner; zones: Zone; coupons: Coupon };
 export type Kind = keyof Kinds;
@@ -46,13 +46,31 @@ type State = {
   saveStaff: (s: LiveStaff) => Promise<void>;
   removeStaff: (email: string) => Promise<void>;
   inviteStaff: (email: string) => Promise<"invite" | "reset">;
+  driverOrder: (id: string, token: string) => Promise<DriverView | null>;
+  startPayment: (orderId: string, provider: "ziina" | "network") => Promise<string>;
+  checkPayment: (orderId: string) => Promise<boolean>;
+  paymentStatus: () => Promise<{ ziina: boolean; network: boolean; ziinaTest?: boolean; networkSandbox?: boolean } | null>;
+  driverAction: (id: string, token: string, action: "picked" | "delivered", cash?: number | null) => Promise<DriverView>;
   uploadCatalogue: (onStep?: (done: number, all: number) => void) => Promise<number>;
+  listBackups: () => Promise<BackupInfo[]>;
+  backupNow: () => Promise<void>;
+  backupData: (id: number) => Promise<Snapshot>;
+  restoreBackup: (id: number, tables: BackupTable[]) => Promise<void>;
 };
 
 const ls = {
   get<T>(k: string, d: T): T { try { const v = localStorage.getItem("ms_" + k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem("ms_" + k, JSON.stringify(v)); } catch (e) { console.warn("storage blocked/full", e); } },
 };
+export type BackupTable = "products" | "categories" | "banners" | "zones" | "coupons" | "settings" | "orders";
+export type BackupInfo = { id: number; at: string; kind: "daily" | "manual" | "pre-restore"; counts: Partial<Record<BackupTable, number>>; bytes: number };
+export type Snapshot = { version: number; at: number; products: { id: string; data: Product }[]; categories: { id: string; data: Category }[]; banners: { id: string; data: Banner }[];
+  zones: { id: string; data: Zone }[]; coupons: { code: string; data: Coupon }[]; settings: Settings; orders: { id: string; data: Order }[]; staff?: unknown[] };
+const localSnapshot = (): Snapshot => { const l = fromLocal(); return { version: 1, at: Date.now(), products: l.products.map((d) => ({ id: d.id, data: d })), categories: l.categories.map((d) => ({ id: d.id, data: d })),
+  banners: l.banners.map((d) => ({ id: d.id, data: d })), zones: l.zones.map((d) => ({ id: d.id, data: d })), coupons: l.coupons.map((d) => ({ code: d.code, data: d })), settings: l.settings, orders: l.orders.map((d) => ({ id: d.id, data: d })) }; };
+export type DriverView = Pick<Order, "id" | "number" | "status" | "method" | "address" | "slot" | "lines" | "total" | "payment" | "paid" | "pickedAt" | "deliveredAt" | "lang"> & { customer: { name: string; phone: string } };
+const toDriverView = (o: Order): DriverView => ({ id: o.id, number: o.number, status: o.status, method: o.method, address: o.address, slot: o.slot, lines: o.lines, total: o.total, payment: o.payment, paid: o.paid, pickedAt: o.pickedAt, deliveredAt: o.deliveredAt, lang: o.lang, customer: { name: o.customer.name, phone: o.customer.phone } });
+const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 const phoneKey = (s: string) => String(s || "").replace(/\D/g, "").slice(-9);
 let sb: SupabaseClient | null = null;
 
@@ -160,7 +178,7 @@ export const useShop = create<State>((set, get) => ({
     for (const l of lines) { const p = products.find((x) => x.id === l.id)!; p.stock -= l.qty; p.sold = (p.sold || 0) + l.qty; }
     const seq = ls.get("seq", 1000) + 1; ls.set("seq", seq);
     const now = Date.now();
-    const order: Order = { ...d, lines, id: "o" + seq, number: "MS-" + seq, status: "new", createdAt: now, history: [{ status: "new", at: now }] };
+    const order: Order = { ...d, lines, id: "o" + seq, number: "MS-" + seq, status: "new", createdAt: now, history: [{ status: "new", at: now }], driverToken: newToken() };
     ls.set("products", products); ls.set("orders", [order, ...orders]);
     set({ products, orders: [order, ...orders] });
     get().addLog("order.create", order.number);
@@ -177,8 +195,14 @@ export const useShop = create<State>((set, get) => ({
       }
     }
     Object.assign(o, patch);
+    if (!sb) Object.assign(o, applyEvents(o)); // the database trigger does this in live mode (D-49)
     set({ orders, products });
-    if (sb) { const { error } = await sb.from("orders").update({ status: o.status, history: o.history, staff_note: o.staffNote || null, data: o }).eq("id", id); if (error) throw error; }
+    if (sb) {
+      const { driverToken, ...data } = o; void driverToken;
+      const { data: row, error } = await sb.from("orders").update({ status: o.status, history: o.history, staff_note: o.staffNote || null, data }).eq("id", id).select("status,history").single();
+      if (error) throw error;
+      if (row && row.status !== o.status) { Object.assign(o, { status: row.status, history: row.history }); set({ orders: [...orders] }); }
+    }
     else { ls.set("orders", orders); ls.set("products", products); }
     get().addLog("order.update", `${o.number} → ${o.status}`);
   },
@@ -186,7 +210,7 @@ export const useShop = create<State>((set, get) => ({
     if (sb) return 0; // the database does it every minute
     const s = get().settings;
     let changed = 0;
-    const orders = ls.get<Order[]>("orders", []).map((o) => { const n = advance(o, s); if (n) changed++; return n || o; });
+    const orders = ls.get<Order[]>("orders", []).map((o) => { const e = applyEvents(o); const n = advance(e, s); if (n || e !== o) changed++; return n || e; });
     if (changed) { ls.set("orders", orders); set({ orders }); get().addLog("orders.auto", `${changed} order(s) moved forward automatically`); }
     return changed;
   },
@@ -238,14 +262,44 @@ export const useShop = create<State>((set, get) => ({
     if (!sb) return;
     const next: Partial<State> = {};
     for (const k of KINDS) { const { data } = await sb.from(k).select("*"); if (data) (next as Record<string, unknown>)[k] = data.map((r: { data: object; id?: string; code?: string }) => ({ ...r.data, [keyOf(k)]: r[keyOf(k) as "id"] })); }
-    const o = await sb.from("orders").select("data,status,history,staff_note").order("created_at", { ascending: false }).limit(500);
-    if (o.data) next.orders = o.data.map((r: { data: Order; status: OrderStatus; history: Order["history"]; staff_note: string | null }) => ({ ...r.data, status: r.status, history: r.history, staffNote: r.staff_note || undefined }));
+    const o = await sb.from("orders").select("data,status,history,staff_note,driver_token").order("created_at", { ascending: false }).limit(500);
+    if (o.data) next.orders = o.data.map((r: { data: Order; status: OrderStatus; history: Order["history"]; staff_note: string | null; driver_token: string | null }) => ({ ...r.data, status: r.status, history: r.history, staffNote: r.staff_note || undefined, driverToken: r.driver_token || undefined }));
     const l = await sb.from("activity_log").select("*").order("at", { ascending: false }).limit(300);
     if (l.data) next.log = l.data.map((r: { at: string; action: string; detail: string; who: string }) => ({ at: Date.parse(r.at), action: r.action, detail: r.detail, who: r.who }));
     set(next);
   },
   async listStaff() { if (!sb) return []; const { data, error } = await sb.from("staff").select("*").order("created_at"); if (error) throw error; return data as LiveStaff[]; },
   async saveStaff(s) { if (!sb) return; const { error } = await sb.from("staff").upsert({ ...s, email: s.email.trim().toLowerCase() }); if (error) throw error; get().addLog("staff.save", s.email); },
+  async startPayment(orderId, provider) {
+    if (!sb) throw new Error("DEMO");
+    const returnUrl = `${location.origin}${location.pathname.replace(/\/(ar|en)\/.*$/, "")}/${location.pathname.match(/\/(ar|en)\//)?.[1] || "ar"}/order/?id=${orderId}&pay=1`;
+    const { data, error } = await sb.functions.invoke("pay", { body: { action: "create", orderId, provider, returnUrl } });
+    if (error || !data?.url) { let code = ""; try { code = (await (error as { context?: Response })?.context?.json())?.error || ""; } catch { /* */ } throw new Error(code || error?.message || "PAY_FAILED"); }
+    return data.url as string;
+  },
+  async checkPayment(orderId) {
+    if (!sb) return false;
+    const { data } = await sb.functions.invoke("pay", { body: { action: "check", orderId } }); return !!data?.paid;
+  },
+  async paymentStatus() {
+    if (!sb) return null;
+    const { data, error } = await sb.functions.invoke("pay", { body: { action: "status" } }); return error ? null : data;
+  },
+  async driverOrder(id, token) {
+    if (sb) { const { data, error } = await sb.rpc("driver_order", { p_id: id, p_token: token }); if (error) throw new Error(error.message); return (data as DriverView) || null; }
+    const o = ls.get<Order[]>("orders", []).find((x) => x.id === id && x.driverToken === token && token.length >= 20);
+    return o ? toDriverView(o) : null;
+  },
+  async driverAction(id, token, action, cash) {
+    if (sb) { const { data, error } = await sb.rpc("driver_action", { p_id: id, p_token: token, p_action: action, p_cash: cash ?? null }); if (error) throw new Error(error.message); return data as DriverView; }
+    const orders = ls.get<Order[]>("orders", []); const i = orders.findIndex((x) => x.id === id && x.driverToken === token && token.length >= 20);
+    if (i < 0) throw new Error("BAD_LINK"); let o = orders[i]; if (o.status === "done" || o.status === "cancelled") throw new Error("ORDER_CLOSED");
+    const now = Date.now();
+    if (action === "picked") o = { ...o, pickedAt: now };
+    else { o = { ...o, pickedAt: o.pickedAt || now, deliveredAt: now }; if (cash != null && !o.paid) o.paid = { at: now, by: "cash", amount: cash }; }
+    o = applyEvents(o, now); orders[i] = o; ls.set("orders", orders); set({ orders });
+    return toDriverView(o);
+  },
   async inviteStaff(email) {
     if (!sb) throw new Error("DEMO");
     const { data, error } = await sb.functions.invoke("invite-staff", { body: { email } });
@@ -254,6 +308,26 @@ export const useShop = create<State>((set, get) => ({
     get().addLog("staff.invite", email); return (data?.kind as "invite" | "reset") || "invite";
   },
   async removeStaff(email) { if (!sb) return; const { error } = await sb.from("staff").delete().eq("email", email); if (error) throw error; get().addLog("staff.delete", email); },
+  async listBackups() {
+    if (sb) { const { data, error } = await sb.from("backups").select("id,at,kind,counts,bytes").order("id", { ascending: false }); if (error) throw error; return (data || []) as BackupInfo[]; }
+    return ls.get<(BackupInfo & { data: Snapshot })[]>("backups", []).map(({ data, ...b }) => { void data; return b; });
+  },
+  async backupNow() {
+    if (sb) { const { error } = await sb.rpc("backup_now"); if (error) throw new Error(error.message); get().addLog("backup.now", ""); return; }
+    const all = ls.get<(BackupInfo & { data: Snapshot })[]>("backups", []); const d = localSnapshot();
+    all.unshift({ id: (all[0]?.id || 0) + 1, at: new Date().toISOString(), kind: "manual", counts: { products: d.products.length, categories: d.categories.length, orders: d.orders.length }, bytes: JSON.stringify(d).length, data: d });
+    ls.set("backups", all.slice(0, 5)); get().addLog("backup.now", "");
+  },
+  async backupData(id) {
+    if (sb) { const { data, error } = await sb.from("backups").select("data").eq("id", id).single(); if (error) throw error; return data.data as Snapshot; }
+    const b = ls.get<(BackupInfo & { data: Snapshot })[]>("backups", []).find((x) => x.id === id); if (!b) throw new Error("NO_BACKUP"); return b.data;
+  },
+  async restoreBackup(id, tables) {
+    if (sb) { const { error } = await sb.rpc("restore_backup", { p_id: id, p_tables: tables }); if (error) throw new Error(error.message); await get().loadStaffData(); return; }
+    const d = await get().backupData(id);
+    for (const t of tables) { if (t === "settings") ls.set("settings", d.settings); else ls.set(t, (d[t] as { data: unknown }[]).map((x) => x.data)); }
+    set(fromLocal()); get().addLog("backup.restore", `${id}: ${tables.join(", ")}`);
+  },
   async uploadCatalogue(onStep) {
     // owner only (RLS): copies the built-in catalogue (real prices merged) into the database, 200 rows at a time
     if (!sb) return 0;
@@ -262,7 +336,7 @@ export const useShop = create<State>((set, get) => ({
     for (const kind of ["categories", "products"] as const) {
       const rows = all.filter((r) => r[0] === kind).map((r) => ({ id: r[1], data: r[2] }));
       for (let i = 0; i < rows.length; i += 200) {
-        const { error } = await sb.from(kind).upsert(rows.slice(i, i + 200)); if (error) throw error;
+        const { error } = await sb.from(kind).upsert(rows.slice(i, i + 200), { onConflict: "id", ignoreDuplicates: true }); if (error) throw error; // adds missing only, never overwrites live prices/stock
         done += Math.min(200, rows.length - i); onStep?.(done, all.length);
       }
     }

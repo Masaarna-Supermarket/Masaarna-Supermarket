@@ -55,6 +55,7 @@ export function OrderDone({ id }: { id: string }) {
       <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 15 }} className="mx-auto mt-8 grid size-20 place-items-center rounded-full bg-good text-white"><Check className="size-10" /></motion.div>
       <h1 className="mt-3 text-3xl font-extrabold">{t("orderPlaced")}</h1>
       <p className="mt-1">{t("orderNo")}: <b className="font-mono" data-testid="order-no">{o.number}</b></p>
+      <PayBox o={o} />
       <Timeline o={o} /><p className="flex items-center justify-center gap-1.5 text-sm text-muted"><RefreshCw className="size-4" />{t("autoNote")}</p>
       <div className="my-4 rounded-2xl bg-white p-4 text-start shadow-card">
         {o.lines.map((l, i) => <div key={i} className="flex justify-between gap-3 py-0.5"><span>{l.qty} × {L(l.name)}{l.vlabel ? ` (${L(l.vlabel)})` : ""}</span><b>{money(l.price * l.qty, lang)}</b></div>)}
@@ -138,4 +139,21 @@ export function Stores() {
         <a className="rounded-full bg-accent px-5 py-2.5 font-bold text-white" href={s.talabatUrl} target="_blank" rel="noopener">{t("orderTalabat")}</a></div>
       <QrRow />
     </div></div>);
+}
+
+/** Online card payment state on the order page: checks with the provider after returning, "Pay now" to retry (D-50). */
+function PayBox({ o }: { o: Order }) {
+  const { t } = useT(); const shop = useShop();
+  const online = o.payment === "ziina" || o.payment === "network";
+  const [paid, setPaid] = useState(!!o.paid), [busy, setBusy] = useState(false);
+  useEffect(() => { if (!online || o.paid || !shop.live) return; let n = 0, stop = false;
+    const tick = async () => { if (stop) return; if (await shop.checkPayment(o.id)) { setPaid(true); toast.success(t("paidOk")); return; } if (++n < 6) setTimeout(tick, 4000); };
+    void tick(); return () => { stop = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once per order
+  }, [o.id]);
+  if (!online) return null;
+  if (paid || o.paid) return <p className="mx-auto mt-3 w-fit rounded-full bg-brand-50 px-4 py-2 font-bold text-good" data-testid="paid-ok">✓ {t("paidOk")}</p>;
+  return (<div className="mx-auto mt-3 grid max-w-sm gap-2 rounded-2xl bg-[#fff4e5] p-3" data-testid="pay-box"><b className="text-warn">{t("payWaiting")}</b>
+    <button disabled={busy} className="rounded-full bg-brand-600 px-5 py-2.5 font-extrabold text-white disabled:opacity-60" data-testid="pay-now"
+      onClick={async () => { setBusy(true); try { window.location.assign(await shop.startPayment(o.id, o.payment as "ziina" | "network")); } catch (e) { toast.error(String((e as Error).message) === "DEMO" ? t("payDemo") : t("payFailed"), { duration: 8000 }); setBusy(false); } }}>{t("payNow")}</button></div>);
 }

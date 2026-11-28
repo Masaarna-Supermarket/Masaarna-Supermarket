@@ -13,7 +13,7 @@ import { toCsv, download } from "./csv";
 import { ExcelBar } from "./excel";
 import { customersDef, ordersDef } from "./excel-defs";
 
-const PAY: Record<string, string> = { cod: "Cash / card on delivery", ziina: "Ziina", tabby: "Tabby", tamara: "Tamara" };
+const PAY: Record<string, string> = { cod: "Cash / card on delivery", ziina: "Ziina", network: "Network International", tabby: "Tabby", tamara: "Tamara" };
 
 export function OrdersTable({ list, onOpen }: { list: Order[]; onOpen: (o: Order) => void }) {
   const { lang, A } = useAdmin(); const s = useShop((x) => x.settings);
@@ -65,6 +65,7 @@ export function OrderModal({ id, onClose }: { id: string | null; onClose: () => 
       <input type="checkbox" className="size-[18px] accent-brand-600" disabled={!can("orders.status") || o.status === "cancelled"} checked={!!o.inPhenix}
         onChange={async (e) => { await shop.updateOrder(o.id, { inPhenix: e.target.checked }, e.target.checked ? "entered in Phenix" : "not in Phenix"); toast.success(A("Saved")); }} />
       {A("Entered in Phenix (stock taken from the POS)")}</label>
+    <AutoPanel o={o} />
     <h4 className="font-bold">{A("Status")}</h4>
     <div className="my-2 flex flex-wrap gap-1.5">{[...flowFor(o), "cancelled" as OrderStatus].map((st) => (
       <button key={st} disabled={!can("orders.status")} onClick={() => setStatus(st)} data-testid={`set-${st}`}
@@ -169,4 +170,32 @@ export function Log() {
     <Panel><Table><thead><tr><th>{A("When")}</th><th>{A("Who")}</th><th>{A("Action")}</th><th>{A("Detail")}</th></tr></thead>
       <tbody>{list.slice(0, 300).map((l, i) => <tr key={i}><td>{fmtDate(l.at, lang)}</td><td>{l.who}</td><td className="font-mono">{l.action}</td><td>{l.detail}</td></tr>)}
         {!list.length && <tr><td colSpan={4} className="text-muted">{A("Nothing yet.")}</td></tr>}</tbody></Table></Panel></>);
+}
+
+/** No-click flow (D-49): Phenix invoice no. → Preparing · driver link → Out / Delivered · paid → Completed. */
+function AutoPanel({ o }: { o: Order }) {
+  const { lang, A, can } = useAdmin(); const shop = useShop(); const s = shop.settings;
+  const [inv, setInv] = useState(o.phenixInvoice || ""), [rec, setRec] = useState("");
+  const closed = o.status === "cancelled" || o.status === "done", edit = can("orders.status") && !closed;
+  const base = typeof location !== "undefined" ? location.href.split("/admin")[0].replace(/\/(ar|en)$/, "") : "";
+  const link = o.driverToken ? `${base}/${o.lang || "ar"}/driver/?o=${o.id}&t=${o.driverToken}` : "";
+  const msg = `Masaarna ${o.number} · ${o.customer.name} · ${o.address ? o.address.building : ""}\n${link}`;
+  return (<div className="mb-3 grid gap-2 rounded-xl border border-line bg-cream/60 p-3" data-testid="auto-panel">
+    <b className="flex items-center gap-1.5 text-sm"><Zap className="size-4 text-accent" />{A("Automatic flow (no clicks)")}</b>
+    <div className="flex flex-wrap items-center gap-2"><span className="w-40 text-sm">{A("Phenix invoice no.")}</span>
+      <input className={cn(inputCls, "max-w-[180px]")} value={inv} onChange={(e) => setInv(e.target.value)} disabled={!edit} data-testid="phenix-invoice" dir="ltr" />
+      <Btn variant="ghost" disabled={!edit || !inv.trim() || inv.trim() === o.phenixInvoice} data-testid="save-invoice"
+        onClick={async () => { await shop.updateOrder(o.id, { phenixInvoice: inv.trim(), inPhenix: true }, "Phenix #" + inv.trim()); toast.success(A("Saved")); }}>{A("Save")}</Btn>
+      <small className="text-muted">{A("→ Preparing")}</small></div>
+    <div className="flex flex-wrap items-center gap-2"><span className="w-40 text-sm">{A("Payment")}</span>
+      {o.paid ? <Tag tone="good" >✓ {A("Paid")} · {o.paid.by}{o.paid.ref ? ` #${o.paid.ref}` : ""}{o.paid.amount != null ? ` · ${money(o.paid.amount, lang)}` : ""}</Tag>
+        : <><input className={cn(inputCls, "max-w-[180px]")} placeholder={A("Receipt no.")} value={rec} onChange={(e) => setRec(e.target.value)} disabled={!edit} data-testid="receipt-no" dir="ltr" />
+          <Btn variant="ghost" disabled={!edit || !rec.trim()} data-testid="mark-paid" onClick={async () => { await shop.updateOrder(o.id, { paid: { at: Date.now(), by: "receipt", ref: rec.trim(), amount: o.total } }, "paid #" + rec.trim()); toast.success(A("Saved")); }}>{A("Mark paid")}</Btn>
+          <small className="text-muted">{A(o.method === "pickup" ? "→ Completed" : "→ Completed after delivery")}</small></>}</div>
+    {o.method === "delivery" && link && <div className="flex flex-wrap items-center gap-2"><span className="w-40 text-sm">{A("Driver link")}</span>
+      <a className="inline-flex rounded-full bg-[#1f9d55] px-3 py-1.5 text-sm font-bold text-white" target="_blank" rel="noopener" data-testid="driver-wa"
+        href={s.driverPhone ? waLink(s.driverPhone, msg) : `https://wa.me/?text=${encodeURIComponent(msg)}`}>{A("Send to driver (WhatsApp)")}</a>
+      <Btn variant="link" data-testid="driver-copy" onClick={() => { void navigator.clipboard?.writeText(link); toast.success(A("Link copied")); }}>{A("Copy link")}</Btn>
+      <small className="text-muted">{o.deliveredAt ? `✓ ${A("Delivered")}` : o.pickedAt ? `🚚 ${A("On the way")}` : ""}</small></div>}
+  </div>);
 }

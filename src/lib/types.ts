@@ -56,6 +56,11 @@ export type Order = {
   staffNote?: string;
   idem?: string;        // one-time key: a double click can't create two orders (D-43)
   inPhenix?: boolean;   // staff entered it in Phenix: its quantities stop counting as reserved (D-42)
+  phenixInvoice?: string; // Phenix invoice number → status Preparing automatically (D-49)
+  paid?: { at: number; by: "cash" | "card" | "ziina" | "network" | "receipt"; ref?: string; amount?: number };
+  pickedAt?: number; deliveredAt?: number; // driver link taps (D-49)
+  driverToken?: string; // secret for the driver link (staff only; never shown to customers)
+  payRef?: string;      // online payment id (Ziina / Network)
 };
 export type LogItem = { at: number; action: string; detail: string; who: string };
 
@@ -70,12 +75,14 @@ export type Settings = {
   mapUrl: string; talabatUrl: string; instagram: string; tiktok: string; whatsappCommunity: string; googleReview: string;
   vatRate: number; trn?: string; currency: string; storeOpen: boolean; pickup: boolean;
   slotStart: number; slotEnd: number; slotHours: number; slotCapacity: number; sameDayCutoffMins: number;
-  payments: { cod: boolean; ziina: boolean; tabby: boolean; tamara: boolean };
+  payments: { cod: boolean; ziina: boolean; network?: boolean; tabby: boolean; tamara: boolean };
   lowStock: number; adminPin: string; defaultLang: Lang; phoneCountry: string;
   autoStatus: boolean; autoConfirmMins: number; prepLeadMins: number; completeAfterMins: number; pickupCompleteMins: number;
   pages: Partial<Record<"about" | "terms" | "privacy" | "returns", Bi>>;
   staff?: Staff[];
   theme?: Theme; homeLayout?: HomeBlock[];
   stockBuffer?: number; // units kept back from the website per item (Phenix sync, D-43)
+  autoMode?: "both" | "events"; // events = statuses only move on real events (Phenix invoice, driver, payment); both = timers as backup
+  driverPhone?: string;          // WhatsApp number the driver link is sent to
   shopLat?: number; shopLng?: number; deliveryRadiusKm?: number; // delivery only inside this circle (0 = no limit), D-47
 };

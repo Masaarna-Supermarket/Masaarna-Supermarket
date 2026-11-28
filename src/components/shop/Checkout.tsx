@@ -83,6 +83,10 @@ export function Checkout() {
         subtotal: tt.subtotal, discount: tt.discount, delivery: tt.delivery, total: tt.total, vat: tt.vat, coupon: tt.couponOk, lang, idem,
       });
       clear(); addMyOrder(order.id);
+      if (f.pay === "ziina" || f.pay === "network") { // online card payment: go to the provider's secure page (D-50)
+        try { toast(t("payStarting")); window.location.assign(await shop.startPayment(order.id, f.pay)); return; }
+        catch (e) { if (String((e as Error).message) === "DEMO") toast(t("payDemo"), { duration: 6000 }); else toast.error(t("payFailed"), { duration: 8000 }); }
+      }
       router.push(`/${lang}/order/?id=${order.id}`);
     } catch (err) {
       setBusy(false);
@@ -145,7 +149,7 @@ export function Checkout() {
                 </div>{err("slot")}</div>
             </div></div>
           <div role="group" aria-labelledby="co-s3" className={box}><h2 id="co-s3" className="mb-3 text-lg font-extrabold">3. {t("payment")}</h2>
-            <div className="grid gap-2">{(["cod", "ziina", "tabby", "tamara"] as const).map((k) => { const on = s.payments[k]; return (
+            <div className="grid gap-2">{(["cod", "ziina", "network", "tabby", "tamara"] as const).map((k) => { const on = !!s.payments[k]; return (
               <label key={k} className={cn("flex items-center gap-3 rounded-xl border-[1.5px] p-3", f.pay === k ? "border-brand-600 bg-brand-50" : "border-line", on ? "cursor-pointer" : "cursor-not-allowed opacity-55")}>
                 <input type="radio" name="pay" disabled={!on} checked={f.pay === k} onChange={() => set("pay", k)} className="accent-brand-600" />{t(k)}
                 {!on && <em className="ms-auto rounded-full bg-sand px-2 text-xs not-italic">{t("soon")}</em>}</label>); })}</div></div>

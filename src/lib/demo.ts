@@ -153,6 +153,7 @@ export const demoSettings: Settings = {
  "payments": {
   "cod": true,
   "ziina": false,
+  "network": false,
   "tabby": false,
   "tamara": false
  },

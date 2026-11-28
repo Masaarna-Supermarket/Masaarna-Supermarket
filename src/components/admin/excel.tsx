@@ -14,6 +14,7 @@ export type XCol<T> = {
   example?: [unknown, unknown?];                   // template rows
   list?: string[];                                 // drop-down choices in Excel
   width?: number; req?: boolean;
+  aliases?: string[];                              // other header names accepted on upload (Phenix / Arabic headers)
 };
 export type XDef<T> = {
   name: string; file: string;                      // "Products", "masaarna-products"
@@ -24,6 +25,7 @@ export type XDef<T> = {
   validate?: (x: T) => string | null;              // error text or null
   save?: (x: T) => Promise<void>;                  // undefined = export only
   extraHelp?: [string, string][];                  // more lines on the help sheet [en, ar]
+  csv?: { file: string; bom?: boolean };           // also offer a plain CSV export (e.g. Talabat SFTP file)
 };
 
 const BOOL = (v: string) => !["0", "no", "false", "لا", "n", ""].includes(v.trim().toLowerCase());
@@ -66,6 +68,14 @@ export async function writeXlsx<T>(def: XDef<T>, rows: T[], template: boolean) {
   a.download = `${def.file}${template ? "-template" : ""}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+/** Plain CSV (UTF-8), e.g. the Talabat SFTP assortment file. */
+export function writeCsv<T>(def: XDef<T>, rows: T[]) {
+  const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const text = [def.cols.map((c) => c.key), ...rows.map((r) => def.cols.map((c) => c.get(r)))].map((r) => r.map(esc).join(",")).join("\n") + "\n";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([(def.csv?.bom ? "\uFEFF" : "") + text], { type: "text/csv;charset=utf-8" }));
+  a.download = def.csv?.file || `${def.file}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 /** Read the first sheet (or "Data") of an .xlsx, or a .csv, as rows of text. */
 export async function readRows(file: File): Promise<string[][]> {
   if (/\.csv$/i.test(file.name) || file.type === "text/csv") {
@@ -84,14 +94,17 @@ export async function readRows(file: File): Promise<string[][]> {
 }
 
 /** Template / Export / Import buttons + import dry-run window, for one list. */
-export function ExcelBar<T>({ def, rows, testid = "xl" }: { def: XDef<T>; rows: T[]; testid?: string }) {
+export function ExcelBar<T>({ def, rows, testid = "xl", only, labels = {} }: { def: XDef<T>; rows: T[]; testid?: string; only?: ("template" | "export" | "import" | "csv")[]; labels?: Partial<Record<"template" | "export" | "import" | "csv", string>> }) {
+  const show = (k: "template" | "export" | "import" | "csv") => (!only || only.includes(k)) && (k === "csv" ? !!def.csv : k === "export" ? true : !!def.save);
   const { A } = useAdmin();
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<{ add: T[]; upd: T[]; errs: string[]; unknown: string[] } | null>(null);
   const run = async (f: () => Promise<void>) => { setBusy(true); try { await f(); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } setBusy(false); };
   const load = (file: File) => run(async () => {
     const data = await readRows(file); if (data.length < 2) throw new Error(A("The file has no rows."));
-    const head = data[0].map((h) => h.trim().toLowerCase().replace(/\s*\*$/, "").replace(/[\s-]+/g, "_"));
+    const norm = (h: string) => h.trim().toLowerCase().replace(/\s*\*$/, "").replace(/[\s-]+/g, "_");
+    const alias = new Map<string, string>(); for (const c of def.cols) for (const a of c.aliases || []) alias.set(norm(a), c.key);
+    const head = data[0].map((h) => { const n = norm(h); return alias.get(n) || n; });
     const known = new Set(def.cols.map((c) => c.key)); const unknown = data[0].filter((_, i) => head[i] && !known.has(head[i]));
     const add: T[] = [], upd: T[] = [], errs: string[] = [];
     data.slice(1).forEach((r, n) => {
@@ -109,9 +122,10 @@ export function ExcelBar<T>({ def, rows, testid = "xl" }: { def: XDef<T>; rows: 
   const apply = () => run(async () => { for (const x of [...plan!.upd, ...plan!.add]) await def.save!(x); toast.success(`${A("Done")}: +${plan!.add.length} / ${plan!.upd.length}`); setPlan(null); setOpen(false); });
   return (<>
     <span className="inline-flex flex-wrap gap-1.5" data-testid={testid}>
-      {def.save && <Btn variant="ghost" disabled={busy} onClick={() => run(() => writeXlsx(def, [], true))} data-testid={`${testid}-template`}><FileSpreadsheet className="size-4" />{A("Excel template")}</Btn>}
-      <Btn variant="ghost" disabled={busy} onClick={() => run(() => writeXlsx(def, rows, false))} data-testid={`${testid}-export`}><Download className="size-4" />{A("Export Excel")}</Btn>
-      {def.save && <Btn variant="ghost" disabled={busy} onClick={() => { setPlan(null); setOpen(true); }} data-testid={`${testid}-import`}><Upload className="size-4" />{A("Upload Excel")}</Btn>}
+      {show("template") && <Btn variant="ghost" disabled={busy} onClick={() => run(() => writeXlsx(def, [], true))} data-testid={`${testid}-template`}><FileSpreadsheet className="size-4" />{A(labels.template || "Excel template")}</Btn>}
+      {show("export") && <Btn variant="ghost" disabled={busy} onClick={() => run(() => writeXlsx(def, rows, false))} data-testid={`${testid}-export`}><Download className="size-4" />{A(labels.export || "Export Excel")}</Btn>}
+      {show("csv") && <Btn variant="ghost" disabled={busy} onClick={() => run(async () => writeCsv(def, rows))} data-testid={`${testid}-csv`}><Download className="size-4" />{A(labels.csv || "Export CSV")}</Btn>}
+      {show("import") && <Btn variant="ghost" disabled={busy} onClick={() => { setPlan(null); setOpen(true); }} data-testid={`${testid}-import`}><Upload className="size-4" />{A(labels.import || "Upload Excel")}</Btn>}
     </span>
     {open && <Modal open onClose={() => setOpen(false)} title={`${A("Upload Excel")}: ${A(def.name)}`}
       footer={plan ? <><Btn variant="ghost" onClick={() => setPlan(null)}>{A("Choose another file")}</Btn><Btn disabled={busy || !!plan.errs.length || !(plan.add.length + plan.upd.length)} onClick={apply} data-testid={`${testid}-apply`}>{A("Write changes")}</Btn></> : undefined}>

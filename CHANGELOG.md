@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [1.6.0] — 2026-11-29 — no-click order flow, Network + Ziina payments, backups, Talabat/Phenix files
+### Added
+- **Order statuses move on real events** (D-49): Phenix invoice no. (or "entered in Phenix") → Preparing; **driver link** (secret, no login: map, call, cash to collect) "Picked up" → Out for delivery, "Delivered" + cash → Completed; card paid online → Completed after delivery; pickup paid → Completed. Database trigger + same rules in the test version. Automation page: "Events + timers as backup" or "Events only", driver WhatsApp number. Admin order window: Phenix invoice no., receipt no. → paid, Send to driver / Copy link.
+- **Online payments** (D-50): Supabase Edge Function `pay` for **Ziina** and **Network International N-Genius** (hosted pages; card numbers never touch our site), webhooks (`?hook=ziina` HMAC-verified, `?hook=network` re-checked with the API), check on return, "Pay now" retry on the order page. Payments page shows whether keys are set (test/live). Keys only in Supabase Secrets.
+- **Restore points** (D-51): daily automatic backup 03:00 UAE (14 kept), Backup now, Download (off-site copy), Restore chosen parts with preview; a safety copy is taken before every restore; staff logins never touched.
+- **Talabat file** (Delivery Hero SFTP format: sku, barcode, active, price, quantity; available = stock − buffer) as CSV `1118657.csv` or Excel. **Phenix upload** accepts Phenix/Arabic column names; new Phenix items are added hidden (tag from-phenix).
+### Changed
+- "Copy catalogue to database" → owner-only **Advanced: Add missing products** (insert-only, never changes live prices/stock).
+### Tests
+- 104 browser checks; DB tests T20–T25 (events, driver link, closed orders, paid only by server, backups owner-only, restore + safety copy).
+
 ## [1.5.0] — 2026-11-28 — delivery circle 2.5 km, Excel bulk tools, staff invite fix
 ### Added
 - **Delivery only within 2.5 km of the shop** (D-47). Checkout map (OpenStreetMap, free) with the shop, the delivery circle and a pin: "Use my location" (GPS) or tap/drag. Outside the circle: clear message + "Pick up from the shop instead". The **database checks it too** (`place_order`: NEED_LOCATION / TOO_FAR, distance saved on the order). Admin → Delivery: radius + shop position. Order window + invoice: "Open location in Google Maps" + km. Orders export has km + map link.
