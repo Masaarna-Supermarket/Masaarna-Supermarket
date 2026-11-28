@@ -4,7 +4,7 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 ---
 
-## ▶ Where we are (updated 29 Nov 2026, early morning): read this first
+## ▶ Where we are (updated 29 Nov 2026, 03:00): read this first
 
 **Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
 
@@ -25,6 +25,22 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 **Done 29 Nov 00:30 (v1.6.1):** invite link fix (two e-mails 2 s apart cancelled the first link → "Email link is invalid or has expired" in the Supabase auth log; now one e-mail only, 2-minute server guard, expired-link page with "Send me a new link", "Forgot password / first time here?", straight into admin after choosing a password); menu-bar flicker loop on short pages fixed; designer link no longer silently empty after 12 h; no "Test version" flash on the live site.
 - The person invited at 23:34 ("eng…") has NOT set a password yet: press **Send login invite** once more and open only that newest e-mail, or they can use "Forgot password / first time here?".
+
+**Done 29 Nov 02:10–03:00 (v1.7.0, live):** shop navigation upgrade (D-52):
+- Filters: brand (counts, search), price chips + min/max, in stock, on sale, new, sold by weight/volume/multipack, sub-categories; chips + Clear all; kept in the link. Phone: sticky Filters/Sort bar + bottom sheet "Show N products". Endless list (40 at a time) remembering position.
+- Sort incl. **best value per kg / L** and biggest discount. **Price per kg / L / 100 g / 100 ml / piece** read from size/name for 277/466 products; product form "Net content" overrides; Excel `net_qty`, `net_unit`.
+- **Picture emoji** suggested from name (EN/AR) when no photo; picker in product form; bulk "Set picture emoji automatically"; Excel `emoji`.
+- **Home collections** (Most popular · Bestsellers · New arrivals): Marketing → Home collections panel (mode, pins, reorder, preview); Products bulk "Add to … / Remove from …"; product form checkboxes; Excel `lists`. "See all" pages `/list/?k=popular|best|new`. "New" badge (last 30 days).
+- **Brands** detected from names for 243 products (tools/brands.py), also in live DB (only empty brands).
+- Tests: browser checks incl. brand filter + link, price chip, unit price, endless list, phone sheet, emoji, bulk pins → Bestsellers first.
+
+**What Claude can do without Saad (pick any next session):**
+1. Draft About / Terms / Privacy / Returns pages (Arabic + English) for Saad to approve.
+2. Move product photos from outside sites (akinoncloudcdn, talabat, ibb) into our own `media` storage so they never break (K-33), from Saad's signed-in admin in Chrome.
+3. Fill the remaining brands / net content by Excel review list (export → check → upload).
+4. Customer accounts: saved addresses + one-tap reorder; "Notify me when back in stock".
+5. Speed pass: product photos resized to WebP in storage, search suggestions as you type.
+Needs Saad: payment keys, driver number, Phenix reply, Talabat SFTP prefix, SMTP for Arabic e-mails (K-40), repo privacy (D-44).
 
 **Working notes (how things are done):**
 - Supabase dashboard work goes through Saad's Chrome on sa3dooo (shows up as "Browser 1"; Saad signs in himself). SQL is fetched from raw GitHub into the SQL editor and run; results read from the grid. Before replacing a live function, compare `md5(prosrc)` with our file.
@@ -232,6 +248,9 @@ Agreed direction (Claude's recommendation, sent 23:40):
 - Root cause from Supabase auth log: 2 invitation e-mails (23:34:39 + 23:34:41) → first link invalid (23:39:51 "403: Email link is invalid or has expired"). Fixed in v1.6.1 (see top).
 - Video (Returns page): category row folded/unfolded in a loop near the bottom of a short page → fixed with hysteresis + bottom/short-page rules + test.
 - Designer: needed a fresh admin sign-in pass (12 h); now renewed + sign-in note.
+
+### Request 29 (29 Nov 2026, 02:10): filters, price-per-unit, picture emoji, collections, modern lists; "what can we do tonight"; update handover
+- Built v1.7.0 (see top). Brands were empty for all products → detected from names. Answer to "tonight": the list "What Claude can do without Saad" above.
 
 ---
 

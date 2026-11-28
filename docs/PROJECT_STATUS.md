@@ -1,5 +1,7 @@
 # PROJECT STATUS
 
+**v1.7.0 (29 Nov, 03:00):** faceted filters (in the link) + phone filter sheet, endless list, price per kg/L, emoji pictures, home collections with pins (bulk/Excel), brands filled. Earlier today: v1.6.0 no-click orders/payments/backups, v1.6.1 invite link + header flicker fixes.
+
 **v1.6.0 (29 Nov):** no-click order flow + driver link, Ziina/Network payment function (keys pending), nightly backups + restore, Talabat/Phenix files; 104 browser checks + DB tests T1–T25.
 
 **v1.4.0 (28 Nov, night):** media library, video/picture banners, smart header, Load more, sticky add bar, staff invite button, Arabic names drafted; 81/81 checks. Waiting: bucket SQL + invite function in Supabase, OK to push/update test site.
