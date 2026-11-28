@@ -173,6 +173,11 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Built v1.4.0 (see CHANGELOG): media library + picker, video & picture banners, smart header + category strips, Load more, sticky add bar, product photo picker, staff invite button + Edge Function, Arabic drafts for 221 products. 81/81 checks pass. D-46.
 - **Not done (need Chrome/dashboard or Saad's OK):** apply `supabase/migrations/2026-11-28-media-bucket.sql` (K-34); deploy `supabase/functions/invite-staff` (K-35); push `v1-nextjs` + update test site `/v1/` (needs "OK, push"); in admin press "Copy catalogue to database" so live gets the Arabic names.
 
+### Request 24 (28 Nov 2026, 21:23): upload error + phone checkout
+- "Bucket not found" = media bucket SQL not applied yet (K-34); waits for Saad to sign in to Supabase in Chrome on sa3dooo. Message made friendly.
+- Every image field now = paste link + Upload/library (MediaInput). Admin banner form has background picture + video.
+- Phone checkout fixed (toasts covered the button). v1.4.1 pushed + test site updated.
+
 ---
 
 ## Saad's working preferences (apply always)

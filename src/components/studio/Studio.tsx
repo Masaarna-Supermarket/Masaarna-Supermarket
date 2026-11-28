@@ -10,7 +10,7 @@ import { DEFAULT_THEME, PRESETS, READY_GRADIENTS, resolveGradient, themeGradient
 import type { Banner, BannerCta, BannerStyle, Bi, Theme } from "@/lib/types";
 import { asset, cn } from "@/lib/util";
 import { useLang } from "../Providers";
-import { MediaPicker } from "../media/MediaLibrary";
+import { MediaInput } from "../media/MediaLibrary";
 
 // ---- labels (Arabic + English) ----
 const W = {
@@ -203,14 +203,9 @@ function ThemePanel({ w }: { w: (k: WK) => string }) {
 }
 
 // ---------------- Banner editor ----------------
-function MediaField({ value, kind, onChange, w, testid }: { value?: string; kind: "image" | "video"; onChange: (v: string) => void; w: (k: WK) => string; testid: string }) {
-  const lang = useLang(); const [open, setOpen] = useState(false);
-  return (<div className="grid gap-1.5" data-testid={testid}>
-    {value && (kind === "video" ? <video src={value} muted playsInline preload="metadata" className="aspect-video w-full rounded-xl bg-black object-cover" /> : <img src={value} alt="" className="aspect-video w-full rounded-xl bg-black/5 object-cover" />)}
-    <div className="flex gap-1.5"><button type="button" onClick={() => setOpen(true)} className="flex-1 rounded-xl bg-ink px-3 py-2 text-sm font-bold text-white" data-testid={`${testid}-pick`}><Images className="me-1 inline size-4" />{w("choose")}</button>
-      {value && <button type="button" onClick={() => onChange("")} className="rounded-xl bg-black/5 px-3 text-sm font-bold">{w("clear")}</button>}</div>
-    <MediaPicker open={open} onClose={() => setOpen(false)} onPick={onChange} kind={kind} lang={lang} />
-  </div>);
+function MediaField({ value, kind, onChange, testid }: { value?: string; kind: "image" | "video"; onChange: (v: string) => void; w?: (k: WK) => string; testid: string }) {
+  const lang = useLang();
+  return <MediaInput value={value} kind={kind} onChange={onChange} lang={lang} testid={testid} />;
 }
 
 function BannerPanel({ w }: { w: (k: WK) => string }) {

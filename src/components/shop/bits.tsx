@@ -67,7 +67,7 @@ export function useAddToCart() {
     if (delta > 0 && p.age18 && !ageOk) { ui({ ageFor: { id: p.id, variant } }); return; }
     const before = qtyOf(p.id, variant), after = setQty(p, variant, before + delta);
     if (delta > 0 && after === before) toast.warning(t("only", { n: p.stock }), { duration: 6000 });
-    else if (before === 0 && after > 0) toast.success(`${t("added")}: ${L(p.name)}`);
+    else if (before === 0 && after > 0 && !useUI.getState().cartOpen) toast.success(`${t("added")}: ${L(p.name)}`, { id: "added" });
   };
 }
 export function AddButton({ p, variant, big = false }: { p: Product; variant: string | null; big?: boolean }) {

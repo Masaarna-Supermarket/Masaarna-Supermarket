@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import type { Lang } from "@/lib/types";
 import { translate, pick, type Key } from "@/lib/i18n";
@@ -21,13 +21,16 @@ export function Providers({ lang, children }: { lang: Lang; children: React.Reac
     const id = setInterval(() => run(), 30000); // statuses move on their own (D-18)
     return () => clearInterval(id);
   }, [lang, init, run]);
+  // Phones: messages at the top so they never cover the cart / checkout buttons at the bottom.
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => { const q = matchMedia("(max-width: 767px)"); const f = () => setNarrow(q.matches); f(); q.addEventListener("change", f); return () => q.removeEventListener("change", f); }, []);
   return (
     <LangCtx.Provider value={lang}>
       <ThemeStyle />
       {children}
       {/* problems stay 6 seconds, confirmations 2.5 seconds (D-20) */}
-      <Toaster position="bottom-center" dir={lang === "ar" ? "rtl" : "ltr"} richColors closeButton
-        toastOptions={{ duration: 2500, className: "font-sans", style: { fontFamily: "var(--font-tajawal)" } }} offset={{ bottom: 84 }} mobileOffset={{ bottom: 84 }} />
+      <Toaster position={narrow ? "top-center" : "bottom-center"} dir={lang === "ar" ? "rtl" : "ltr"} richColors closeButton
+        toastOptions={{ duration: 2500, className: "font-sans", style: { fontFamily: "var(--font-tajawal)" } }} offset={{ bottom: 84 }} mobileOffset={{ top: 12 }} />
     </LangCtx.Provider>
   );
 }

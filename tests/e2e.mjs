@@ -257,6 +257,16 @@ await mp.locator('[data-testid="card"] a').first().click(); await mp.getByTestId
 await mp.evaluate(() => scrollTo(0, document.body.scrollHeight));
 ok(await waitAttr(mp, "sticky-add", "aria-hidden", "false"), "Mobile product page: sticky add-to-cart bar");
 
+await mp.goto(BASE + "/en/c/mezze/"); await mp.getByTestId("grid").waitFor();
+for (let i = 0; i < 4; i++) { await mp.getByTestId("grid").getByTestId("card").nth(i).getByTestId("add").tap(); await mp.waitForTimeout(200); }
+await mp.getByTestId("bn-cart").tap(); await mp.getByTestId("drawer").waitFor();
+for (let i = 0; i < 3; i++) { await mp.getByTestId("drawer").getByTestId("cart-line").first().getByTestId("add").locator("..").locator("button").last().tap().catch(() => {}); await mp.waitForTimeout(150); }
+ok(await mp.getByTestId("to-checkout").isVisible() && await mp.evaluate(() => { const b = document.querySelector('[data-testid="to-checkout"]').getBoundingClientRect(); const e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!e?.closest('[data-testid="to-checkout"]'); }), "Phone: Checkout button pinned and not covered");
+await mp.getByTestId("to-checkout").tap(); await mp.getByTestId("checkout").waitFor();
+await mp.fill('input[name="name"]', "Phone Customer"); await mp.fill('input[name="phone"]', "050 765 4321"); await mp.fill('input[name="building"]', "Villa 3");
+await mp.getByTestId("place").tap(); await mp.waitForURL(/\/order\/\?id=/, { timeout: 8000 }).catch(() => {});
+ok(/\/order\/\?id=/.test(mp.url()), "Phone: full checkout places the order");
+
 ok(errors.length === 0, "No JavaScript errors" + (errors.length ? ": " + [...new Set(errors)].join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");

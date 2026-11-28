@@ -16,26 +16,34 @@ const W = {
   VIDEO_TOO_BIG: ["Video is over 20 MB. Please shorten or compress it.", "الفيديو أكبر من 20 ميغابايت. يرجى تقصيره أو ضغطه."], BAD_TYPE: ["Only pictures or videos.", "صور أو فيديو فقط."],
   VIDEO_NEEDS_LIVE: ["Videos can be uploaded on the live site. In the test version paste a video link.", "يمكن رفع الفيديو في الموقع الفعلي. في النسخة التجريبية الصق رابط الفيديو."],
   DEMO_STORAGE_FULL: ["Test version storage is full. Delete some pictures.", "مساحة النسخة التجريبية ممتلئة. احذف بعض الصور."],
+  NOT_READY: ["Uploading is not switched on yet. Paste a picture or video link instead for now.", "رفع الملفات غير مفعّل بعد. الصق رابط صورة أو فيديو مؤقتاً."],
+  NO_RIGHTS: ["You don't have permission to upload. Ask the owner.", "ليست لديك صلاحية الرفع. اطلب من المالك."],
+  pickUpload: ["Upload / library", "رفع / المكتبة"], pasteHere: ["Paste a link (https://…)", "الصق رابطاً (https://…)"], clear: ["Remove", "إزالة"],
   all: ["All", "الكل"], pics: ["Pictures", "صور"], vids: ["Videos", "فيديو"], close: ["Close", "إغلاق"],
 } as const;
+
+/** Turn storage errors into plain words. */
+const friendly = (m: string) => /bucket not found/i.test(m) ? "NOT_READY" : /row-level security|unauthori[sz]ed|403/i.test(m) ? "NO_RIGHTS" : m;
 
 export function MediaGrid({ lang, kind = "any", onPick, manage = false }: { lang: "ar" | "en"; kind?: Kind; onPick?: (url: string) => void; manage?: boolean }) {
   const w = (k: keyof typeof W) => W[k][lang === "ar" ? 1 : 0];
   const [items, setItems] = useState<MediaItem[] | null>(null), [busy, setBusy] = useState(0), [filter, setFilter] = useState<Kind>(kind), [link, setLink] = useState(""), [drag, setDrag] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const load = () => listMedia().then(setItems).catch((e) => { setItems([]); toast.error(String(e.message || e), { duration: 6000 }); });
+  const [notReady, setNotReady] = useState(false);
+  const load = () => listMedia().then(setItems).catch((e) => { setItems([]); const m = friendly(String(e.message || e)); if (m === "NOT_READY") setNotReady(true); else toast.error(m in W ? w(m as keyof typeof W) : m, { duration: 6000, id: "media-err" }); });
   useEffect(() => { void load(); }, []);
   const up = async (files: FileList | File[]) => {
     const list = [...files]; setBusy(list.length);
     for (const f of list) {
       try { await uploadMedia(f); toast.success(`${w("uploaded")}: ${f.name}`); }
-      catch (e) { const m = String((e as Error).message || e); toast.error(m in W ? w(m as keyof typeof W) : m, { duration: 6000 }); }
+      catch (e) { const m = friendly(String((e as Error).message || e)); toast.error(m in W ? w(m as keyof typeof W) : m, { duration: 6000, id: "media-err" }); }
       setBusy((n) => n - 1);
     }
     void load();
   };
   const shown = (items || []).filter((m) => filter === "any" || (filter === "video" ? isVideo(m.url) || m.type.startsWith("video") : !(isVideo(m.url) || m.type.startsWith("video"))));
   return (<div className="grid gap-3" data-testid="media-grid">
+    {notReady && <p className="rounded-xl bg-[#fff4e5] p-3 text-sm font-bold text-warn" data-testid="media-not-ready">{w("NOT_READY")}</p>}
     <div className={cn("grid place-items-center gap-1 rounded-2xl border-2 border-dashed p-4 text-center transition", drag ? "border-brand-600 bg-brand-50" : "border-black/15")}
       onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void up(e.dataTransfer.files); }}>
       <input ref={file} type="file" hidden multiple accept={kind === "image" ? "image/*" : kind === "video" ? "video/mp4,video/webm" : "image/*,video/mp4,video/webm"} onChange={(e) => e.target.files && up(e.target.files)} data-testid="media-file" />
@@ -80,4 +88,22 @@ export function MediaPicker({ open, onClose, onPick, kind = "image", lang }: { o
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>);
+}
+
+/** One field for any picture/video: preview + paste a link + "Upload / library". Used in every edit form. */
+export function MediaInput({ value, onChange, kind = "image", lang, testid }: { value?: string; onChange: (url: string) => void; kind?: "image" | "video"; lang: "ar" | "en"; testid?: string }) {
+  const w = (k: keyof typeof W) => W[k][lang === "ar" ? 1 : 0];
+  const [open, setOpen] = useState(false);
+  const v = value || "";
+  return (<div className="grid gap-1.5" data-testid={testid}>
+    {v && (kind === "video" || isVideo(v) ? <video src={v} muted playsInline preload="metadata" className="aspect-video w-full max-w-xs rounded-xl bg-black object-cover" />
+      : <img src={v} alt="" className="aspect-video w-full max-w-xs rounded-xl border border-black/10 bg-white object-contain" />)}
+    <div className="flex flex-wrap gap-1.5">
+      <input dir="ltr" value={v} onChange={(e) => onChange(e.target.value.trim())} placeholder={w("pasteHere")} className="min-w-0 flex-1 rounded-xl border-[1.5px] border-black/10 bg-white px-3 py-2 text-sm" data-testid={testid && `${testid}-url`} />
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-sm font-bold text-white" data-testid={testid && `${testid}-pick`}>
+        {kind === "video" ? <Film className="size-4" /> : <ImagePlus className="size-4" />}{w("pickUpload")}</button>
+      {v && <button type="button" onClick={() => onChange("")} className="rounded-xl bg-black/5 px-3 text-sm font-bold">{w("clear")}</button>}
+    </div>
+    <MediaPicker open={open} onClose={() => setOpen(false)} onPick={onChange} kind={kind} lang={lang} />
+  </div>);
 }

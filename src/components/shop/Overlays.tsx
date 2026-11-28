@@ -92,7 +92,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
           : (<><input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t("coupon")} aria-label={t("coupon")} className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2" />
             <button className="rounded-full border-[1.5px] border-brand-600 px-4 py-2 text-sm font-bold text-brand-700">{t("apply")}</button></>)}
       </form>
-      <div className="rounded-xl bg-white p-3.5"><SumRows tt={{ ...tt, delivery: 0 }} />
+      <div className="sticky -bottom-3.5 z-10 -mx-3.5 -mb-3.5 border-t border-line bg-white p-3.5 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgb(0_0_0/.06)]" data-testid="cart-foot"><SumRows tt={{ ...tt, delivery: 0 }} />
         <Link href={`/${lang}/checkout/`} onClick={onNavigate} data-testid="to-checkout" className="mt-3 flex min-h-12 items-center justify-center rounded-full bg-brand-600 font-extrabold text-white hover:bg-brand-700">{t("checkout")} <Arr /></Link></div>
     </div>
   );

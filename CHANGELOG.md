@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [1.4.1] — 2026-11-28 — phone checkout fix + picture/video field everywhere
+### Fixed
+- **Phone: Checkout button could not be tapped**: "added to cart" messages sat on top of it at the bottom of the screen. Messages now show at the top on phones, no "added" message while the cart is open, and the cart total + Checkout button are pinned to the bottom of the cart.
+- Media library: "Bucket not found" replaced by a clear note ("Uploading is not switched on yet, paste a link").
+### Added
+- One **picture/video field** in every edit form: preview + paste a link + "Upload / library" (product photo, admin banner picture + video, storefront banner editor).
+- 2 new phone checks (83 total).
+
 ## [1.4.0] — 2026-11-28 — media banners, smart header, storefront extras
 ### Added
 - **Media library** (D-46): admin page "Media library" + pop-up picker. Upload pictures (made smaller automatically: WebP, max 1600 px) and videos (MP4/WebM, up to 20 MB, live mode only); drag & drop, copy link, delete. Supabase Storage bucket `media` (public read, staff with marketing/product rights write) → `supabase/migrations/2026-11-28-media-bucket.sql` (**not applied yet**).

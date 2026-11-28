@@ -5,6 +5,7 @@ import * as Sw from "@radix-ui/react-switch";
 import { X } from "lucide-react";
 import type { Bi, Lang, OrderStatus, Perm } from "@/lib/types";
 import { cn } from "@/lib/util";
+import { MediaInput } from "../media/MediaLibrary";
 
 export type AdminCtx = { lang: Lang; A: (s: string) => string; who: string; can: (p: Perm) => boolean };
 export const Ctx = createContext<AdminCtx>({ lang: "ar", A: (s) => s, who: "", can: () => true });
@@ -35,9 +36,9 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 export const inputCls = "w-full rounded-xl border-[1.5px] border-line bg-white px-3 py-2 outline-none focus:border-brand-500";
 
 // ---- form fields ----
-export type FieldDef = { k: string; label: string; type?: "text" | "number" | "bi" | "bitext" | "textarea" | "check" | "select" | "color" | "email"; options?: [string, string][]; step?: string; min?: number; help?: string; req?: boolean; rows?: number };
+export type FieldDef = { k: string; label: string; type?: "text" | "number" | "bi" | "bitext" | "textarea" | "check" | "select" | "color" | "email" | "image" | "video"; options?: [string, string][]; step?: string; min?: number; help?: string; req?: boolean; rows?: number };
 export function Fields({ defs, value, onChange }: { defs: FieldDef[]; value: Record<string, unknown>; onChange: (k: string, v: unknown) => void }) {
-  const { A } = useAdmin();
+  const { A, lang } = useAdmin();
   return (<div className="grid gap-3">{defs.map((f) => {
     const v = value[f.k];
     if (f.type === "bi" || f.type === "bitext") {
@@ -46,6 +47,8 @@ export function Fields({ defs, value, onChange }: { defs: FieldDef[]; value: Rec
         <label key={l} className="grid gap-1"><span className="text-sm font-semibold">{A(f.label)} ({l === "en" ? "English" : "عربي"})</span>
           <Tag dir={l === "ar" ? "rtl" : "ltr"} rows={f.type === "bitext" ? 4 : undefined} required={f.req} name={`${f.k}.${l}`} className={inputCls} value={b[l] || ""} onChange={(e) => onChange(f.k, { ...b, [l]: e.target.value })} /></label>))}</div>);
     }
+    if (f.type === "image" || f.type === "video") return (<div key={f.k} className="grid gap-1"><span className="text-sm font-semibold">{A(f.label)}</span>
+      <MediaInput value={String(v ?? "")} onChange={(x) => onChange(f.k, x)} kind={f.type} lang={lang} testid={`f-${f.k}`} />{f.help && <small className="text-muted">{A(f.help)}</small>}</div>);
     if (f.type === "check") return <label key={f.k} className="flex items-center gap-2.5"><Switch checked={!!v} onChange={(x) => onChange(f.k, x)} label={f.label} />{A(f.label)}</label>;
     return (<label key={f.k} className="grid gap-1"><span className="text-sm font-semibold">{A(f.label)}</span>
       {f.type === "select" ? <select name={f.k} className={inputCls} value={String(v ?? "")} onChange={(e) => onChange(f.k, e.target.value)}>{f.options!.map(([o, l]) => <option key={o} value={o}>{A(l)}</option>)}</select>
