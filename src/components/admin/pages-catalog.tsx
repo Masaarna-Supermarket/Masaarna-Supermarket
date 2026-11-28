@@ -9,6 +9,7 @@ import { cn, money, pickT } from "./util";
 import { Btn, Fields, Modal, Panel, Switch, Table, Tag, inputCls, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
 import { ProductImage } from "../shop/bits";
 import { download, toCsv } from "./csv";
+import { MediaPicker } from "../media/MediaLibrary";
 
 const UNITS: Record<string, { en: string; ar: string }> = { pc: { en: "pc", ar: "حبة" }, kg: { en: "kg", ar: "كغ" }, L: { en: "L", ar: "لتر" }, g100: { en: "100 g", ar: "100 غ" } };
 const unitKey = (u?: { en: string }) => Object.keys(UNITS).find((k) => UNITS[k].en === u?.en) || "pc";
@@ -16,7 +17,7 @@ const slugify = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9؀-ۿ]+/
 
 type PForm = Product & { unitKey: string; tagsTxt: string; variantsTxt: string };
 function ProductModal({ p, onClose }: { p: Product | "new" | null; onClose: () => void }) {
-  const { A } = useAdmin(); const shop = useShop(); const [now] = useState(() => Date.now());
+  const { A, lang } = useAdmin(); const shop = useShop(); const [now] = useState(() => Date.now()); const [pick, setPick] = useState(false);
   const blank: Product = { id: "", slug: "", name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: shop.categories[0]?.id || "", brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: UNITS.pc, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 50, sold: 0, createdAt: now };
   const src = p === "new" ? blank : p;
   const [v, set] = useForm<PForm>(src ? { ...src, unitKey: unitKey(src.unit), tagsTxt: (src.tags || []).join(", "), variantsTxt: (src.variants || []).map((x) => [x.label.en, x.label.ar, x.price, x.uq ?? ""].join(" | ")).join("\n") } : ({} as PForm));
@@ -41,11 +42,15 @@ function ProductModal({ p, onClose }: { p: Product | "new" | null; onClose: () =
       tags: tagsTxt.split(",").map((s) => s.trim()).filter(Boolean),
       variants: variantsTxt.split("\n").map((l) => l.split("|").map((s) => s.trim())).filter((a) => a[0] && a[2]).map(([le, la, pr, uq], i) => ({ id: "v" + (i + 1), label: { en: le, ar: la || le }, price: Number(pr), uq: uq ? Number(uq) : undefined })) };
     if (x.variants.length) x.price = x.variants[0].price;
+    x.tags = x.tags.filter((t) => t !== "ar-draft"); // saved by staff = Arabic name checked
     if (x.oldPrice && x.oldPrice <= x.price) x.oldPrice = null;
     if (!x.slug) x.slug = slugify(x.name.en || x.name.ar) + "-" + Date.now().toString(36).slice(-4);
     await shop.saveItem("products", x); toast.success(A("Saved")); onClose();
   };
   return (<Modal open onClose={onClose} title={p === "new" ? "Add product" : "Edit product"} footer={<><Btn variant="ghost" onClick={onClose}>{A("Cancel")}</Btn><Btn onClick={save} data-testid="save">{A("Save")}</Btn></>}>
+    <div className="mb-3 flex items-center gap-3">{v.image ? <img src={v.image} alt="" className="size-16 rounded-xl border border-line object-contain" /> : null}
+      <Btn variant="ghost" type="button" onClick={() => setPick(true)} data-testid="pick-photo">{A("Choose photo from library")}</Btn></div>
+    <MediaPicker open={pick} onClose={() => setPick(false)} onPick={(u) => set("image", u)} kind="image" lang={lang} />
     <Fields defs={defs} value={v as unknown as Record<string, unknown>} onChange={set} /></Modal>);
 }
 
@@ -99,7 +104,7 @@ export function Products() {
   const { lang, A, can } = useAdmin(); const shop = useShop(); const s = shop.settings;
   const [q, setQ] = useState(""), [c, setC] = useState(""), [edit, setEdit] = useState<Product | "new" | null>(null), [imp, setImp] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set()), [act, setAct] = useState("price"), [val, setVal] = useState(""); const [ask, confirmUi] = useConfirm();
-  const list = useMemo(() => shop.products.filter((p) => (!q || [p.name.en, p.name.ar, p.brand, p.code, p.barcode, p.id].join(" ").toLowerCase().includes(q.toLowerCase())) && (!c || p.cat === c)), [shop.products, q, c]);
+  const list = useMemo(() => shop.products.filter((p) => (!q || [p.name.en, p.name.ar, p.brand, p.code, p.barcode, p.id, ...(p.tags || [])].join(" ").toLowerCase().includes(q.toLowerCase())) && (!c || p.cat === c)), [shop.products, q, c]);
   const shown = list.slice(0, 200);
   const bulk = async () => {
     const n = Number(val);
@@ -119,6 +124,7 @@ export function Products() {
         <Btn onClick={() => setEdit("new")} data-testid="add-product"><Plus className="size-4" />{A("Add product")}</Btn></div></div>
     {shop.products.some((p) => p.demoPrice) && <p className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-sm"><b>{A("Demo prices")}</b><br />{A("Products imported from the Talabat Excel have no prices yet: prices shown are demo values. Import your real price list (CSV) to replace them.")}</p>}
     <div className="mb-3 flex flex-wrap gap-2"><input className={cn(inputCls, "max-w-sm")} placeholder={A("Search products…")} value={q} onChange={(e) => setQ(e.target.value)} />
+      {(() => { const n = shop.products.filter((p) => p.tags?.includes("ar-draft")).length; return n > 0 && <Btn variant="ghost" data-testid="ar-draft" onClick={() => setQ(q === "ar-draft" ? "" : "ar-draft")}>✍️ {A("Arabic names to check")} ({n})</Btn>; })()}
       <select className={cn(inputCls, "max-w-56")} value={c} onChange={(e) => setC(e.target.value)}><option value="">{A("All categories")}</option>{shop.categories.map((x) => <option key={x.id} value={x.id}>{x.emoji} {pickT(lang, x.name)}</option>)}</select></div>
     {sel.size > 0 && can("products.bulk") && (<div className="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-brand-700 p-2.5 text-white" data-testid="bulkbar">
       <b>{sel.size} {A("selected")}</b>

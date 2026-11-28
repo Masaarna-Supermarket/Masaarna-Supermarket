@@ -30,7 +30,10 @@
 | K-27 | Stock in the dry-run sync uses `Material_Resturant_RemainAmount` (name suggests restaurant module) | Website stock could be wrong | Compare a few items with Phenix during Step 2; find the warehouse stock method before the real (Supabase) sync |
 | K-28 | Dry-run sync tested on **mock** Phenix data only (325 items from real barcodes) | Real field names/shape may differ | First real probe output → re-run, adjust `phenix/sync/map.mjs` |
 | K-31 | Phenix PC is the live POS server | Any heavy or wrong call could slow or harm the shop | D-37: read-only token, small pages, outside hours, Saad present |
-| K-32 | 221 shown products have only an English name | Arabic page shows English for them | Translate (admin filter tag `needs-arabic-name`); Claude can draft translations |
+| K-32 | ~~221 shown products have only an English name~~ **Drafted 28 Nov** (tag `ar-draft`) | Drafts may have brand spellings to fix; live database still has the old names until "Copy catalogue to database" is pressed again | Staff check via admin "Arabic names to check"; `tools/ar_names_review.csv` |
+| K-34 | Media bucket SQL not applied yet (Chrome not connected on 28 Nov) | Live site: uploads fail with a message; links can still be pasted | Run `supabase/migrations/2026-11-28-media-bucket.sql` in Supabase SQL editor |
+| K-35 | `invite-staff` Edge Function not deployed yet | "Send login invite" shows "not switched on yet"; invite from Supabase dashboard meanwhile | Deploy in Supabase dashboard (Edge Functions) |
+| K-36 | Demo/test version can't upload videos (browser storage too small) | Paste a video link instead | Works in live mode |
 | K-33 | Product photos are linked from an outside image server (akinoncloudcdn.com) | If they remove them, photos disappear (tile fallback shows) | Later: copy photos to Supabase Storage |
 | K-29 | Saved layout/banners load after the first paint (static HTML shows the default for a moment); colours are cached per browser to avoid a flash | Brief flicker of hidden blocks on first visit | Stage 5: bake saved design into the build / serve from Supabase |
 | K-30 | Design studio checks the admin session in the browser (test version) | Not real security | Stage 5: Supabase Auth + RLS on settings/banners |

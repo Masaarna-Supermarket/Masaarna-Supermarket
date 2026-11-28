@@ -2,7 +2,7 @@
 import type { Banner, Zone, Coupon, Settings, Product, Category } from "./types";
 import catalog from "@/data/catalog.json";
 
-export const DEMO_VERSION = 7; // 7 = real prices + 732-item list merged (27 Nov 2026)
+export const DEMO_VERSION = 8; // 8 = Arabic draft names for 221 products (28 Nov 2026); 7 = real prices merged
 export const demoProducts = catalog.products as unknown as Product[];
 export const demoCategories = catalog.categories as unknown as Category[];
 export const demoBanners: Banner[] = [

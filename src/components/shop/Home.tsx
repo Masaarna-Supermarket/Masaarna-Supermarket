@@ -68,10 +68,14 @@ function Slide({ b, on }: { b: Banner; on: boolean }) {
   const href = (l: string) => `/${lang}/${l}${l && !l.endsWith("/") && !l.includes("?") ? "/" : ""}`;
   const ctas = st.ctas?.length ? st.ctas : [{ label: b.cta, link: b.link, kind: "solid" as const }];
   const dark = st.textColor === "dark", center = st.align === "center";
-  const bg = st.preset === "image" && st.image ? `linear-gradient(90deg, rgb(0 0 0 / .55), rgb(0 0 0 / .1)), url("${st.image}") center/cover` : resolveGradient(theme, st.gradient, b.color);
+  const media = (st.preset === "image" && !!st.image) || (st.preset === "video" && !!st.video);
+  const bg = media ? "#111" : resolveGradient(theme, st.gradient, b.color);
+  const ov = (st.overlay ?? 45) / 100, pos = st.focus === "start" ? "left" : st.focus === "end" ? "right" : "center";
   const picks = st.preset === "products" ? (st.products || []).map((id) => products.find((p) => p.id === id)).filter(Boolean).slice(0, 3) as Product[] : [];
   return (
     <div className={cn("relative flex min-h-[230px] shrink-0 basis-full items-center gap-4 p-7 sm:min-h-[340px] sm:p-10", center ? "justify-center text-center" : "justify-between", dark ? "text-ink" : "text-white")} style={{ background: bg }} data-testid="slide">
+      {media && <SlideMedia st={st} on={on} pos={pos} />}
+      {media && <span aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(${lang === "ar" ? 270 : 90}deg, rgb(0 0 0 / ${ov}), rgb(0 0 0 / ${ov * .25}))` }} />}
       <Link href={href(ctas[0].link)} className="absolute inset-0" aria-label={L(b.title)} tabIndex={-1} />
       <motion.div initial={false} animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }} transition={{ duration: .5 }} className={cn("relative max-w-xl", center && "mx-auto")}>
         <h2 className="text-3xl font-extrabold sm:text-5xl">{L(b.title)}</h2>
@@ -85,6 +89,18 @@ function Slide({ b, on }: { b: Banner; on: boolean }) {
         <Link key={p.id} href={`/${lang}/item/?id=${p.id}`} className="w-28 rounded-2xl bg-white/90 p-1.5 shadow-lift transition hover:-translate-y-1"><ProductImage p={p} /></Link>))}</div>}
     </div>
   );
+}
+
+/** Picture or video background. Video plays only on the visible slide; reduced-motion / data-saver users see the poster. */
+function SlideMedia({ st, on, pos }: { st: NonNullable<Banner["style"]>; on: boolean; pos: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [still] = useState(() => typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
+  useEffect(() => { const v = ref.current; if (!v) return; if (on) void v.play().catch(() => {}); else v.pause(); }, [on]);
+  const fit = { objectPosition: pos } as const;
+  if (st.preset === "video" && st.video && !still) return <video ref={ref} src={st.video} poster={st.image || undefined} muted loop playsInline preload={on ? "auto" : "metadata"} aria-hidden className="absolute inset-0 size-full object-cover" style={fit} data-testid="slide-video" />;
+  const src = st.image; if (!src) return null;
+  return (<picture>{st.imageMobile && <source media="(max-width: 640px)" srcSet={st.imageMobile} />}
+    <img src={src} alt="" loading={on ? "eager" : "lazy"} decoding="async" className="absolute inset-0 size-full object-cover" style={fit} data-testid="slide-img" /></picture>);
 }
 
 function Countdown() {

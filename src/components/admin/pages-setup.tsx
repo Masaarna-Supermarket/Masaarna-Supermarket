@@ -128,6 +128,13 @@ function LiveStaffPage() {
   const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
   const [list, setList] = useState<LiveStaff[]>([]), [edit, setEdit] = useState<LiveStaff | null>(null), [isNew, setIsNew] = useState(false);
   const load = () => shop.listStaff().then(setList).catch((e) => toast.error(String(e.message || e), { duration: 6000 }));
+  const INV: Record<string, string> = { FN_MISSING: "Invite service is not switched on yet. For now add the login in the Supabase dashboard (Authentication → Users → Invite).",
+    OWNER_ONLY: "Only the owner can send invites.", NOT_ON_STAFF_LIST: "Save this person first, then send the invite.", BAD_EMAIL: "Check the email address." };
+  const invite = async (email: string) => {
+    if (!(await ask("Send a login invitation email to this person?"))) return;
+    try { const k = await shop.inviteStaff(email); toast.success(A(k === "reset" ? "They already have a login: a password-reset email was sent." : "Invitation sent. They choose their own password from the email."), { duration: 6000 }); }
+    catch (e) { const m = String((e as Error).message || e); toast.error(A(INV[m] || m), { duration: 8000 }); }
+  };
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- load once from the database
   useEffect(() => { void load(); }, []);
   return (<>
@@ -136,7 +143,7 @@ function LiveStaffPage() {
     <p className="mb-3 rounded-xl bg-brand-50 p-3 text-sm">{A("Create the login first in Supabase → Authentication → Users, then add the same e-mail here.")}</p>
     <Panel><Table><thead><tr><th>{A("Name")}</th><th>{A("Login e-mail")}</th><th>{A("Abilities")}</th><th>{A("Active")}</th><th /></tr></thead><tbody>
       {list.map((x) => (<tr key={x.email}><td><b>{x.name}</b></td><td dir="ltr">{x.email}</td><td>{x.owner ? <Tag tone="good">{A("Everything")}</Tag> : x.perms.map((p) => <Tag key={p}>{A(PERM_LABEL[p])}</Tag>)}</td><td>{x.active ? "✓" : "—"}</td>
-        <td className="whitespace-nowrap">{!x.owner && <><Btn variant="link" onClick={() => { setIsNew(false); setEdit(x); }}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Are you sure?")) { await shop.removeStaff(x.email); void load(); } }}>{A("Delete")}</Btn></>}</td></tr>))}
+        <td className="whitespace-nowrap">{!x.owner && <><Btn variant="link" data-testid="invite" onClick={() => invite(x.email)}>{A("Send login invite")}</Btn> · <Btn variant="link" onClick={() => { setIsNew(false); setEdit(x); }}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Are you sure?")) { await shop.removeStaff(x.email); void load(); } }}>{A("Delete")}</Btn></>}</td></tr>))}
     </tbody></Table></Panel>
     {edit && <Modal open onClose={() => setEdit(null)} title={isNew ? "Add person" : "Edit person"} footer={<Btn data-testid="save" onClick={async () => {
       if (!edit.name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(edit.email.trim())) return toast.error(A("Name is required"), { duration: 6000 });

@@ -39,7 +39,7 @@ export function Listing({ kind, catId, q }: { kind: "cat" | "sale" | "search"; c
     <div className="mx-auto max-w-[1280px] px-4">
       <Crumbs items={[[t("home"), `/${lang}/`], [kind === "cat" ? L(cat?.name) : kind === "sale" ? t("onSale") : t("search")]]} />
       <div className="flex flex-wrap items-baseline gap-3"><h1 className="my-3 text-2xl font-extrabold sm:text-3xl">{title}</h1><span className="text-muted" data-testid="count">{t("results", { n: list.length })}</span></div>
-      {kind === "cat" && (<div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4">{tops.map((c) => (
+      {kind === "cat" && (<div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 max-md:hidden">{tops.map((c) => (
         <Link key={c.id} href={`/${lang}/c/${c.id}/`} className={cn("whitespace-nowrap rounded-full border px-4 py-1.5 font-bold", c.id === catId ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>{c.emoji} {L(c.name)}</Link>))}</div>)}
       <div className="grid items-start gap-5 md:grid-cols-[230px_1fr]">
         <aside className="rounded-2xl bg-white p-4 shadow-card md:sticky md:top-32">
@@ -57,9 +57,24 @@ export function Listing({ kind, catId, q }: { kind: "cat" | "sale" | "search"; c
           <div className="mb-3 flex justify-end"><label className="flex items-center gap-2 text-sm">{t("sortBy")}
             <select value={sort} onChange={(e) => setSort(e.target.value)} className="rounded-full border border-line bg-white px-3 py-1.5" data-testid="sort">
               <option value="pop">{t("sortPopular")}</option><option value="asc">{t("sortPriceAsc")}</option><option value="desc">{t("sortPriceDesc")}</option><option value="new">{t("sortNew")}</option></select></label></div>
-          <ProductGrid list={list} />
+          <PagedGrid key={`${catId}|${sort}|${min}|${max}|${stock}|${sale}|${list.length}`} list={list} />
         </div>
       </div>
     </div>
   );
+}
+
+const PAGE = 40;
+/** Shows 40 products, then a "Load more" button with a progress line (lighter pages on phones). */
+function PagedGrid({ list }: { list: Product[] }) {
+  const { t } = useT(); const [n, setN] = useState(PAGE);
+  const shown = list.slice(0, n);
+  return (<>
+    <ProductGrid list={shown} />
+    {list.length > PAGE && <div className="mt-6 grid justify-items-center gap-2" data-testid="load-more-box">
+      <small className="text-muted">{t("showingOf", { a: shown.length, n: list.length })}</small>
+      <div className="h-1.5 w-48 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(shown.length / list.length) * 100}%` }} /></div>
+      {n < list.length && <button type="button" onClick={() => setN(n + PAGE)} className="mt-1 rounded-full border-2 border-brand-600 px-6 py-2.5 font-extrabold text-brand-700 hover:bg-brand-50" data-testid="load-more">{t("loadMore")}</button>}
+    </div>}
+  </>);
 }

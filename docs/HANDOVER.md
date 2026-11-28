@@ -169,6 +169,10 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Read the Talabat Partner portal (Shops Integrations: Production, Sandbox, Settings tabs Guide/SFTP/API/Vendor Identifier), read only. All integrations "Not configured"; store internal ID 1118657, chain 1114888; sandbox exists. Notes + design in **docs/TALABAT_INTEGRATION.md** (D-45).
 - Drafted one e-mail (AR + EN) to Phenix: connect Phenix with our website and Talabat, what they need, cost, what they provide → **docs/PHENIX_SUPPORT_REQUEST.md** (replaces the earlier text).
 
+### Request 23 (28 Nov 2026, 20:27): framework/design update — banners (video + picture), UniTheme2 scrolled menu, storefront/backend extras + pending items
+- Built v1.4.0 (see CHANGELOG): media library + picker, video & picture banners, smart header + category strips, Load more, sticky add bar, product photo picker, staff invite button + Edge Function, Arabic drafts for 221 products. 81/81 checks pass. D-46.
+- **Not done (need Chrome/dashboard or Saad's OK):** apply `supabase/migrations/2026-11-28-media-bucket.sql` (K-34); deploy `supabase/functions/invite-staff` (K-35); push `v1-nextjs` + update test site `/v1/` (needs "OK, push"); in admin press "Copy catalogue to database" so live gets the Arabic names.
+
 ---
 
 ## Saad's working preferences (apply always)

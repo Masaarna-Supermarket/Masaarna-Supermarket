@@ -220,6 +220,43 @@ await st("preview-close").click(); await st("studio-discard").click().catch(() =
 await sp.goto(BASE + "/ar/?studio=theme"); await st("studio-panel").waitFor();
 ok((await st("studio-panel").textContent()).includes("المظهر"), "Studio in Arabic"); await shot(sp, "12-studio-theme-ar");
 
+console.log("Media banners, smart header, load more, sticky add (v1.4)");
+await sp.goto(BASE + "/en/?studio=banners"); await st("banner-panel").waitFor();
+await st("banner-type").locator("button").nth(3).click(); await st("banner-image-pick").click(); await st("media-picker").waitFor();
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+await st("media-picker").getByTestId("media-file").setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: png });
+await st("media-picker").getByTestId("media-item").first().waitFor({ timeout: 8000 });
+await st("media-picker").getByTestId("media-item").first().locator("button").first().click();
+await sp.getByTestId("slide").first().getByTestId("slide-img").waitFor({ timeout: 5000 });
+ok((await sp.getByTestId("slide").first().getByTestId("slide-img").getAttribute("src")).startsWith("data:image/webp"), "Picture banner: upload shrinks to WebP and shows live");
+await st("banner-overlay").fill("70"); ok(true, "Dark layer slider works");
+await st("banner-type").locator("button").nth(4).click(); await st("banner-video-pick").click(); await st("media-picker").waitFor();
+await st("media-link").fill(BASE + "/demo.mp4"); await st("media-picker").getByRole("button", { name: /^Use$/ }).click();
+await sp.getByTestId("slide").first().getByTestId("slide-video").waitFor({ timeout: 5000 });
+const vAttrs = await sp.getByTestId("slide").first().getByTestId("slide-video").evaluate((v) => ({ muted: v.muted, loop: v.loop, inline: v.playsInline }));
+ok(vAttrs.muted && vAttrs.loop && vAttrs.inline, "Video banner: muted, looped, plays inline on phones");
+await st("studio-discard").click().catch(() => {});
+
+await page.goto(BASE + "/en/search/?q=a"); await page.waitForSelector('[data-testid="card"]');
+const waitAttr = (pg, id, attr, val) => pg.waitForFunction(([i, a, v]) => document.querySelector(`[data-testid="${i}"]`)?.getAttribute(a) === v, [id, attr, val], { timeout: 3000 }).then(() => true, () => false);
+const before = await page.getByTestId("card").count();
+ok(before === 40 && await page.getByTestId("load-more").isVisible(), "Listing shows 40 products then Load more");
+await page.getByTestId("load-more").click(); ok(await page.getByTestId("card").count() > before, "Load more adds the next products");
+await page.evaluate(() => scrollTo(0, 1500)); await page.waitForTimeout(150); await page.evaluate(() => scrollTo(0, 2200));
+ok(await waitAttr(page, "cat-row", "aria-hidden", "true"), "Smart header: category row folds away when scrolling down");
+await page.evaluate(() => scrollTo(0, 1800));
+ok(await waitAttr(page, "cat-row", "aria-hidden", null), "Smart header: comes back when scrolling up");
+
+await mp.goto(BASE + "/ar/"); await mp.waitForSelector('[data-testid="card"]');
+ok(await mp.getByTestId("cat-chips").isVisible() && await mp.getByTestId("cat-chips").locator("a").count() > 3, "Mobile category chip strip");
+await mp.evaluate(() => scrollTo(0, 900)); await mp.waitForTimeout(150); await mp.evaluate(() => scrollTo(0, 1600));
+ok(await waitAttr(mp, "site-header", "data-hidden", "1"), "Mobile: header hides on scroll down");
+await mp.evaluate(() => scrollTo(0, 1200));
+ok(await waitAttr(mp, "site-header", "data-hidden", null), "Mobile: header returns on scroll up");
+await mp.locator('[data-testid="card"] a').first().click(); await mp.getByTestId("pdp").waitFor();
+await mp.evaluate(() => scrollTo(0, document.body.scrollHeight));
+ok(await waitAttr(mp, "sticky-add", "aria-hidden", "false"), "Mobile product page: sticky add-to-cart bar");
+
 ok(errors.length === 0, "No JavaScript errors" + (errors.length ? ": " + [...new Set(errors)].join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");

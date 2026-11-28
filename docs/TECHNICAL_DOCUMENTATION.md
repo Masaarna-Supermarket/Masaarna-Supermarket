@@ -103,3 +103,11 @@ Claude API (server-side) for search query understanding, AR↔EN translation, pr
 
 ## 7. Secrets (names only, values never in repo)
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PHENIX_BASE_URL`, `PHENIX_USER`/`PHENIX_PASSWORD` or `PHENIX_TOKEN`, `ZIINA_API_KEY`, `TABBY_SECRET_KEY`, `TAMARA_API_TOKEN`, `WHATSAPP_TOKEN`, `TALABAT_CLIENT_ID`, `TALABAT_CLIENT_SECRET`, `META_CAPI_TOKEN`, `ANTHROPIC_API_KEY`, `CLOUDFLARE_API_TOKEN` (CI only).
+
+## v1.4.0 additions (28 Nov 2026)
+- **Media** — `src/lib/media.ts` (`listMedia`, `uploadMedia`, `removeMedia`, `shrinkImage`, `isVideo`); UI `src/components/media/MediaLibrary.tsx` (`MediaGrid`, `MediaPicker`); admin page `src/components/admin/pages-media.tsx`. Live: Supabase Storage bucket `media` (SQL: `supabase/migrations/2026-11-28-media-bucket.sql`). Demo: data-URLs in localStorage key `ms_media` (pictures only). Errors: `VIDEO_TOO_BIG`, `BAD_TYPE`, `VIDEO_NEEDS_LIVE`, `DEMO_STORAGE_FULL`.
+- **Banner style** — `BannerStyle.preset` adds `"video"`; new fields `video`, `imageMobile`, `overlay` (0–80), `focus` (`start|center|end`). Rendered by `SlideMedia` in `Home.tsx` (`<video muted loop playsInline>`, `<picture>` with phone source).
+- **Header** — `Theme.headerScroll` (`smart|always|static`, default smart); `useSmartScroll` + `Strip` in `Header.tsx`; test ids `site-header` (`data-hidden`), `cat-row`, `cat-chips`.
+- **Listing** — `PagedGrid` (40 per page) in `Listing.tsx`. **Product page** — sticky bar `sticky-add` (IntersectionObserver).
+- **Staff invite** — `store.inviteStaff(email)` → `supabase/functions/invite-staff/index.ts` (Deno; service-role key only in Supabase secrets; owner check via `staff` table; invite or reset). Excluded from tsc/eslint.
+- **Arabic drafts** — `tools/ar_names_draft.txt` → catalog (`ar-draft` tag), `tools/ar_names_review.csv`.

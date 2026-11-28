@@ -44,6 +44,7 @@ type State = {
   listStaff: () => Promise<LiveStaff[]>;
   saveStaff: (s: LiveStaff) => Promise<void>;
   removeStaff: (email: string) => Promise<void>;
+  inviteStaff: (email: string) => Promise<"invite" | "reset">;
   uploadCatalogue: (onStep?: (done: number, all: number) => void) => Promise<number>;
 };
 
@@ -239,6 +240,13 @@ export const useShop = create<State>((set, get) => ({
   },
   async listStaff() { if (!sb) return []; const { data, error } = await sb.from("staff").select("*").order("created_at"); if (error) throw error; return data as LiveStaff[]; },
   async saveStaff(s) { if (!sb) return; const { error } = await sb.from("staff").upsert({ ...s, email: s.email.trim().toLowerCase() }); if (error) throw error; get().addLog("staff.save", s.email); },
+  async inviteStaff(email) {
+    if (!sb) throw new Error("DEMO");
+    const { data, error } = await sb.functions.invoke("invite-staff", { body: { email } });
+    if (error) { let code = ""; try { code = (await (error as { context?: Response }).context?.json())?.error || ""; } catch { /* not json */ }
+      throw new Error(code || (/404|not found|Failed to send/i.test(error.message) ? "FN_MISSING" : error.message)); }
+    get().addLog("staff.invite", email); return (data?.kind as "invite" | "reset") || "invite";
+  },
   async removeStaff(email) { if (!sb) return; const { error } = await sb.from("staff").delete().eq("email", email); if (error) throw error; get().addLog("staff.delete", email); },
   async uploadCatalogue(onStep) {
     // owner only (RLS): copies the built-in catalogue (real prices merged) into the database, 200 rows at a time
@@ -266,3 +274,6 @@ export const useShop = create<State>((set, get) => ({
 }));
 
 export const isLive = () => !!sb;
+
+/** Supabase client (null in demo mode). For modules like media.ts. */
+export const getSb = () => sb;

@@ -3,7 +3,7 @@ import type { Bi, HomeBlock, Theme } from "./types";
 
 export const DEFAULT_THEME: Theme = {
   preset: "masaarna", primary: "#5f7249", accent: "#c4461c", bg: "#f7f3ea",
-  radius: 14, button: "pill", card: "shadow", header: "normal", glass: true, stickers: true, quickView: true, unitPrice: true,
+  radius: 14, button: "pill", card: "shadow", header: "normal", headerScroll: "smart", glass: true, stickers: true, quickView: true, unitPrice: true,
   cols: { desktop: 5, tablet: 3, phone: 2 },
 };
 

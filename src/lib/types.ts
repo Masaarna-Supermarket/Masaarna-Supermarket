@@ -13,13 +13,17 @@ export type Product = {
 export type Category = { id: string; name: Bi; emoji: string; color: string; parent: string | null; sort: number };
 export type BannerCta = { label: Bi; link: string; kind: "solid" | "outline" };
 export type BannerStyle = {
-  preset: "emoji" | "text" | "products" | "image";
+  preset: "emoji" | "text" | "products" | "image" | "video";
   gradient?: string;            // CSS gradient, or "theme:N" (follows the colour scheme)
   align?: "start" | "center";
   textColor?: "light" | "dark";
   ctas?: BannerCta[];           // several buttons; falls back to cta/link
   products?: string[];          // "products" preset: up to 20 ids (first 3 shown)
-  image?: string;               // "image" preset background
+  image?: string;               // "image" preset background (also the video poster)
+  imageMobile?: string;         // optional phone-sized picture
+  video?: string;               // "video" preset: MP4/WebM link, plays muted and looped
+  overlay?: number;             // 0-80 % dark layer so text stays readable
+  focus?: "start" | "center" | "end"; // which side of the picture to keep in view
 };
 export type Banner = { id: string; title: Bi; text: Bi; cta: Bi; link: string; color: string; emoji: string; active: boolean; sort: number; style?: BannerStyle };
 
@@ -28,7 +32,7 @@ export type DeviceCols = { desktop: number; tablet: number; phone: number };
 export type Theme = {
   preset: string; primary: string; accent: string; bg: string;
   radius: number; button: "pill" | "rounded" | "square"; card: "shadow" | "border" | "flat";
-  header: "compact" | "normal" | "tall"; glass: boolean; stickers: boolean; quickView: boolean; unitPrice: boolean;
+  header: "compact" | "normal" | "tall"; headerScroll?: "smart" | "always" | "static"; glass: boolean; stickers: boolean; quickView: boolean; unitPrice: boolean;
   cols: DeviceCols;
 };
 export type HomeBlock = { id: string; hidden: boolean };

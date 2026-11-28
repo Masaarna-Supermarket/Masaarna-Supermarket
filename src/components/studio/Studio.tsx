@@ -10,6 +10,7 @@ import { DEFAULT_THEME, PRESETS, READY_GRADIENTS, resolveGradient, themeGradient
 import type { Banner, BannerCta, BannerStyle, Bi, Theme } from "@/lib/types";
 import { asset, cn } from "@/lib/util";
 import { useLang } from "../Providers";
+import { MediaPicker } from "../media/MediaLibrary";
 
 // ---- labels (Arabic + English) ----
 const W = {
@@ -21,6 +22,7 @@ const W = {
   primary: ["Main colour", "اللون الأساسي"], accent: ["Accent (buttons, offers)", "لون التمييز (الأزرار والعروض)"], bg: ["Page background", "خلفية الصفحة"],
   radius: ["Corner roundness", "استدارة الزوايا"], buttons: ["Button shape", "شكل الأزرار"], pill: ["Pill", "كبسولة"], rounded: ["Rounded", "مستدير"], square: ["Square", "مربع"],
   card: ["Product card", "بطاقة المنتج"], shadow: ["Shadow", "ظل"], border: ["Border", "إطار"], flat: ["Flat", "بسيط"],
+  hscroll: ["Header when scrolling", "الهيدر عند التمرير"], smart: ["Smart (hide down, show up)", "ذكي (يختفي للأسفل ويظهر للأعلى)"], always: ["Always visible", "ظاهر دائماً"], static: ["Scrolls away", "يتحرك مع الصفحة"],
   header: ["Header size", "حجم الهيدر"], compact: ["Compact", "صغير"], normal: ["Normal", "عادي"], tall: ["Tall", "كبير"],
   glass: ["Glass look (tab bar, menus, header)", "مظهر زجاجي (الشريط السفلي والقوائم والهيدر)"], stickers: ["Stickers (−% and 18+)", "الملصقات (خصم ٪ و +18)"],
   cols: ["Products per row", "عدد المنتجات في الصف"], desktop: ["Desktop", "كمبيوتر"], tablet: ["Tablet", "تابلت"], phone: ["Phone", "جوال"],
@@ -32,6 +34,9 @@ const W = {
   light: ["Light", "فاتح"], dark: ["Dark", "داكن"], title: ["Title", "العنوان"], body: ["Text", "النص"], imageUrl: ["Image link", "رابط الصورة"],
   pickProducts: ["Products (up to 20, first 3 shown)", "المنتجات (حتى ٢٠، يظهر أول ٣)"], findProduct: ["Find a product…", "ابحث عن منتج…"],
   buttonsCta: ["Buttons (up to 3)", "الأزرار (حتى ٣)"], addButton: ["Add button", "إضافة زر"], link: ["Link (e.g. sale, c/fruits)", "الرابط (مثل sale أو c/fruits)"],
+  video: ["Video + text", "فيديو ونص"], videoUrl: ["Video (MP4, muted, loops)", "الفيديو (MP4 بدون صوت ويتكرر)"], poster: ["Cover picture (shown while loading)", "صورة الغلاف (تظهر أثناء التحميل)"],
+  imageMobile: ["Phone picture (optional)", "صورة الجوال (اختياري)"], overlay: ["Dark layer for readable text", "طبقة داكنة لوضوح النص"], focus: ["Keep in view", "الجزء الظاهر"],
+  left: ["Start", "البداية"], right: ["End", "النهاية"], choose: ["Choose / upload", "اختيار / رفع"], clear: ["Remove", "إزالة"],
   solid: ["Filled", "ممتلئ"], outline: ["Outline", "إطار"], panelSide: ["Move panel", "نقل اللوحة"], panelDark: ["Dark panel", "لوحة داكنة"], collapse: ["Collapse", "تصغير"],
 } as const;
 type WK = keyof typeof W;
@@ -167,6 +172,8 @@ function ThemePanel({ w }: { w: (k: WK) => string }) {
     ["buttons", <Seg key="bt" value={t.button} onChange={(v) => up({ button: v })} options={[["pill", w("pill")], ["rounded", w("rounded")], ["square", w("square")]]} testid="seg-button" />, true],
     ["card", <Seg key="cd" value={t.card} onChange={(v) => up({ card: v })} options={[["shadow", w("shadow")], ["border", w("border")], ["flat", w("flat")]]} testid="seg-card" />, true],
     ["header", <Seg key="hd" value={t.header} onChange={(v) => up({ header: v })} options={[["compact", w("compact")], ["normal", w("normal")], ["tall", w("tall")]]} testid="seg-header" />, true],
+    ["hscroll", <div key="hs" className="grid gap-1 rounded-xl bg-black/5 p-1" data-testid="seg-hscroll">{(["smart", "always", "static"] as const).map((k) => (
+      <button key={k} type="button" onClick={() => up({ headerScroll: k })} aria-pressed={(t.headerScroll || "smart") === k} className={cn("rounded-lg px-2 py-1.5 text-start text-xs font-bold", (t.headerScroll || "smart") === k ? "bg-white shadow" : "opacity-70")}>{w(k)}</button>))}</div>, true],
     ["glass", <Toggle key="gl" on={t.glass} onChange={(v) => up({ glass: v })} testid="t-glass" />],
     ["stickers", <Toggle key="sk" on={t.stickers} onChange={(v) => up({ stickers: v })} testid="t-stickers" />],
   ];
@@ -196,6 +203,16 @@ function ThemePanel({ w }: { w: (k: WK) => string }) {
 }
 
 // ---------------- Banner editor ----------------
+function MediaField({ value, kind, onChange, w, testid }: { value?: string; kind: "image" | "video"; onChange: (v: string) => void; w: (k: WK) => string; testid: string }) {
+  const lang = useLang(); const [open, setOpen] = useState(false);
+  return (<div className="grid gap-1.5" data-testid={testid}>
+    {value && (kind === "video" ? <video src={value} muted playsInline preload="metadata" className="aspect-video w-full rounded-xl bg-black object-cover" /> : <img src={value} alt="" className="aspect-video w-full rounded-xl bg-black/5 object-cover" />)}
+    <div className="flex gap-1.5"><button type="button" onClick={() => setOpen(true)} className="flex-1 rounded-xl bg-ink px-3 py-2 text-sm font-bold text-white" data-testid={`${testid}-pick`}><Images className="me-1 inline size-4" />{w("choose")}</button>
+      {value && <button type="button" onClick={() => onChange("")} className="rounded-xl bg-black/5 px-3 text-sm font-bold">{w("clear")}</button>}</div>
+    <MediaPicker open={open} onClose={() => setOpen(false)} onPick={onChange} kind={kind} lang={lang} />
+  </div>);
+}
+
 function BannerPanel({ w }: { w: (k: WK) => string }) {
   const lang = useLang();
   const saved = useShop((s) => s.banners), products = useShop((s) => s.products), theme = withTheme(useShop((s) => s.settings.theme));
@@ -227,11 +244,18 @@ function BannerPanel({ w }: { w: (k: WK) => string }) {
         style={{ background: resolveGradient(T, b.style?.gradient, b.color) }}>{i + 1}</button>))}
       <button onClick={add} className="grid h-12 w-12 place-items-center rounded-xl border-2 border-dashed border-black/20" aria-label={w("newBanner")} data-testid="banner-add"><Plus className="size-5" /></button></div>
     <div className="flex items-center justify-between rounded-2xl bg-white/60 p-3"><b className="text-sm">{w("active")}</b><Toggle on={cur.active} onChange={(v) => up({ active: v })} testid="banner-active" /></div>
-    {sec("type", <><Seg value={st.preset} onChange={(v) => ups({ preset: v })} options={[["emoji", w("emoji")], ["text", w("text")], ["products", w("products")], ["image", w("image")]]} testid="banner-type" /></>)}
+    {sec("type", <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/5 p-1" data-testid="banner-type">{(["emoji", "text", "products", "image", "video"] as BannerStyle["preset"][]).map((k) => (
+      <button key={k} type="button" onClick={() => ups({ preset: k })} aria-pressed={st.preset === k} className={cn("rounded-lg px-1.5 py-1.5 text-xs font-bold", st.preset === k ? "bg-white shadow" : "opacity-70")}>{w(k)}</button>))}</div>)}
     {sec("title", <>{bi(cur.title, (v) => up({ title: v }), "bt")}</>)}
     {sec("body", <>{bi(cur.text, (v) => up({ text: v }), "bx")}</>)}
     {st.preset === "emoji" && sec("emoji", <><input value={cur.emoji} onChange={(e) => up({ emoji: e.target.value })} className={cn(inp, "w-24 text-2xl")} /></>)}
-    {st.preset === "image" && sec("imageUrl", <><input dir="ltr" value={st.image || ""} onChange={(e) => ups({ image: e.target.value })} className={inp} placeholder="https://…" /></>)}
+    {st.preset === "video" && sec("videoUrl", <MediaField value={st.video} kind="video" onChange={(v) => ups({ video: v })} w={w} testid="banner-video" />)}
+    {(st.preset === "image" || st.preset === "video") && <>
+      {sec(st.preset === "video" ? "poster" : "imageUrl", <MediaField value={st.image} kind="image" onChange={(v) => ups({ image: v })} w={w} testid="banner-image" />)}
+      {st.preset === "image" && sec("imageMobile", <MediaField value={st.imageMobile} kind="image" onChange={(v) => ups({ imageMobile: v })} w={w} testid="banner-image-m" />)}
+      {sec("overlay", <div className="flex items-center gap-2"><input type="range" min={0} max={80} step={5} value={st.overlay ?? 45} onChange={(e) => ups({ overlay: +e.target.value })} className="flex-1 accent-ink" data-testid="banner-overlay" /><b className="w-10 text-end text-sm">{st.overlay ?? 45}%</b></div>)}
+      {sec("focus", <Seg value={st.focus || "center"} onChange={(v) => ups({ focus: v })} options={[["start", w("left")], ["center", w("center")], ["end", w("right")]]} testid="banner-focus" />)}
+    </>}
     {st.preset === "products" && sec("pickProducts", <>
       <input value={pq} onChange={(e) => setPq(e.target.value)} placeholder={w("findProduct")} className={inp} data-testid="bp-search" />
       {found.map((p) => (<button key={p.id} disabled={picks.includes(p.id) || picks.length >= 20} onClick={() => ups({ products: [...picks, p.id] })} className="flex items-center gap-2 rounded-lg px-2 py-1 text-start text-sm hover:bg-black/5 disabled:opacity-40" data-testid="bp-result"><Plus className="size-4" />{p.name[lang]}</button>))}

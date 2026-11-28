@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [1.4.0] — 2026-11-28 — media banners, smart header, storefront extras
+### Added
+- **Media library** (D-46): admin page "Media library" + pop-up picker. Upload pictures (made smaller automatically: WebP, max 1600 px) and videos (MP4/WebM, up to 20 MB, live mode only); drag & drop, copy link, delete. Supabase Storage bucket `media` (public read, staff with marketing/product rights write) → `supabase/migrations/2026-11-28-media-bucket.sql` (**not applied yet**).
+- **Video banners**: muted, looped, plays only on the visible slide; cover picture while loading; people with reduced motion or data saver see the picture only.
+- **Picture banners**: optional phone picture, dark layer 0–80 % for readable text, choose which side stays in view. Banner type picker now 5 types.
+- **Smart header** (UniTheme2-style scrolled menu, rebuilt): hides when scrolling down, comes back on scroll up (phones); on desktop the category row folds away and returns. Studio option "Header when scrolling": smart / always visible / scrolls away.
+- **Category strip**: phone chip strip under the header (active one highlighted, centred); desktop strip arrows + active underline.
+- Listings: **Load more** (40 at a time) with "Showing X of Y" bar.
+- Product page (phone): **sticky add-to-cart bar** once the main button scrolls away.
+- Product form: "Choose photo from library".
+- Staff page (live): **Send login invite** button → Edge Function `supabase/functions/invite-staff` (owner only; already-registered people get a password-reset email). **Function not deployed yet** (D-41).
+- **Arabic names drafted for all 221 products** that had English only (K-32), tagged `ar-draft`; admin button "Arabic names to check (N)"; saving a product clears the tag. Review list: `tools/ar_names_review.csv`. Demo data version 8.
+- 15 new end-to-end checks (81 total, all passing).
+
 ## 2026-11-28 — Phenix PC findings (no website change)
 - `phenix/check-phenix-api.bat` + `.ps1`: no-login check that the Phenix API answers (port 8282 confirmed). HANDOVER Request 20, TODO and TECHNICAL_DOCUMENTATION updated.
 

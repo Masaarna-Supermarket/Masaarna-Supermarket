@@ -1,7 +1,7 @@
 "use client";
 import { Arr } from "@/components/ui/Arr";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "../Providers";
 import { useShop } from "@/lib/store";
 import { useCart } from "@/lib/cart";
@@ -19,8 +19,12 @@ export function ProductDetail({ p, full }: { p: Product; full: boolean }) {
   const v = p.variants.find((x) => x.id === vid) || null, pct = discountPct(p);
   useEffect(() => { addRecent(p.id); }, [p.id, addRecent]);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  // Mobile sticky add-to-cart bar: appears once the main button scrolls out of view (full page only).
+  const addRef = useRef<HTMLDivElement>(null), [bar, setBar] = useState(false);
+  useEffect(() => { const el = addRef.current; if (!full || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setBar(!e.isIntersecting && e.boundingClientRect.top < 0)); io.observe(el); return () => io.disconnect(); }, [full]);
   return (
-    <div className={cn("grid gap-6 rounded-2xl bg-white md:grid-cols-2", full ? "p-4 shadow-card sm:p-6" : "p-4 sm:p-5")} data-testid="pdp">
+    <><div className={cn("grid gap-6 rounded-2xl bg-white md:grid-cols-2", full ? "p-4 shadow-card sm:p-6" : "p-4 sm:p-5")} data-testid="pdp">
       <div className="relative overflow-hidden rounded-xl" onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }); }} onMouseLeave={() => setZoom(null)}>
         <div className="transition-transform duration-200" style={zoom && p.image ? { transform: "scale(1.8)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}>
           <ProductImage p={p} size="lg" />
@@ -50,7 +54,7 @@ export function ProductDetail({ p, full }: { p: Product; full: boolean }) {
         <div className={cn("font-bold", p.stock > 0 ? "text-good" : "text-bad")}>
           {p.stock <= 0 ? t("outOfStock") : p.stock <= s.lowStock ? t("only", { n: p.stock }) : `✓ ${t("inStock")}`}
         </div>
-        <div className="mt-2 flex items-center gap-3"><AddButton p={p} variant={vid} big /><WishButton id={p.id} className="size-13 border border-line" /></div>
+        <div ref={addRef} className="mt-2 flex items-center gap-3"><AddButton p={p} variant={vid} big /><WishButton id={p.id} className="size-13 border border-line" /></div>
         {full ? (
           <a className="mt-1 inline-flex w-fit items-center gap-1.5 font-bold text-[#1f9d55]" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(`${L(p.name)} ${typeof location !== "undefined" ? location.href : ""}`)}`}>
             <WaIcon className="size-5" />{t("share")}</a>
@@ -60,5 +64,10 @@ export function ProductDetail({ p, full }: { p: Product; full: boolean }) {
         {p.age18 && <p className="rounded-xl bg-cream p-3">🔞 {t("ageText")}</p>}
       </div>
     </div>
+    {full && p.stock > 0 && <div aria-hidden={!bar} data-testid="sticky-add"
+          className={cn("fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-30 flex items-center gap-3 border-t border-line bg-white/95 px-4 py-2 backdrop-blur transition-transform duration-300 md:hidden", bar ? "translate-y-0" : "pointer-events-none translate-y-[200%]")}>
+          <ProductImage p={p} size="xs" className="size-11 shrink-0" />
+          <div className="min-w-0 flex-1"><div className="line-clamp-1 text-sm font-bold">{L(p.name)}{v ? ` · ${L(v.label)}` : ""}</div><b className="text-brand-700">{money(v ? v.price : p.price, lang)}</b></div>
+          <AddButton p={p} variant={vid} /></div>}</>
   );
 }
