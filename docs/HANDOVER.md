@@ -4,7 +4,7 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 ---
 
-## ▶ Where we are (updated 28 Nov 2026, 23:45): read this first
+## ▶ Where we are (updated 29 Nov 2026, early morning): read this first
 
 **Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
 
@@ -17,6 +17,12 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 - **Delivery only within 2.5 km of the shop** (25.2619552, 55.5870278): checkout map + pin, database refuses NEED_LOCATION / TOO_FAR (tested live). Admin → Delivery to change radius/position.
 - **Excel** template / export / upload (dry run) for products, categories, zones, coupons, banners; export for orders, customers.
 
+**Done 29 Nov (v1.6.0, all live):**
+- No-click order flow (D-49): Phenix invoice no. → Preparing; driver link (Send to driver in each order) → Out / Delivered + cash → Completed; online paid → Completed after delivery. DB trigger `orders_events`, functions `driver_order`, `driver_action`, `mark_paid`. Automation page: events + timers (default) or events only.
+- Payments (D-50): Edge Function `pay` deployed (verify-JWT off; webhooks verified inside). Ziina + Network International ready, **waiting for merchant keys** (Supabase → Edge Functions → Secrets).
+- Backups (D-51): table `backups`, nightly 03:00 UAE (14 kept), first backup made 29 Nov; Settings → Backups & restore points. "Copy catalogue" is now "Add missing products" (insert only).
+- Talabat CSV (sku, barcode, active, price, quantity → `1118657.csv`) and Phenix upload (Arabic/Phenix headers) on the Products page.
+
 **Working notes (how things are done):**
 - Supabase dashboard work goes through Saad's Chrome on sa3dooo (shows up as "Browser 1"; Saad signs in himself). SQL is fetched from raw GitHub into the SQL editor and run; results read from the grid. Before replacing a live function, compare `md5(prosrc)` with our file.
 - Order of release: publish the website first, then apply SQL that tightens rules (so customers are never blocked in between).
@@ -24,7 +30,7 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 - Tests: `npm test` (93 browser checks) + `tests/db/security-tests.sql` T1–T19 on local Postgres.
 - Never on the Phenix PC without Saad's per-step OK; never store pasted passwords/tokens.
 
-**Waiting on Saad:** Phenix reply (company/branch ID, read-only token) · repo privacy choice (D-44) · rotate MongoDB password + Cloudflare token · merchant accounts/API keys for Ziina and Network International (sandbox first) · Talabat account-manager reply.
+**Waiting on Saad:** Ziina + Network merchant keys (test first) · driver WhatsApp number (Automation page) · Phenix reply (company/branch ID, read-only token) · repo privacy choice (D-44) · rotate MongoDB password + Cloudflare token · merchant accounts/API keys for Ziina and Network International (sandbox first) · Talabat account-manager reply.
 
 ---
 

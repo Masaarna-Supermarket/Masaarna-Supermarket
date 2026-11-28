@@ -1,6 +1,10 @@
 # TODO
 
 ## Waiting on Saad
+- [ ] Ziina: merchant account → API token (ziina.com/business/connect) → put in Supabase → Edge Functions → Secrets (ZIINA_API_TOKEN, ZIINA_WEBHOOK_SECRET, ZIINA_TEST=true) — Claude registers the webhook after
+- [ ] Network International: sandbox account → Service Account API key + Outlet reference → Secrets (NGENIUS_API_KEY, NGENIUS_OUTLET); live later with NGENIUS_BASE
+- [ ] Driver WhatsApp number → Admin → Automation
+- [ ] Talabat SFTP file prefix (account manager) to name the file exactly
 - [x] Supabase invitation accepted (27/28 Nov)
 - [x] OK to push v1.4 (28 Nov) — test site at v1.4.2
 - [ ] Send the Phenix support e-mail (docs/PHENIX_SUPPORT_REQUEST.md); then company ID + branch ID + read-only login/token
@@ -15,6 +19,9 @@
 - [x] GitHub repo + OK to publish test (27 Nov) · Supabase project + keys · WhatsApp, hours, Google review link · real prices
 
 ## Claude / developer next
+- [ ] After keys: sandbox payment test end-to-end (K-39), then switch on in Payments
+- [ ] Phenix sync fills `phenixInvoice` automatically (D-49), then switch Automation to "Events only"
+- [ ] Scheduled Talabat upload (SFTP or Assortment API) from the same Talabat file builder
 - [x] Media bucket SQL applied (K-34), `invite-staff` deployed (K-35), Arabic names in live DB — 28 Nov
 - [ ] Move product photos from akinoncloudcdn into the `media` bucket (K-33)
 - [ ] Phenix: run probe (Step 2, after closing + backup, Saad's OK) → re-run `phenix/run-sync-dryrun.bat` on real data; check 5 items in Phenix vs `sync-output/changes.csv`: is `Material_Resturant_RemainAmount` the real stock? (K-27, K-28)
