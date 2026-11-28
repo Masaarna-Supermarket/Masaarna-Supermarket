@@ -10,6 +10,7 @@ import { Btn, Fields, Modal, Panel, StatusPill, ST_LABEL, Switch, Table, Tag, us
 import { PERM_LABEL } from "./AdminApp";
 import { ExcelBar } from "./excel";
 import { BackupsPanel } from "./pages-backup";
+import { CollectionsPanel } from "./collections";
 import { bannersDef, couponsDef, zonesDef } from "./excel-defs";
 
 // Edit a few settings keys in one form.
@@ -91,6 +92,7 @@ export function Marketing() {
     { k: "value", label: "Value", type: "number", step: "0.01", min: 0 }, { k: "minSubtotal", label: "Minimum subtotal", type: "number", step: "0.01", min: 0 }, { k: "active", label: "Active", type: "check" }];
   return (<>
     <h1 className="mb-3 text-2xl font-extrabold">{A("Marketing")}</h1>
+    <CollectionsPanel />
     <Panel title="Home banners" actions={<><ExcelBar def={bannersDef()} rows={shop.banners} testid="xl-banners" /><Btn onClick={() => setB({ id: "", title: { en: "", ar: "" }, text: { en: "", ar: "" }, cta: { en: "Shop now", ar: "تسوق الآن" }, link: "", emoji: "🛒", color: "#3c4a2f", sort: 9, active: true })}><Plus className="size-4" />{A("Add banner")}</Btn></>}>
       <Table><tbody>{[...shop.banners].sort((x, y) => x.sort - y.sort).map((x) => (<tr key={x.id}><td className="w-14"><span className="grid size-10 place-items-center rounded-lg text-xl" style={{ background: x.color }}>{x.emoji}</span></td>
         <td><b>{pickT(lang, x.title)}</b><br /><small className="text-muted">{pickT(lang, x.text)}</small></td><td>{A(x.active ? "Shown" : "Hidden")}</td>

@@ -106,6 +106,10 @@ export function Header() {
   const draftTheme = useStudio((x) => x.draftTheme), mode = withTheme(draftTheme || s.theme).headerScroll || "smart";
   const { shrink, hidden: hid } = useSmartScroll(mode === "smart");
   const hidden = hid && !mega;
+  // expose the visible header height so sticky bars below it (filters on phones) sit right under it
+  const hdr = useRef<HTMLElement>(null);
+  useEffect(() => { const put = () => { const b = hdr.current?.getBoundingClientRect().bottom ?? 0; document.documentElement.style.setProperty("--hdr-h", `${Math.max(0, Math.round(b))}px`); };
+    put(); const tm = setTimeout(put, 320); addEventListener("resize", put); return () => { clearTimeout(tm); removeEventListener("resize", put); }; }, [hidden, shrink]);
   const onCat = (id: string) => !!path?.includes(`/c/${id}/`);
   const countIn = (id: string) => products.filter((p) => p.active && (p.cat === id || cats.find((c) => c.id === p.cat)?.parent === id)).length;
   const badge = (n: number) => n > 0 && <motion.i key={n} initial={{ scale: .4 }} animate={{ scale: 1 }} className="absolute -top-1 -end-1 min-w-[19px] rounded-full bg-accent px-1 text-center text-[11px] font-bold not-italic leading-[19px] text-white">{n}</motion.i>;
@@ -123,7 +127,7 @@ export function Header() {
         </span>
       </div>
     </div>
-    <header data-scroll={mode} data-hidden={hidden ? "1" : undefined} data-testid="site-header"
+    <header ref={hdr} data-scroll={mode} data-hidden={hidden ? "1" : undefined} data-testid="site-header"
       className={cn("top-0 z-30 border-b border-line bg-white/95 backdrop-blur transition-[transform,box-shadow] duration-300", mode === "static" ? "relative" : "sticky", shrink && mode !== "static" && "shadow-md", hidden && "max-md:-translate-y-full")}>
       <div data-hdr className={cn("mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 transition-all md:flex-nowrap", shrink ? "py-1.5" : "py-2.5")}>
         <button onClick={() => ui({ menuOpen: true })} className="grid size-11 place-items-center rounded-full text-brand-700 hover:bg-sand md:hidden" aria-label={t("menu")} data-testid="menu-btn"><Menu /></button>

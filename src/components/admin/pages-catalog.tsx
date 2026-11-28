@@ -10,17 +10,20 @@ import { Btn, Fields, Modal, Panel, Switch, Table, Tag, inputCls, useAdmin, useC
 import { ProductImage } from "../shop/bits";
 import { ExcelBar } from "./excel";
 import { categoriesDef, phenixDef, productsDef, talabatDef } from "./excel-defs";
+import { basePrice, EMOJI_CHOICES, LIST_KEYS, netOf, PER_LABEL, suggestEmoji, type ListKey, type NetUnit } from "@/lib/catalog-helpers";
+import { LIST_NAMES, setPins } from "./collections";
 
 const UNITS: Record<string, { en: string; ar: string }> = { pc: { en: "pc", ar: "حبة" }, kg: { en: "kg", ar: "كغ" }, L: { en: "L", ar: "لتر" }, g100: { en: "100 g", ar: "100 غ" } };
 const unitKey = (u?: { en: string }) => Object.keys(UNITS).find((k) => UNITS[k].en === u?.en) || "pc";
 const slugify = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, "-").replace(/(^-|-$)/g, "") || "item";
 
-type PForm = Product & { unitKey: string; tagsTxt: string; variantsTxt: string };
+type PForm = Product & { unitKey: string; tagsTxt: string; variantsTxt: string; netQty: string; netUnit: NetUnit; lists: ListKey[] };
 function ProductModal({ p, onClose }: { p: Product | "new" | null; onClose: () => void }) {
   const { A } = useAdmin(); const shop = useShop(); const [now] = useState(() => Date.now());
   const blank: Product = { id: "", slug: "", name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: shop.categories[0]?.id || "", brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: UNITS.pc, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 50, sold: 0, createdAt: now };
   const src = p === "new" ? blank : p;
-  const [v, set] = useForm<PForm>(src ? { ...src, unitKey: unitKey(src.unit), tagsTxt: (src.tags || []).join(", "), variantsTxt: (src.variants || []).map((x) => [x.label.en, x.label.ar, x.price, x.uq ?? ""].join(" | ")).join("\n") } : ({} as PForm));
+  const pinsOf = (id: string) => LIST_KEYS.filter((k) => (shop.settings.collections?.[k]?.pins || []).includes(id));
+  const [v, set] = useForm<PForm>(src ? { ...src, netQty: src.net?.qty ? String(src.net.qty) : "", netUnit: src.net?.unit || "g", lists: src.id ? pinsOf(src.id) : [], unitKey: unitKey(src.unit), tagsTxt: (src.tags || []).join(", "), variantsTxt: (src.variants || []).map((x) => [x.label.en, x.label.ar, x.price, x.uq ?? ""].join(" | ")).join("\n") } : ({} as PForm));
   if (!src) return null;
   const defs: FieldDef[] = [
     { k: "name", label: "Name", type: "bi", req: true }, { k: "desc", label: "Description", type: "bitext" },
@@ -37,7 +40,7 @@ function ProductModal({ p, onClose }: { p: Product | "new" | null; onClose: () =
   const save = async () => {
     if (!v.name.en && !v.name.ar) return toast.error(A("Name is required"), { duration: 6000 });
     if (!(Number(v.price) > 0)) return toast.error(A("Price must be more than 0"), { duration: 6000 });
-    const { unitKey: uk, tagsTxt, variantsTxt, ...rest } = v;
+    const { unitKey: uk, tagsTxt, variantsTxt, netQty, netUnit, lists, ...rest } = v;
     const x: Product = { ...rest, price: Number(v.price), stock: Math.max(0, Number(v.stock) || 0), unit: UNITS[uk], uq: Number(v.uq) || 1, demoPrice: p === "new" ? false : v.demoPrice && v.price === src.price,
       tags: tagsTxt.split(",").map((s) => s.trim()).filter(Boolean),
       variants: variantsTxt.split("\n").map((l) => l.split("|").map((s) => s.trim())).filter((a) => a[0] && a[2]).map(([le, la, pr, uq], i) => ({ id: "v" + (i + 1), label: { en: le, ar: la || le }, price: Number(pr), uq: uq ? Number(uq) : undefined })) };
@@ -45,10 +48,37 @@ function ProductModal({ p, onClose }: { p: Product | "new" | null; onClose: () =
     x.tags = x.tags.filter((t) => t !== "ar-draft"); // saved by staff = Arabic name checked
     if (x.oldPrice && x.oldPrice <= x.price) x.oldPrice = null;
     if (!x.slug) x.slug = slugify(x.name.en || x.name.ar) + "-" + Date.now().toString(36).slice(-4);
-    await shop.saveItem("products", x); toast.success(A("Saved")); onClose();
+    if (Number(netQty) > 0) x.net = { qty: Number(netQty), unit: netUnit }; else delete x.net;
+    await shop.saveItem("products", x);
+    const id = x.id || shop.products.find((q) => q.slug === x.slug)?.id; // new products get their id on save
+    if (id && (lists.join() !== pinsOf(id).join())) await shop.saveSettings({ collections: setPins(shop.settings, id, lists) });
+    toast.success(A("Saved")); onClose();
   };
   return (<Modal open onClose={onClose} title={p === "new" ? "Add product" : "Edit product"} footer={<><Btn variant="ghost" onClick={onClose}>{A("Cancel")}</Btn><Btn onClick={save} data-testid="save">{A("Save")}</Btn></>}>
-    <Fields defs={defs} value={v as unknown as Record<string, unknown>} onChange={set} /></Modal>);
+    <Fields defs={defs} value={v as unknown as Record<string, unknown>} onChange={set} />
+    <ProductExtras v={v} set={set} /></Modal>);
+}
+
+/** Net content (price per kg / L), emoji picker and collections for one product (D-52). */
+function ProductExtras({ v, set }: { v: PForm; set: (k: string, x: unknown) => void }) {
+  const { lang, A } = useAdmin(); const shop = useShop();
+  const auto = netOf({ size: v.size, name: v.name });
+  const preview = basePrice({ ...v, price: Number(v.price), net: Number(v.netQty) > 0 ? { qty: Number(v.netQty), unit: v.netUnit } : undefined } as Product);
+  const catEmoji = shop.categories.find((c) => c.id === v.cat)?.emoji;
+  return (<div className="mt-4 grid gap-4 rounded-xl border border-line bg-cream/50 p-3" data-testid="product-extras">
+    <div className="grid gap-1.5"><b className="text-sm">{A("Net content (for price per kg / L)")}</b>
+      <div className="flex flex-wrap items-center gap-2">
+        <input className={cn(inputCls, "w-28")} type="number" min={0} step="any" value={v.netQty} onChange={(e) => set("netQty", e.target.value)} placeholder={auto ? String(auto.qty) : "—"} data-testid="net-qty" dir="ltr" />
+        <select className={cn(inputCls, "w-32")} value={v.netUnit} onChange={(e) => set("netUnit", e.target.value)} data-testid="net-unit"><option value="g">g</option><option value="ml">ml</option><option value="pc">{A("pieces")}</option></select>
+        <small className="text-muted">{Number(v.netQty) > 0 ? "" : auto ? `${A("Found automatically")}: ${auto.qty} ${auto.unit}` : A("Not found in name/size: type it to show the unit price")}</small></div>
+      {preview && <small className="font-bold text-good" data-testid="unit-preview">→ {money(preview.value, lang)} / {PER_LABEL[preview.per][lang]}</small>}</div>
+    <div className="grid gap-1.5"><b className="text-sm">{A("Picture emoji (used when there is no photo)")}</b>
+      <div className="flex flex-wrap gap-1" data-testid="emoji-pick">{[suggestEmoji(v, catEmoji), ...EMOJI_CHOICES].filter((e, i, a) => a.indexOf(e) === i).slice(0, 40).map((e, i) => (
+        <button key={e} type="button" onClick={() => set("emoji", e)} className={cn("grid size-9 place-items-center rounded-lg border text-xl", v.emoji === e ? "border-brand-600 bg-brand-50" : "border-line bg-white", i === 0 && "ring-2 ring-accent/40")} title={i === 0 ? A("Suggested") : undefined}>{e}</button>))}</div></div>
+    <div className="grid gap-1.5"><b className="text-sm">{A("Show in home collections")}</b>
+      <div className="flex flex-wrap gap-3">{LIST_KEYS.map((k) => (<label key={k} className="flex items-center gap-2"><input type="checkbox" className="size-[18px] accent-brand-600" checked={v.lists.includes(k)} data-testid={`pin-${k}`}
+        onChange={(e) => set("lists", e.target.checked ? [...v.lists, k] : v.lists.filter((x) => x !== k))} />{A(LIST_NAMES[k])}</label>))}</div></div>
+  </div>);
 }
 
 // Import any CSV: match its columns to product fields (like CS-Cart's Advanced Import), dry run first.
@@ -110,7 +140,12 @@ export function Products() {
       if (act === "pct" && n) { const f = 1 + n / 100; p.price = Math.round(p.price * f * 100) / 100; p.variants = p.variants.map((x) => ({ ...x, price: Math.round(x.price * f * 100) / 100 })); }
       if (act === "stock") p.stock = Math.max(0, n || 0); if (act === "addstock") p.stock = Math.max(0, p.stock + (n || 0));
       if (act === "cat" && val) p.cat = val; if (act === "show") p.active = true; if (act === "hide") p.active = false;
+      if (act === "emoji") { if (p.image && p.emoji && p.emoji !== "🛒") continue; p.emoji = suggestEmoji(p, shop.categories.find((c) => c.id === p.cat)?.emoji); }
+      if (act.startsWith("pin:") || act.startsWith("unpin:")) continue; // collections are saved once below
       await shop.saveItem("products", p); }
+    if (act.startsWith("pin:") || act.startsWith("unpin:")) { const [mode, k] = act.split(":") as ["pin" | "unpin", ListKey]; let cols = shop.settings.collections || {};
+      for (const id of sel) { const cur = LIST_KEYS.filter((x) => (cols[x]?.pins || []).includes(id)); cols = setPins({ ...shop.settings, collections: cols }, id, mode === "pin" ? [...new Set([...cur, k])] : cur.filter((x) => x !== k)); }
+      await shop.saveSettings({ collections: cols }); }
     toast.success(`${A("Done")}: ${sel.size}`); setSel(new Set());
   };
   return (<>
@@ -129,9 +164,11 @@ export function Products() {
     {sel.size > 0 && can("products.bulk") && (<div className="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-brand-700 p-2.5 text-white" data-testid="bulkbar">
       <b>{sel.size} {A("selected")}</b>
       <select className="rounded-lg px-2 py-1 text-ink" value={act} onChange={(e) => { setAct(e.target.value); setVal(""); }}>
-        {[["price", "Set price"], ["pct", "Change price by %"], ["stock", "Set stock"], ["addstock", "Add to stock"], ["cat", "Move to category"], ["show", "Show in shop"], ["hide", "Hide from shop"]].map(([k, l]) => <option key={k} value={k}>{A(l)}</option>)}</select>
+        {[["price", "Set price"], ["pct", "Change price by %"], ["stock", "Set stock"], ["addstock", "Add to stock"], ["cat", "Move to category"], ["show", "Show in shop"], ["hide", "Hide from shop"],
+          ["pin:popular", "Add to Most popular"], ["pin:best", "Add to Bestsellers"], ["pin:new", "Add to New arrivals"], ["unpin:popular", "Remove from Most popular"], ["unpin:best", "Remove from Bestsellers"], ["unpin:new", "Remove from New arrivals"],
+          ["emoji", "Set picture emoji automatically"]].map(([k, l]) => <option key={k} value={k}>{A(l)}</option>)}</select>
       {act === "cat" ? <select className="rounded-lg px-2 py-1 text-ink" value={val} onChange={(e) => setVal(e.target.value)}><option value="">—</option>{shop.categories.map((x) => <option key={x.id} value={x.id}>{pickT(lang, x.name)}</option>)}</select>
-        : !["show", "hide"].includes(act) && <input className="w-24 rounded-lg px-2 py-1 text-ink" type="number" value={val} onChange={(e) => setVal(e.target.value)} aria-label={A("Value")} />}
+        : !["show", "hide", "emoji"].includes(act) && !act.includes("pin:") && <input className="w-24 rounded-lg px-2 py-1 text-ink" type="number" value={val} onChange={(e) => setVal(e.target.value)} aria-label={A("Value")} />}
       <Btn className="bg-white text-brand-700 hover:bg-cream" onClick={bulk} data-testid="bulk-apply">{A("Apply")}</Btn></div>)}
     <Panel><Table><thead><tr><th><input type="checkbox" aria-label={A("Select")} checked={shown.length > 0 && shown.every((p) => sel.has(p.id))} onChange={(e) => setSel(e.target.checked ? new Set(shown.map((p) => p.id)) : new Set())} /></th>
       <th /><th>{A("Product")}</th><th>{A("Category")}</th><th>{A("Price")}</th><th>{A("Stock")}</th><th>{A("Active")}</th><th /></tr></thead>

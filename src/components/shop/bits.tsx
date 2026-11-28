@@ -1,4 +1,5 @@
 "use client";
+import { suggestEmoji } from "@/lib/catalog-helpers";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Heart, Minus, Plus, ShoppingBasket, MapPin, Star } from "lucide-react";
@@ -50,7 +51,9 @@ export function ProductImage({ p, className, size = "md" }: { p: Product; classN
   useEffect(() => { const i = ref.current; if (i && i.complete && i.naturalWidth === 0) setBroken(true); }, [p.image]);
   const emoji = { xs: "text-lg", sm: "text-3xl", md: "text-6xl", lg: "text-9xl" }[size];
   if (!p.image || broken)
-    return (<div role="img" aria-label={L(p.name)} className={cn("grid aspect-square place-items-center rounded-xl", className)} style={{ background: p.color }}><span className={emoji}>{p.emoji}</span></div>);
+    return (<div role="img" aria-label={L(p.name)} data-testid="emoji-img" className={cn("relative grid aspect-square place-items-center overflow-hidden rounded-xl", className)}
+      style={{ background: `radial-gradient(circle at 30% 25%, #fff8 0, transparent 55%), linear-gradient(160deg, ${p.color || "#efe7d8"}, color-mix(in srgb, ${p.color || "#efe7d8"} 70%, #000 8%))` }}>
+      <span className={cn(emoji, "drop-shadow-[0_6px_8px_rgb(0_0_0/.18)]")}>{!p.emoji || p.emoji === "🛒" ? suggestEmoji(p) : p.emoji}</span></div>);
   return (<img ref={ref} src={p.image} alt={L(p.name)} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)}
     className={cn("aspect-square w-full rounded-xl bg-white object-contain", className)} />);
 }

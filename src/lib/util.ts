@@ -1,3 +1,4 @@
+import { basePrice, PER_LABEL } from "./catalog-helpers";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import type { Lang, Product, Variant, Settings, Slot, Category } from "./types";
@@ -13,8 +14,9 @@ export const money = (v: number, lang: Lang) => {
 export const discountPct = (p: Product) => (p.oldPrice && p.oldPrice > p.price ? Math.round((1 - p.price / p.oldPrice) * 100) : 0);
 export function unitPrice(p: Product, v: Variant | null, lang: Lang) {
   const price = v ? v.price : p.price, uq = v ? v.uq || p.uq : p.uq;
-  if (!p.unit || !uq || (uq === 1 && !v)) return "";
-  return translate(lang, "perUnit", { p: money(price / uq, lang), u: pick(lang, p.unit) });
+  if (p.unit && uq && !(uq === 1 && !v)) return translate(lang, "perUnit", { p: money(price / uq, lang), u: pick(lang, p.unit) });
+  const b = v ? null : basePrice(p, price); // D-52: read from size / name ("1.4 L", "400 g", "6 x 330 ml")
+  return b ? translate(lang, "perUnit", { p: money(b.value, lang), u: pick(lang, PER_LABEL[b.per]) }) : "";
 }
 
 // Base path (GitHub Pages sub-folder) for plain <img>/<a> URLs that Next doesn't rewrite.

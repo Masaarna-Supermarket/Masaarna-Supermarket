@@ -3,6 +3,9 @@ import type { Banner, Category, Coupon, Order, Product, Zone } from "@/lib/types
 import { useShop } from "@/lib/store";
 import { fmtSlot } from "./util";
 import { xbool, xnum, type XCol, type XDef } from "./excel";
+import { setPins } from "./collections";
+import type { ListKey } from "@/lib/catalog-helpers";
+const listsOf = (id: string) => (["popular", "best", "new"] as const).filter((k) => (useShop.getState().settings.collections?.[k]?.pins || []).includes(id));
 
 export const UNITS: Record<string, { en: string; ar: string }> = { pc: { en: "pc", ar: "حبة" }, kg: { en: "kg", ar: "كغ" }, L: { en: "L", ar: "لتر" }, g100: { en: "100 g", ar: "100 غ" } };
 export const unitKey = (u?: { en: string }) => Object.keys(UNITS).find((k) => UNITS[k].en === u?.en) || "pc";
@@ -22,7 +25,13 @@ export function productsDef(): XDef<Product> {
     findKey: (r) => { const ps = useShop.getState().products; return (r.id && ps.find((p) => p.id === r.id)?.id) || (r.code && ps.find((p) => p.code === r.code)?.id) || (r.barcode && ps.find((p) => p.barcode === r.barcode)?.id) || ""; },
     blank: () => ({ id: "", slug: "", name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: cats[0]?.id || "", brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: UNITS.pc, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 50, sold: 0, createdAt: Date.now() }),
     validate: (p) => (!p.name.en && !p.name.ar ? "Name is required" : !(p.price > 0) ? "Price must be more than 0" : null),
-    save: async (p) => { if (!p.slug) p.slug = slugify(p.name.en || p.name.ar) + "-" + Math.random().toString(36).slice(2, 6); p.tags = (p.tags || []).filter((t) => t !== "ar-draft" || !p.name.ar); await save("products")(p); },
+    save: async (p) => {
+      if (!p.slug) p.slug = slugify(p.name.en || p.name.ar) + "-" + Math.random().toString(36).slice(2, 6); p.tags = (p.tags || []).filter((t) => t !== "ar-draft" || !p.name.ar);
+      if (p.net && !(p.net.qty > 0)) delete p.net;
+      const lists = (p as Product & { _lists?: string[] })._lists; delete (p as Product & { _lists?: string[] })._lists;
+      await save("products")(p);
+      if (lists) { const st = useShop.getState(); const id = p.id || st.products.find((x) => x.slug === p.slug)?.id; if (id) await st.saveSettings({ collections: setPins(st.settings, id, lists as ListKey[]) }); }
+    },
     extraHelp: [["category: use the category id from the Categories export (e.g. fruits).", "القسم: استخدم رقم القسم من تصدير الأقسام (مثل fruits)."], ["price: AED, VAT included. Weighed items: price per unit_per_pack.", "السعر بالدرهم شامل الضريبة."]],
     cols: [
       { key: "id", en: "Product id (leave empty for a new product)", ar: "رقم المنتج (اتركه فارغاً للمنتج الجديد)", get: (p) => p.id, example: ["", ""], width: 16 },
@@ -42,6 +51,11 @@ export function productsDef(): XDef<Product> {
       { key: "image", en: "Photo link (https://…)", ar: "رابط الصورة", get: (p) => p.image, set: (p, v) => { if (!/^https?:\/\//.test(v)) return "photo must be a https:// link"; p.image = v; }, example: ["https://…/photo.webp", ""], width: 34 },
       ...bi<Product>("desc", "Description", "الوصف", (p) => p.desc),
       { key: "tags", en: "Tags, comma separated", ar: "وسوم مفصولة بفاصلة", get: (p) => (p.tags || []).join(", "), set: (p, v) => { p.tags = v.split(",").map((t) => t.trim()).filter(Boolean); }, example: ["juice, family", ""] },
+      { key: "emoji", en: "Picture emoji (when no photo)", ar: "إيموجي الصورة (عند عدم وجود صورة)", get: (p) => p.emoji, set: (p, v) => { p.emoji = v.trim(); }, example: ["🧃", ""], width: 10 },
+      { key: "net_qty", en: "Net content number (e.g. 1400) — empty = read from name", ar: "صافي المحتوى رقم (مثل 1400) — فارغ = يُقرأ من الاسم", get: (p) => p.net?.qty ?? "", set: (p, v) => { const n = xnum(v); if (!(n > 0)) return "number above 0"; p.net = { qty: n, unit: p.net?.unit || "g" }; }, example: ["1400", ""] },
+      { key: "net_unit", en: "Net content unit: g, ml or pc", ar: "وحدة المحتوى: g أو ml أو pc", get: (p) => p.net?.unit ?? "", set: (p, v) => { if (!["g", "ml", "pc"].includes(v)) return "g, ml or pc"; p.net = { qty: p.net?.qty || 0, unit: v as "g" }; }, list: ["g", "ml", "pc"], example: ["ml", ""] },
+      { key: "lists", en: "Home collections: popular, best, new (comma separated)", ar: "مجموعات الرئيسية: popular و best و new (مفصولة بفاصلة)", get: (p) => listsOf(p.id).join(", "),
+        set: (p, v) => { const ks = v.split(/[,،\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean); const bad = ks.find((x) => !["popular", "best", "new"].includes(x)); if (bad) return `unknown list "${bad}"`; (p as Product & { _lists?: string[] })._lists = ks; }, example: ["popular, new", ""] },
       { key: "featured", en: "Featured on home: 1/0", ar: "مميز في الرئيسية: 1/0", get: (p) => (p.featured ? 1 : 0), set: (p, v) => { p.featured = xbool(v); }, list: ["1", "0"], example: [0, ""] },
       { key: "age18", en: "18+ only: 1/0", ar: "+18 فقط: 1/0", get: (p) => (p.age18 ? 1 : 0), set: (p, v) => { p.age18 = xbool(v); }, list: ["1", "0"], example: [0, ""] },
       active<Product>(),

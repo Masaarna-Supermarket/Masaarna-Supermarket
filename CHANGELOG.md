@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [1.7.0] — 2026-11-29 — filters, price per kg/L, emoji pictures, home collections
+### Added
+- **Filters** (D-52): brand (with counts, search, "No brand / local"), price chips (Under 5 · 5–15 · 15–30 · 30+) + min/max, in stock, on sale, new arrivals, sold by (weight / volume / multipack), sub-categories. Counts follow the other filters. Removable chips + Clear all. **Filters live in the link** (Back, refresh and sharing keep them).
+- **Phone**: sticky Filters + Sort bar under the header, filter **bottom sheet** with "Show N products".
+- **Sort**: recommended, bestsellers, newest, price ↑↓, **best value (per kg / L)**, biggest discount.
+- **Endless list**: next 40 load automatically while scrolling (Load more kept as fallback); how far you scrolled is remembered when you come back.
+- **Price per kg / L / 100 g / 100 ml / piece**, read automatically from the size or name ("1.4L", "400 g", "6 x 330 ml", Arabic digits too) for 277 of 466 products; manual "Net content" in the product form overrides.
+- **Picture emoji** suggested from the name (EN/AR) when there is no photo, softer tile; emoji picker in the product form; bulk "Set picture emoji automatically".
+- **Home collections** Most popular · Bestsellers · New arrivals: pin items one by one (product form), in bulk (Products → select → "Add to …/Remove from …"), or by Excel (`lists` column); per list "pinned first, then automatic / pinned only / automatic only"; reorder pins; preview of what customers see. "See all" pages `/list/?k=popular|best|new` with all filters. "New" badge for items added in the last 30 days.
+- **Brands filled** for 243 products from the names (tools/brands.py; only empty brands; live DB via SQL).
+- Excel products: `emoji`, `net_qty`, `net_unit`, `lists` columns.
+### Faster
+- Product cards skip off-screen rendering (content-visibility) and no longer animate layout on every list change.
+
 ## [1.6.1] — 2026-11-29 — invite link fix, menu bar flicker, designer access
 ### Fixed
 - **Staff invitation link opened the normal login.** Cause (Supabase auth log): two invitation e-mails 2 s apart; the second cancels the first, so the first link answered "Email link is invalid or has expired" and the admin showed email + password. Now: Save/Invite buttons lock while sending; the server refuses a repeat within 2 minutes; an old/used link shows "This link no longer works" + **Send me a new link**; login has **Forgot password / first time here?**; after choosing a password the person goes straight into the admin.

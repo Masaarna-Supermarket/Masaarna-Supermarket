@@ -1,4 +1,5 @@
 "use client";
+import { isNew } from "@/lib/catalog-helpers";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -16,10 +17,11 @@ export function ProductCard({ p, priority = false }: { p: Product; priority?: bo
   const quick = useUI((s) => s.set);
   const v = p.variants[0] || null, pct = discountPct(p), href = productHref(lang, p, BUILT);
   return (
-    <motion.article layout="position" whileHover={{ y: -3 }} transition={{ type: "spring", stiffness: 400, damping: 30 }}
+    <motion.article whileHover={{ y: -3 }} transition={{ type: "spring", stiffness: 400, damping: 30 }} style={{ contentVisibility: "auto", containIntrinsicSize: "auto 330px" }}
       className="group relative flex h-full flex-col rounded-2xl bg-white p-2.5 shadow-card transition-shadow hover:shadow-lift sm:p-3" data-testid="card" data-pid={p.id}>
       <div className="absolute start-4 top-4 z-10 flex gap-1">
         {pct > 0 && <span data-sticker className="rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-white">-{pct}%</span>}
+        {isNew(p) && !pct && <span data-sticker className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-extrabold text-white">{t("newBadge")}</span>}
         {p.age18 && <span data-sticker className="rounded-full bg-ink px-2 py-0.5 text-xs font-extrabold text-white">18+</span>}
       </div>
       <div className="absolute end-4 top-4 z-10 grid gap-1.5">

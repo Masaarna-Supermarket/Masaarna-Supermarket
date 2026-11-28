@@ -9,6 +9,7 @@ export type Product = {
   stock: number; emoji: string; color: string; image: string;
   popular: number; sold: number; age18: boolean; active: boolean; featured: boolean;
   tags: string[]; createdAt: number; size: string; unit: Bi; uq: number; variants: Variant[];
+  net?: { qty: number; unit: "g" | "ml" | "pc" }; // manual net content (else read from size/name) → price per kg / L / 100 g (D-52)
 };
 export type Category = { id: string; name: Bi; emoji: string; color: string; parent: string | null; sort: number };
 export type BannerCta = { label: Bi; link: string; kind: "solid" | "outline" };
@@ -82,6 +83,7 @@ export type Settings = {
   staff?: Staff[];
   theme?: Theme; homeLayout?: HomeBlock[];
   stockBuffer?: number; // units kept back from the website per item (Phenix sync, D-43)
+  collections?: Partial<Record<"popular" | "best" | "new", { mode?: "mix" | "manual" | "auto"; pins?: string[] }>>; // D-52
   autoMode?: "both" | "events"; // events = statuses only move on real events (Phenix invoice, driver, payment); both = timers as backup
   driverPhone?: string;          // WhatsApp number the driver link is sent to
   shopLat?: number; shopLng?: number; deliveryRadiusKm?: number; // delivery only inside this circle (0 = no limit), D-47

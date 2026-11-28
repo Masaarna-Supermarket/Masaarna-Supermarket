@@ -318,6 +318,36 @@ ok(await waitAttr(page, "cat-row", "aria-hidden", "true"), "Smart header: catego
 await page.evaluate(() => scrollTo(0, 1800));
 ok(await waitAttr(page, "cat-row", "aria-hidden", null), "Smart header: comes back when scrolling up");
 
+// D-52 filters, unit price, endless list, collections
+await page.goto(BASE + "/en/c/drinks/"); await page.getByTestId("brands").waitFor();
+const c0 = await page.getByTestId("card").count(); const brandName = (await page.getByTestId("brand-opt").first().textContent()).replace(/\d+$/, "").trim();
+await page.getByTestId("brand-opt").first().click(); await page.waitForTimeout(250);
+ok(page.url().includes("brand=") && await page.getByTestId("chips").isVisible() && (await page.getByTestId("card").count()) < c0, `Brand filter (${brandName}): fewer products, chip shown, kept in the link`);
+await page.reload(); await page.getByTestId("chips").waitFor(); ok((await page.getByTestId("chips").textContent()).includes(brandName), "Filters survive reload / sharing the link");
+await page.getByTestId("clear-all").click(); await page.getByTestId("range-0").click(); await page.waitForTimeout(200);
+ok(await page.evaluate(() => [...document.querySelectorAll('[data-testid="card"] b')].every((b) => parseFloat(b.textContent.replace(/[^0-9.]/g, "")) <= 5)), "Price chip “Under 5”: only cheap items");
+ok(await page.evaluate(() => [...document.querySelectorAll("[data-unit-price]")].some((e) => /\/\s*(L|100 ml|kg|100 g)/.test(e.textContent))), "Price per L / 100 ml shown automatically from the size in the name");
+await page.getByTestId("sort").selectOption("value"); ok(page.url().includes("sort=value"), "Sort: best value per kg / L");
+await page.goto(BASE + "/en/search/?q=a"); await page.waitForSelector('[data-testid="card"]');
+for (let i = 0; i < 6; i++) { await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(250); }
+ok(await page.getByTestId("card").count() > 40, "Endless list: more products load while scrolling");
+await mp.goto(BASE + "/en/c/drinks/"); await mp.getByTestId("open-filters").tap(); await mp.getByTestId("filter-sheet").waitFor();
+await mp.getByTestId("filter-sheet").getByTestId("f-sale").check(); const showTxt = await mp.getByTestId("show-results").textContent(); await mp.getByTestId("show-results").tap();
+ok(/\d/.test(showTxt) && await mp.getByTestId("chips").isVisible(), "Phone: filter sheet with “Show N products”, chips after closing");
+const noImg = await page.evaluate(() => { const ps = JSON.parse(localStorage.getItem("ms_products")); const p = ps.find((x) => x.active); p.image = ""; p.emoji = "🛒"; localStorage.setItem("ms_products", JSON.stringify(ps)); return p.id; });
+await page.goto(BASE + "/en/item/?id=" + noImg); ok(await page.getByTestId("emoji-img").first().waitFor({ timeout: 4000 }).then(() => true, () => false), "No photo: suggested emoji picture");
+// collections: pin 2 products to Bestsellers in bulk → first on the home tab and the list page
+await admin.goto(BASE + "/en/admin/#products"); if (await at("logout").isVisible().catch(() => false)) { await at("logout").click(); }
+await at("login").waitFor(); await admin.fill('input[name="name"]', "Saad"); await admin.fill('input[name="pin"]', "1234"); await at("login").locator("button").last().click();
+await admin.goto(BASE + "/en/admin/#products"); await admin.locator('tbody input[type="checkbox"]').nth(5).check(); await admin.locator('tbody input[type="checkbox"]').nth(6).check();
+const pinIds = await admin.evaluate(() => [...document.querySelectorAll("tbody tr")].slice(5, 7).map((r) => r.querySelector("[data-pid]")?.getAttribute("data-pid") || ""));
+await admin.getByTestId("bulkbar").locator("select").first().selectOption("pin:best"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
+const pinned = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_settings")).collections?.best?.pins || []);
+ok(pinned.length === 2, "Bulk: 2 products added to Bestsellers");
+await page.goto(BASE + "/en/list/?k=best"); await page.waitForSelector('[data-testid="card"]');
+ok(await page.getByTestId("card").first().getAttribute("data-pid") === pinned[0], "Bestsellers page: pinned item first");
+await admin.goto(BASE + "/en/admin/#marketing"); await at("col-best").click(); ok(await at("col-pins").locator("li").count() === 2, "Collections panel lists the pins");
+void pinIds;
 // short page near the bottom: the category row must not flicker (layout-shift loop seen 28 Nov)
 await page.goto(BASE + "/en/page/returns/"); await page.waitForTimeout(400);
 const flips = await page.evaluate(async () => { let n = 0, prev = null; const el = document.querySelector('[data-testid="cat-row"]');

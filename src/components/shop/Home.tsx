@@ -16,6 +16,7 @@ import { useStudio } from "@/lib/studio";
 import { resolveGradient, resolveLayout, withTheme } from "@/lib/theme";
 import { EditBlock } from "../studio/EditBlock";
 import { embedOf } from "@/lib/media";
+import { collection } from "@/lib/catalog-helpers";
 import { ProductImage } from "./bits";
 
 // Render a block once it is near the screen, or once the visitor has scrolled past it (fast jumps skip intersections).
@@ -149,8 +150,9 @@ export function Home() {
   const active = useMemo(() => products.filter((p) => p.active), [products]);
   const tops = cats.filter((c) => !c.parent).sort((a, b) => a.sort - b.sort);
   const deals = useMemo(() => active.filter((p) => discountPct(p) > 0 && p.stock > 0).sort((a, b) => discountPct(b) - discountPct(a)).slice(0, 14), [active]);
-  const tabList = useMemo(() => { const v = active.filter((p) => p.stock > 0);
-    return (tab === "best" ? [...v].sort((a, b) => b.sold - a.sold) : tab === "new" ? [...v].sort((a, b) => b.createdAt - a.createdAt) : [...v].sort((a, b) => b.popular - a.popular)).slice(0, 10); }, [active, tab]);
+  const settings = useShop((s) => s.settings);
+  // D-52: pinned items first (admin → Collections), then automatic fill; out-of-stock never shown here
+  const tabList = useMemo(() => collection(products.filter((p) => p.stock > 0), settings, tab, 10), [products, settings, tab]);
   const byId = (id: string) => active.find((p) => p.id === id);
   const again = [...new Set(myOrders.flatMap((id) => orders.find((o) => o.id === id)?.lines.map((l) => l.id) || []))].map(byId).filter(Boolean) as Product[];
   const recent = recentIds.map(byId).filter(Boolean) as Product[];
@@ -173,6 +175,7 @@ export function Home() {
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-${k}`}
             className={cn("whitespace-nowrap rounded-full px-5 py-2.5 font-extrabold transition", tab === k ? "bg-brand-600 text-white" : "text-muted hover:bg-white")}>{n}</button>))}</div>
         <ProductGrid list={tabList} />
+        <div className="mt-4 text-center"><Link href={`/${lang}/list/?k=${tab}`} className="inline-flex items-center gap-1 rounded-full border-2 border-brand-600 px-5 py-2 font-extrabold text-brand-700 hover:bg-brand-50" data-testid="tab-all">{t("seeAll")} <Arr /></Link></div>
       </section>),
     again: again.length > 0 && <Block title={`🔁 ${t("buyAgain")}`} href={`/${lang}/account/`} linkText={t("myOrders")}><ProductRail list={again} /></Block>,
     cats: <>{tops.map((c) => <LazyCategory key={c.id} id={c.id} />)}</>,
