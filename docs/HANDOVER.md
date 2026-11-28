@@ -23,12 +23,17 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 - Backups (D-51): table `backups`, nightly 03:00 UAE (14 kept), first backup made 29 Nov; Settings → Backups & restore points. "Copy catalogue" is now "Add missing products" (insert only).
 - Talabat CSV (sku, barcode, active, price, quantity → `1118657.csv`) and Phenix upload (Arabic/Phenix headers) on the Products page.
 
+**Done 29 Nov 00:30 (v1.6.1):** invite link fix (two e-mails 2 s apart cancelled the first link → "Email link is invalid or has expired" in the Supabase auth log; now one e-mail only, 2-minute server guard, expired-link page with "Send me a new link", "Forgot password / first time here?", straight into admin after choosing a password); menu-bar flicker loop on short pages fixed; designer link no longer silently empty after 12 h; no "Test version" flash on the live site.
+- The person invited at 23:34 ("eng…") has NOT set a password yet: press **Send login invite** once more and open only that newest e-mail, or they can use "Forgot password / first time here?".
+
 **Working notes (how things are done):**
 - Supabase dashboard work goes through Saad's Chrome on sa3dooo (shows up as "Browser 1"; Saad signs in himself). SQL is fetched from raw GitHub into the SQL editor and run; results read from the grid. Before replacing a live function, compare `md5(prosrc)` with our file.
 - Order of release: publish the website first, then apply SQL that tightens rules (so customers are never blocked in between).
 - Laptop folder sync: zip → `_sync/` → in-place write (deleting is blocked on the laptop).
 - Tests: `npm test` (93 browser checks) + `tests/db/security-tests.sql` T1–T19 on local Postgres.
 - Never on the Phenix PC without Saad's per-step OK; never store pasted passwords/tokens.
+- Debug logins: Supabase → Logs → Auth (shows mail.send, "Email link is invalid or has expired"); `auth.users` columns invited_at / email_confirmed_at / last_sign_in_at (read-only query).
+- Supabase default e-mail templates can't be edited without custom SMTP (K-40).
 
 **Waiting on Saad:** Ziina + Network merchant keys (test first) · driver WhatsApp number (Automation page) · Phenix reply (company/branch ID, read-only token) · repo privacy choice (D-44) · rotate MongoDB password + Cloudflare token · merchant accounts/API keys for Ziina and Network International (sandbox first) · Talabat account-manager reply.
 
@@ -222,6 +227,11 @@ Agreed direction (Claude's recommendation, sent 23:40):
 - **Driver link** per order (no login, secret token): "Picked up" → Out for delivery, "Delivered + cash received" → Completed.
 - **Online payments** (Ziina, Network N-Genius): the gateway's confirmation marks the order paid → Completed after delivery. Timers stay only as a backup.
 - Hide "Copy catalogue to database" (it overwrites live prices/stock) → owner-only advanced. Add **daily automatic backups (14 days) + Backup now + Download + Restore with preview**.
+
+### Request 28 (29 Nov 2026, 00:16–00:20): invite link shows login; designer useless; menu bar glitch (video)
+- Root cause from Supabase auth log: 2 invitation e-mails (23:34:39 + 23:34:41) → first link invalid (23:39:51 "403: Email link is invalid or has expired"). Fixed in v1.6.1 (see top).
+- Video (Returns page): category row folded/unfolded in a loop near the bottom of a short page → fixed with hysteresis + bottom/short-page rules + test.
+- Designer: needed a fresh admin sign-in pass (12 h); now renewed + sign-in note.
 
 ---
 
