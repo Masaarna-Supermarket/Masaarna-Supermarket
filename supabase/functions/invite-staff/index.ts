@@ -15,7 +15,11 @@ const out = (status: number, body: unknown) => new Response(JSON.stringify(body)
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return out(405, { error: "POST only" });
-  const url = Deno.env.get("SUPABASE_URL")!, service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const url = Deno.env.get("SUPABASE_URL")!;
+  // Legacy service-role key, or the first of the new secret keys (both are set by Supabase, never in code).
+  let service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!service) { try { service = String(Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"))[0] ?? ""); } catch { /* none */ } }
+  if (!service) return out(500, { error: "NO_SERVER_KEY" });
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!jwt) return out(401, { error: "NOT_SIGNED_IN" });
 
