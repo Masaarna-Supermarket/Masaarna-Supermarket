@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { toast } from "sonner";
 import { Check, Copy, Film, ImagePlus, Link2, Loader2, Trash2, Upload, X } from "lucide-react";
-import { isVideo, listMedia, removeMedia, uploadMedia, type MediaItem } from "@/lib/media";
+import { embedOf, isVideo, listMedia, removeMedia, uploadMedia, type MediaItem } from "@/lib/media";
 import { cn } from "@/lib/util";
 
 type Kind = "image" | "video" | "any";
@@ -96,7 +96,10 @@ export function MediaInput({ value, onChange, kind = "image", lang, testid }: { 
   const [open, setOpen] = useState(false);
   const v = value || "";
   return (<div className="grid gap-1.5" data-testid={testid}>
-    {v && (kind === "video" || isVideo(v) ? <video src={v} muted playsInline preload="metadata" className="aspect-video w-full max-w-xs rounded-xl bg-black object-cover" />
+    {v && embedOf(v) ? <div className="relative aspect-video w-full max-w-xs overflow-hidden rounded-xl bg-black" data-testid={testid && `${testid}-embed`}>
+        {embedOf(v)!.thumb ? <img src={embedOf(v)!.thumb} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-sm font-bold text-white">Vimeo ✓</span>}
+        <span className="absolute start-1.5 top-1.5 rounded bg-black/70 px-1.5 text-[11px] font-bold text-white">{embedOf(v)!.kind === "youtube" ? "YouTube ✓" : "Vimeo ✓"}</span></div>
+    : v && (kind === "video" || isVideo(v) ? <video src={v} muted playsInline preload="metadata" className="aspect-video w-full max-w-xs rounded-xl bg-black object-cover" />
       : <img src={v} alt="" className="aspect-video w-full max-w-xs rounded-xl border border-black/10 bg-white object-contain" />)}
     <div className="flex flex-wrap gap-1.5">
       <input dir="ltr" value={v} onChange={(e) => onChange(e.target.value.trim())} placeholder={w("pasteHere")} className="min-w-0 flex-1 rounded-xl border-[1.5px] border-black/10 bg-white px-3 py-2 text-sm" data-testid={testid && `${testid}-url`} />

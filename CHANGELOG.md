@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [1.4.2] — 2026-11-28 — banner pictures fit + YouTube/Vimeo videos
+### Fixed
+- Banner pictures were cut / not centred: new **Picture size** setting, default **Whole picture** (centred, soft blurred fill around it, nothing cut); **Fill banner** crops with chosen side (start/centre/end + top/centre/bottom).
+- Video links from **YouTube (incl. Shorts) and Vimeo** now play as banner backgrounds (muted, looped, no controls; YouTube cover picture automatic). Before, only MP4 links worked.
+### Added
+- **Show title & buttons** switch: off for flyers that already have text (no dark layer, whole banner is one link).
+- Same options in admin → Marketing → banner form. 4 new checks (87 total).
+
 ## [1.4.1] — 2026-11-28 — phone checkout fix + picture/video field everywhere
 ### Fixed
 - **Phone: Checkout button could not be tapped**: "added to cart" messages sat on top of it at the bottom of the screen. Messages now show at the top on phones, no "added" message while the cart is open, and the cart total + Checkout button are pinned to the bottom of the cart.

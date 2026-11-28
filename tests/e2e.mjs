@@ -235,6 +235,14 @@ await st("media-link").fill(BASE + "/demo.mp4"); await st("media-picker").getByR
 await sp.getByTestId("slide").first().getByTestId("slide-video").waitFor({ timeout: 5000 });
 const vAttrs = await sp.getByTestId("slide").first().getByTestId("slide-video").evaluate((v) => ({ muted: v.muted, loop: v.loop, inline: v.playsInline }));
 ok(vAttrs.muted && vAttrs.loop && vAttrs.inline, "Video banner: muted, looped, plays inline on phones");
+for (const [u, host] of [["https://www.youtube.com/shorts/l3-lxUBamdY", "youtube-nocookie.com/embed/l3-lxUBamdY"], ["https://vimeo.com/636939299?fl=pl&fe=cm", "player.vimeo.com/video/636939299"]]) {
+  await st("banner-video-url").fill(u);
+  const fr = sp.getByTestId("slide").first().getByTestId("slide-embed"); await fr.waitFor({ timeout: 5000 });
+  ok((await fr.getAttribute("src")).includes(host), `Video banner plays ${host.split("/")[0]} links`);
+}
+await st("banner-type").locator("button").nth(3).click(); await st("banner-text-on").click();
+ok(await sp.getByTestId("slide").first().getByTestId("ctas").count() === 0, "Picture only: title and buttons hidden for flyers");
+ok(await sp.getByTestId("slide").first().getByTestId("slide-img").evaluate((i) => getComputedStyle(i).objectFit) === "contain", "Whole picture shown by default (no cropping)");
 await st("studio-discard").click().catch(() => {});
 
 await page.goto(BASE + "/en/search/?q=a"); await page.waitForSelector('[data-testid="card"]');

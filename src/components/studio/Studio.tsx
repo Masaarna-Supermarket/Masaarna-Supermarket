@@ -34,8 +34,11 @@ const W = {
   light: ["Light", "فاتح"], dark: ["Dark", "داكن"], title: ["Title", "العنوان"], body: ["Text", "النص"], imageUrl: ["Image link", "رابط الصورة"],
   pickProducts: ["Products (up to 20, first 3 shown)", "المنتجات (حتى ٢٠، يظهر أول ٣)"], findProduct: ["Find a product…", "ابحث عن منتج…"],
   buttonsCta: ["Buttons (up to 3)", "الأزرار (حتى ٣)"], addButton: ["Add button", "إضافة زر"], link: ["Link (e.g. sale, c/fruits)", "الرابط (مثل sale أو c/fruits)"],
-  video: ["Video + text", "فيديو ونص"], videoUrl: ["Video (MP4, muted, loops)", "الفيديو (MP4 بدون صوت ويتكرر)"], poster: ["Cover picture (shown while loading)", "صورة الغلاف (تظهر أثناء التحميل)"],
+  video: ["Video + text", "فيديو ونص"], videoUrl: ["Video: YouTube, Vimeo or MP4 (muted, loops)", "الفيديو: يوتيوب أو فيميو أو MP4 (بدون صوت ويتكرر)"], poster: ["Cover picture (optional, YouTube makes one)", "صورة الغلاف (اختياري، يوتيوب يضعها تلقائياً)"],
   imageMobile: ["Phone picture (optional)", "صورة الجوال (اختياري)"], overlay: ["Dark layer for readable text", "طبقة داكنة لوضوح النص"], focus: ["Keep in view", "الجزء الظاهر"],
+  fit: ["Picture size", "حجم الصورة"], fitWhole: ["Whole picture", "الصورة كاملة"], fitFill: ["Fill banner (crops)", "ملء البنر (يقص)"],
+  top: ["Top", "أعلى"], bottom: ["Bottom", "أسفل"], textOn: ["Show title & buttons on it", "إظهار العنوان والأزرار فوقها"],
+  textOnHelp: ["Turn off for flyers that already have text", "أوقفه للفلايرات التي فيها نص"],
   left: ["Start", "البداية"], right: ["End", "النهاية"], choose: ["Choose / upload", "اختيار / رفع"], clear: ["Remove", "إزالة"],
   solid: ["Filled", "ممتلئ"], outline: ["Outline", "إطار"], panelSide: ["Move panel", "نقل اللوحة"], panelDark: ["Dark panel", "لوحة داكنة"], collapse: ["Collapse", "تصغير"],
 } as const;
@@ -248,8 +251,11 @@ function BannerPanel({ w }: { w: (k: WK) => string }) {
     {(st.preset === "image" || st.preset === "video") && <>
       {sec(st.preset === "video" ? "poster" : "imageUrl", <MediaField value={st.image} kind="image" onChange={(v) => ups({ image: v })} w={w} testid="banner-image" />)}
       {st.preset === "image" && sec("imageMobile", <MediaField value={st.imageMobile} kind="image" onChange={(v) => ups({ imageMobile: v })} w={w} testid="banner-image-m" />)}
-      {sec("overlay", <div className="flex items-center gap-2"><input type="range" min={0} max={80} step={5} value={st.overlay ?? 45} onChange={(e) => ups({ overlay: +e.target.value })} className="flex-1 accent-ink" data-testid="banner-overlay" /><b className="w-10 text-end text-sm">{st.overlay ?? 45}%</b></div>)}
-      {sec("focus", <Seg value={st.focus || "center"} onChange={(v) => ups({ focus: v })} options={[["start", w("left")], ["center", w("center")], ["end", w("right")]]} testid="banner-focus" />)}
+      {sec("fit", <Seg value={st.fit || "contain"} onChange={(v) => ups({ fit: v })} options={[["contain", w("fitWhole")], ["cover", w("fitFill")]]} testid="banner-fit" />)}
+      {st.fit === "cover" && sec("focus", <div className="grid gap-1.5"><Seg value={st.focus || "center"} onChange={(v) => ups({ focus: v })} options={[["start", w("left")], ["center", w("center")], ["end", w("right")]]} testid="banner-focus" />
+        <Seg value={st.focusY || "center"} onChange={(v) => ups({ focusY: v })} options={[["top", w("top")], ["center", w("center")], ["bottom", w("bottom")]]} testid="banner-focus-y" /></div>)}
+      <div className="flex items-center justify-between rounded-2xl bg-white/60 p-3"><span className="grid"><b className="text-sm">{w("textOn")}</b><small className="opacity-60">{w("textOnHelp")}</small></span><Toggle on={st.textOn !== false} onChange={(v) => ups({ textOn: v })} testid="banner-text-on" /></div>
+      {st.textOn !== false && sec("overlay", <div className="flex items-center gap-2"><input type="range" min={0} max={80} step={5} value={st.overlay ?? 45} onChange={(e) => ups({ overlay: +e.target.value })} className="flex-1 accent-ink" data-testid="banner-overlay" /><b className="w-10 text-end text-sm">{st.overlay ?? 45}%</b></div>)}
     </>}
     {st.preset === "products" && sec("pickProducts", <>
       <input value={pq} onChange={(e) => setPq(e.target.value)} placeholder={w("findProduct")} className={inp} data-testid="bp-search" />

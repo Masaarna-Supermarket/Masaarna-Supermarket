@@ -23,7 +23,10 @@ export type BannerStyle = {
   imageMobile?: string;         // optional phone-sized picture
   video?: string;               // "video" preset: MP4/WebM link, plays muted and looped
   overlay?: number;             // 0-80 % dark layer so text stays readable
-  focus?: "start" | "center" | "end"; // which side of the picture to keep in view
+  focus?: "start" | "center" | "end"; // which side of the picture to keep in view (fill mode)
+  focusY?: "top" | "center" | "bottom";
+  fit?: "contain" | "cover";    // contain = whole picture (default), cover = fill the banner (crops)
+  textOn?: boolean;             // false = picture only (for flyers that already have text); default true
 };
 export type Banner = { id: string; title: Bi; text: Bi; cta: Bi; link: string; color: string; emoji: string; active: boolean; sort: number; style?: BannerStyle };
 

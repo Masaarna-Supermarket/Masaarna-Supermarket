@@ -15,6 +15,7 @@ import type { Banner, Product } from "@/lib/types";
 import { useStudio } from "@/lib/studio";
 import { resolveGradient, resolveLayout, withTheme } from "@/lib/theme";
 import { EditBlock } from "../studio/EditBlock";
+import { embedOf } from "@/lib/media";
 import { ProductImage } from "./bits";
 
 // Render a block once it is near the screen, or once the visitor has scrolled past it (fast jumps skip intersections).
@@ -70,20 +71,21 @@ function Slide({ b, on }: { b: Banner; on: boolean }) {
   const dark = st.textColor === "dark", center = st.align === "center";
   const media = (st.preset === "image" && !!st.image) || (st.preset === "video" && !!st.video);
   const bg = media ? "#111" : resolveGradient(theme, st.gradient, b.color);
-  const ov = (st.overlay ?? 45) / 100, pos = st.focus === "start" ? "left" : st.focus === "end" ? "right" : "center";
+  const textOn = !media || st.textOn !== false;
+  const ov = textOn ? (st.overlay ?? 45) / 100 : 0, pos = st.focus === "start" ? "left" : st.focus === "end" ? "right" : "center";
   const picks = st.preset === "products" ? (st.products || []).map((id) => products.find((p) => p.id === id)).filter(Boolean).slice(0, 3) as Product[] : [];
   return (
     <div className={cn("relative flex min-h-[230px] shrink-0 basis-full items-center gap-4 p-7 sm:min-h-[340px] sm:p-10", center ? "justify-center text-center" : "justify-between", dark ? "text-ink" : "text-white")} style={{ background: bg }} data-testid="slide">
       {media && <SlideMedia st={st} on={on} pos={pos} />}
-      {media && <span aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(${lang === "ar" ? 270 : 90}deg, rgb(0 0 0 / ${ov}), rgb(0 0 0 / ${ov * .25}))` }} />}
+      {media && ov > 0 && <span aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(${lang === "ar" ? 270 : 90}deg, rgb(0 0 0 / ${ov}), rgb(0 0 0 / ${ov * .25}))` }} />}
       <Link href={href(ctas[0].link)} className="absolute inset-0" aria-label={L(b.title)} tabIndex={-1} />
-      <motion.div initial={false} animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }} transition={{ duration: .5 }} className={cn("relative max-w-xl", center && "mx-auto")}>
+      {textOn && <motion.div initial={false} animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }} transition={{ duration: .5 }} className={cn("relative max-w-xl", center && "mx-auto")}>
         <h2 className="text-3xl font-extrabold sm:text-5xl">{L(b.title)}</h2>
         <p className={cn("mb-5 mt-2 sm:text-lg", dark ? "text-ink/80" : "text-white/90", center ? "mx-auto max-w-md" : "max-w-md")}>{L(b.text)}</p>
         <div className={cn("flex flex-wrap gap-2", center && "justify-center")} data-testid="ctas">{ctas.map((c, i) => (
           <Link key={i} href={href(c.link)} className={cn("relative inline-flex rounded-full px-6 py-3 font-extrabold transition hover:-translate-y-0.5",
             c.kind === "outline" ? (dark ? "border-2 border-ink/70" : "border-2 border-white/90") : dark ? "bg-brand-700 text-white" : "bg-white text-brand-700")}>{L(c.label)}</Link>))}</div>
-      </motion.div>
+      </motion.div>}
       {!center && st.preset === "emoji" && <motion.span initial={false} animate={on ? { scale: 1, rotate: 0 } : { scale: .7, rotate: -10 }} className="relative text-7xl sm:text-9xl">{b.emoji}</motion.span>}
       {!center && picks.length > 0 && <div className="relative grid grid-cols-3 gap-2 max-sm:hidden">{picks.map((p) => (
         <Link key={p.id} href={`/${lang}/item/?id=${p.id}`} className="w-28 rounded-2xl bg-white/90 p-1.5 shadow-lift transition hover:-translate-y-1"><ProductImage p={p} /></Link>))}</div>}
@@ -91,16 +93,32 @@ function Slide({ b, on }: { b: Banner; on: boolean }) {
   );
 }
 
-/** Picture or video background. Video plays only on the visible slide; reduced-motion / data-saver users see the poster. */
+/** Picture or video background. Whole picture (blurred fill behind) or fill (crop). Videos: MP4, YouTube, Vimeo; play only on the visible slide.
+ *  Reduced-motion / data-saver users see the picture only. */
 function SlideMedia({ st, on, pos }: { st: NonNullable<Banner["style"]>; on: boolean; pos: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
+  const ref = useRef<HTMLVideoElement>(null), box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
   const [still] = useState(() => typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
   useEffect(() => { const v = ref.current; if (!v) return; if (on) void v.play().catch(() => {}); else v.pause(); }, [on]);
-  const fit = { objectPosition: pos } as const;
-  if (st.preset === "video" && st.video && !still) return <video ref={ref} src={st.video} poster={st.image || undefined} muted loop playsInline preload={on ? "auto" : "metadata"} aria-hidden className="absolute inset-0 size-full object-cover" style={fit} data-testid="slide-video" />;
-  const src = st.image; if (!src) return null;
-  return (<picture>{st.imageMobile && <source media="(max-width: 640px)" srcSet={st.imageMobile} />}
-    <img src={src} alt="" loading={on ? "eager" : "lazy"} decoding="async" className="absolute inset-0 size-full object-cover" style={fit} data-testid="slide-img" /></picture>);
+  useEffect(() => { const el = box.current; if (!el) return; const r = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height })); r.observe(el); return () => r.disconnect(); }, []);
+  const cover = st.fit === "cover";
+  const emb = st.preset === "video" ? embedOf(st.video) : null;
+  const poster = st.image || emb?.thumb || "";
+  const fit = { objectPosition: `${pos} ${st.focusY === "top" ? "top" : st.focusY === "bottom" ? "bottom" : "center"}` };
+  const objCls = cn("absolute inset-0 size-full", cover ? "object-cover" : "object-contain");
+  const backdrop = !cover && poster ? <img src={poster} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-70 blur-2xl" /> : null;
+  let main: React.ReactNode = null;
+  if (st.preset === "video" && st.video && !still) {
+    if (emb) {
+      const ar = emb.vertical ? 9 / 16 : 16 / 9, { w, h } = size, wide = w / Math.max(h, 1) > ar;
+      const [fw, fh] = cover ? (wide ? [w, w / ar] : [h * ar, h]) : (wide ? [h * ar, h] : [w, w / ar]);
+      main = on && w ? <iframe src={emb.src} title="video" allow="autoplay; encrypted-media; picture-in-picture" tabIndex={-1} aria-hidden loading="lazy"
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 border-0" style={{ width: fw, height: fh }} data-testid="slide-embed" />
+        : poster ? <img src={poster} alt="" className={objCls} style={fit} /> : null;
+    } else main = <video ref={ref} src={st.video} poster={poster || undefined} muted loop playsInline preload={on ? "auto" : "metadata"} aria-hidden className={objCls} style={fit} data-testid="slide-video" />;
+  } else if (poster) main = (<picture>{st.imageMobile && <source media="(max-width: 640px)" srcSet={st.imageMobile} />}
+    <img src={poster} alt="" loading={on ? "eager" : "lazy"} decoding="async" className={objCls} style={fit} data-testid="slide-img" /></picture>);
+  return <div ref={box} className="absolute inset-0 overflow-hidden">{backdrop}{main}</div>;
 }
 
 function Countdown() {

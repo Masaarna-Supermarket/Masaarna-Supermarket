@@ -7,7 +7,19 @@ export type MediaItem = { path: string; url: string; size: number; type: string;
 const BUCKET = "media", LS = "ms_media";
 const lsGet = (): MediaItem[] => { try { return JSON.parse(localStorage.getItem(LS) || "[]"); } catch { return []; } };
 const lsSet = (v: MediaItem[]) => localStorage.setItem(LS, JSON.stringify(v));
-export const isVideo = (u: string) => /\.(mp4|webm|mov)(\?|$)/i.test(u) || u.startsWith("data:video");
+/** YouTube (watch, youtu.be, shorts, embed) and Vimeo links → embeddable background player. */
+export type Embed = { kind: "youtube" | "vimeo"; id: string; src: string; thumb?: string; vertical: boolean };
+export function embedOf(u?: string): Embed | null {
+  if (!u) return null;
+  const yt = u.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/i);
+  if (yt) { const id = yt[1];
+    return { kind: "youtube", id, vertical: /\/shorts\//i.test(u), thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+      src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&playsinline=1&rel=0&modestbranding=1&disablekb=1&iv_load_policy=3` }; }
+  const vm = u.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+  if (vm) return { kind: "vimeo", id: vm[1], vertical: false, src: `https://player.vimeo.com/video/${vm[1]}?background=1&autoplay=1&loop=1&muted=1&dnt=1` };
+  return null;
+}
+export const isVideo = (u: string) => /\.(mp4|webm|mov)(\?|$)/i.test(u) || u.startsWith("data:video") || !!embedOf(u);
 
 /** Shrink a photo before upload: max 1600 px, WebP. Faster pages, smaller storage. */
 export async function shrinkImage(file: File, max = 1600, quality = 0.85): Promise<Blob> {

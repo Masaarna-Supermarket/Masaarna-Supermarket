@@ -67,7 +67,9 @@ export function Marketing() {
   const bDefs: FieldDef[] = [{ k: "title", label: "Title", type: "bi", req: true }, { k: "text", label: "Text", type: "bi" }, { k: "cta", label: "Button", type: "bi" },
     { k: "link", label: "Link (e.g. #/c/fresh or #/sale)", help: "c/fruits · sale · p/<product>" }, { k: "emoji", label: "Emoji" }, { k: "color", label: "Background", type: "color" },
     { k: "bgImage", label: "Background picture (optional)", type: "image", help: "Wide picture, about 1600 × 600. Text stays on top with a dark layer." },
-    { k: "bgVideo", label: "Background video (optional)", type: "video", help: "MP4, short, no sound needed (plays muted). The picture above shows while it loads." },
+    { k: "bgVideo", label: "Background video (optional)", type: "video", help: "YouTube, YouTube Shorts, Vimeo or MP4 link. Plays muted and loops." },
+    { k: "fit", label: "Picture size", type: "select", options: [["contain", "Whole picture"], ["cover", "Fill banner (crops)"]] },
+    { k: "textOn", label: "Show title & buttons on the picture", type: "check" },
     { k: "sort", label: "Order", type: "number" }, { k: "active", label: "Shown", type: "check" }];
   const cDefs: FieldDef[] = [{ k: "code", label: "Code", req: true }, { k: "type", label: "Type", type: "select", options: [["percent", "% off"], ["fixed", "AED off"], ["freeDelivery", "Free delivery"]] },
     { k: "value", label: "Value", type: "number", step: "0.01", min: 0 }, { k: "minSubtotal", label: "Minimum subtotal", type: "number", step: "0.01", min: 0 }, { k: "active", label: "Active", type: "check" }];
@@ -83,10 +85,10 @@ export function Marketing() {
           <td>{x.type === "percent" ? `${x.value}%` : x.type === "fixed" ? money(x.value, lang) : "—"}</td><td>{money(x.minSubtotal, lang)}</td><td>{shop.orders.filter((o) => o.coupon === x.code).length}</td><td>{x.active ? "✓" : "—"}</td>
           <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setC({ ...x, _old: x.code })}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this coupon?")) await shop.removeItem("coupons", x.code); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
     <Panel title="Coming in Phase 2" className="text-muted"><p>{A("Catalog promotions & BOGO · reward points · gift cards · newsletters · abandoned-cart reminders · product bundles · Google/Meta product feeds.")}</p></Panel>
-    {b && <ItemModal item={{ ...b, bgImage: b.style?.image || "", bgVideo: b.style?.video || "" }} defs={bDefs} title={b.id ? "Edit banner" : "Add banner"} onClose={() => setB(null)} onSave={(x) => {
-      const { bgImage, bgVideo, ...rest } = x; const old = b.style || { preset: "emoji" as const };
+    {b && <ItemModal item={{ ...b, bgImage: b.style?.image || "", bgVideo: b.style?.video || "", fit: b.style?.fit || "contain", textOn: b.style?.textOn !== false }} defs={bDefs} title={b.id ? "Edit banner" : "Add banner"} onClose={() => setB(null)} onSave={(x) => {
+      const { bgImage, bgVideo, fit, textOn, ...rest } = x; const old = b.style || { preset: "emoji" as const };
       const preset = bgVideo ? "video" : bgImage ? "image" : old.preset === "image" || old.preset === "video" ? "emoji" : old.preset;
-      return shop.saveItem("banners", { ...rest, link: rest.link.replace(/^#\//, ""), sort: +rest.sort, style: { ...old, preset, image: bgImage || undefined, video: bgVideo || undefined } }); }} />}
+      return shop.saveItem("banners", { ...rest, link: rest.link.replace(/^#\//, ""), sort: +rest.sort, style: { ...old, preset, image: bgImage || undefined, video: bgVideo || undefined, fit: fit as "contain" | "cover", textOn } }); }} />}
     {c && <ItemModal item={c} defs={cDefs} title={c._old ? "Edit coupon" : "Add coupon"} onClose={() => setC(null)} onSave={async (x) => {
       const code = x.code.toUpperCase().replace(/\s/g, ""); if (!code) throw new Error("Code required");
       if (x.type === "percent" && (x.value <= 0 || x.value > 100)) throw new Error("Percent must be 1–100");
