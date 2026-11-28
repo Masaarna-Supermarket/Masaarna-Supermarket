@@ -178,6 +178,10 @@ Files: `src/img/logo-*.png/webp`, `src/img/qr-*.webp` (each verified to scan), `
 - Every image field now = paste link + Upload/library (MediaInput). Admin banner form has background picture + video.
 - Phone checkout fixed (toasts covered the button). v1.4.1 pushed + test site updated.
 
+### Request 25 (28 Nov 2026, 22:00–22:14): banner fit, video links, Supabase
+- v1.4.2: banner Picture size (whole/fill + focus), picture-only switch, YouTube/Shorts/Vimeo links play. Test site updated.
+- Supabase (Chrome "Browser 1" on sa3dooo, Saad signed in): bucket `media` + policies applied; 221 Arabic names written (names only, `supabase/migrations/2026-11-28-arabic-names.sql`); `invite-staff` deployed, legacy JWT verify off (function checks itself).
+
 ---
 
 ## Saad's working preferences (apply always)

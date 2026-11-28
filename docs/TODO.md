@@ -1,8 +1,8 @@
 # TODO
 
 ## Waiting on Saad
-- [ ] Accept the Supabase invitation sent to masaarnasupermarket@gmail.com and choose a password
-- [ ] OK to push `v1-nextjs` and update the test site `/v1/` (v1.4.0)
+- [x] Supabase invitation accepted (27/28 Nov)
+- [x] OK to push v1.4 (28 Nov) — test site at v1.4.2
 - [ ] Send the Phenix support e-mail (docs/PHENIX_SUPPORT_REQUEST.md); then company ID + branch ID + read-only login/token
 - [ ] Phenix step 2 (API test): only after closing time + Phenix backup, when Saad says "start step 2"
 - [ ] D-44: keep repo public (GitHub Pages) or make it private + Cloudflare Pages?
@@ -15,7 +15,7 @@
 - [x] GitHub repo + OK to publish test (27 Nov) · Supabase project + keys · WhatsApp, hours, Google review link · real prices
 
 ## Claude / developer next
-- [ ] Apply media bucket SQL (K-34) and deploy `invite-staff` function (K-35) via the Supabase dashboard
+- [x] Media bucket SQL applied (K-34), `invite-staff` deployed (K-35), Arabic names in live DB — 28 Nov
 - [ ] Move product photos from akinoncloudcdn into the `media` bucket (K-33)
 - [ ] Phenix: run probe (Step 2, after closing + backup, Saad's OK) → re-run `phenix/run-sync-dryrun.bat` on real data; check 5 items in Phenix vs `sync-output/changes.csv`: is `Material_Resturant_RemainAmount` the real stock? (K-27, K-28)
 - [ ] **Real sync = Supabase, not catalog.json:** `phenix/sync/map.mjs` rules reused; writes `phenixStock` to Supabase, website sells `phenixStock − reserved − buffer`; conflicts/unlinked items flagged in admin (D-42, D-43, STOCK_RULES #5, #6, #13, #14). The dry-run tool has no `--apply` (removed 27 Nov)
