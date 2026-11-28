@@ -40,6 +40,8 @@ const W = {
   top: ["Top", "أعلى"], bottom: ["Bottom", "أسفل"], textOn: ["Show title & buttons on it", "إظهار العنوان والأزرار فوقها"],
   textOnHelp: ["Turn off for flyers that already have text", "أوقفه للفلايرات التي فيها نص"],
   left: ["Start", "البداية"], right: ["End", "النهاية"], choose: ["Choose / upload", "اختيار / رفع"], clear: ["Remove", "إزالة"],
+  signinTitle: ["Design on storefront", "التصميم على المتجر"], signinText: ["Sign in to the admin in this browser first, then press “Design on storefront” again.", "سجّل الدخول إلى لوحة الإدارة في هذا المتصفح أولاً، ثم اضغط «التصميم على المتجر» مرة أخرى."],
+  signinBtn: ["Open admin sign-in", "فتح تسجيل دخول الإدارة"],
   solid: ["Filled", "ممتلئ"], outline: ["Outline", "إطار"], panelSide: ["Move panel", "نقل اللوحة"], panelDark: ["Dark panel", "لوحة داكنة"], collapse: ["Collapse", "تصغير"],
 } as const;
 type WK = keyof typeof W;
@@ -58,12 +60,14 @@ const inp = "w-full rounded-xl border-[1.5px] border-black/10 bg-white px-3 py-2
 
 export function Studio() {
   const lang = useLang(); const w = (k: WK) => W[k][lang === "ar" ? 1 : 0];
-  const [sess, setSess] = useState<StudioSession | null>(null);
+  const [sess, setSess] = useState<StudioSession | null>(null), [wanted, setWanted] = useState(false);
   const st = useStudio(); const shop = useShop();
   useEffect(() => {
     if (inFrame()) return;
     initPrefs();
     const s = readAdminSession();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the browser
+    setWanted(!s && !!new URLSearchParams(location.search).get("studio"));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- admin session lives in the browser (test version)
     setSess(s);
     const q = new URLSearchParams(location.search).get("studio") as Tool;
@@ -75,7 +79,9 @@ export function Studio() {
   useEffect(() => { const on = (e: MessageEvent) => { if (e.data?.type === "ms-studio-ready") post(); }; addEventListener("message", on); return () => removeEventListener("message", on); });
   useEffect(post, [st.draftTheme, st.draftLayout, st.draftBanners]);
 
-  if (!sess) return null;
+  if (!sess) return wanted ? (<div className="fixed inset-x-3 bottom-24 z-[70] mx-auto max-w-md rounded-2xl bg-ink p-4 text-white shadow-2xl md:bottom-6" data-testid="studio-signin">
+    <b className="block">{w("signinTitle")}</b><small className="mb-2 block opacity-80">{w("signinText")}</small>
+    <a href={`${location.pathname.replace(/\/(ar|en)\/.*$/, "")}/${location.pathname.match(/\/(ar|en)\//)?.[1] || "ar"}/admin/`} className="inline-flex rounded-full bg-white px-4 py-2 font-bold text-ink">{w("signinBtn")}</a></div>) : null;
   const canTheme = sess.perms.includes("settings.edit"), canBanners = sess.perms.includes("marketing.edit");
   if (!canTheme && !canBanners) return null;
 

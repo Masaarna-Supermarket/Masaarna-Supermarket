@@ -37,6 +37,7 @@
 | K-37 | Supabase Free plan pauses a project after 1 week without activity (Supabase pricing page) | Site would stop taking orders after a quiet week | Normal traffic keeps it awake; consider Pro ($25/month) before launch, it also adds daily backups |
 | K-38 | Distance is a straight line, not road distance | A door 2.4 km away by air may be farther by road | Fine for now; road distance needs a paid maps API |
 | K-39 | Payments: N-Genius status endpoint + webhook body shape to confirm in sandbox | Paid status might not update until the return check | Test with sandbox keys first (Saad) |
+| K-40 | Supabase e-mails use the default English templates (custom templates need custom SMTP) | Invite / reset e-mails are in English, links work once and for 24 h | Later: own SMTP (e.g. Gmail/Zoho/Resend) → Arabic + English templates with token links that mail scanners can't use up |
 | K-33 | Product photos are linked from an outside image server (akinoncloudcdn.com) | If they remove them, photos disappear (tile fallback shows) | Later: copy photos to Supabase Storage |
 | K-29 | Saved layout/banners load after the first paint (static HTML shows the default for a moment); colours are cached per browser to avoid a flash | Brief flicker of hidden blocks on first visit | Stage 5: bake saved design into the build / serve from Supabase |
 | K-30 | Design studio checks the admin session in the browser (test version) | Not real security | Stage 5: Supabase Auth + RLS on settings/banners |

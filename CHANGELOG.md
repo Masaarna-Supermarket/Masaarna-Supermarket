@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [1.6.1] — 2026-11-29 — invite link fix, menu bar flicker, designer access
+### Fixed
+- **Staff invitation link opened the normal login.** Cause (Supabase auth log): two invitation e-mails 2 s apart; the second cancels the first, so the first link answered "Email link is invalid or has expired" and the admin showed email + password. Now: Save/Invite buttons lock while sending; the server refuses a repeat within 2 minutes; an old/used link shows "This link no longer works" + **Send me a new link**; login has **Forgot password / first time here?**; after choosing a password the person goes straight into the admin.
+- **Menu bar flicker on short pages** (video 28 Nov): hiding the category row shortened the page, the browser moved the scroll position, which looked like scrolling up, so the row came back (loop). Now 40 px of travel is needed, 450 ms pause after each change, never on short pages or near the bottom.
+- **"Design on storefront" showed nothing** when the admin sign-in was older than 12 h: the design pass is now renewed while the admin is open and when the link is pressed; without sign-in a note explains what to do.
+- Live site no longer flashes "Test version" before data loads.
+
 ## [1.6.0] — 2026-11-29 — no-click order flow, Network + Ziina payments, backups, Talabat/Phenix files
 ### Added
 - **Order statuses move on real events** (D-49): Phenix invoice no. (or "entered in Phenix") → Preparing; **driver link** (secret, no login: map, call, cash to collect) "Picked up" → Out for delivery, "Delivered" + cash → Completed; card paid online → Completed after delivery; pickup paid → Completed. Database trigger + same rules in the test version. Automation page: "Events + timers as backup" or "Events only", driver WhatsApp number. Admin order window: Phenix invoice no., receipt no. → paid, Send to driver / Copy link.

@@ -19,7 +19,10 @@ export const PERM_LABEL: Record<Perm, string> = {
   "settings.edit": "Edit settings", "staff.manage": "Manage staff", "log.view": "View activity log",
 };
 // read the invite/reset link before the database client tidies the address bar
-const FROM_LINK = typeof location !== "undefined" && /type=(invite|recovery)/.test(location.hash + location.search);
+const LINK = typeof location !== "undefined" ? decodeURIComponent(location.hash + location.search) : "";
+// a used/replaced/expired e-mail link comes back as #error=access_denied&error_code=otp_expired (Supabase)
+const LINK_ERR = /error_code=|error=access_denied/.test(LINK);
+const FROM_LINK = !LINK_ERR && /type=(invite|recovery|magiclink|signup)|access_token=/.test(LINK);
 const NAV: [string, string, React.ElementType, Perm | null][] = [
   ["dashboard", "Dashboard", BarChart3, null], ["orders", "Orders", ClipboardList, "orders.view"], ["products", "Products", Boxes, "products.edit"],
   ["categories", "Categories", FolderTree, "categories.edit"], ["customers", "Customers", Users, "customers.view"], ["delivery", "Delivery", Truck, "delivery.edit"],
@@ -39,7 +42,7 @@ export function AdminApp({ lang }: { lang: Lang }) {
   useEffect(() => {
     shop.init().then(() => { shop.runAutomation(); if (isLive() && sessionStorage.getItem("ms_admin_sess")) void useShop.getState().loadStaffData(); });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring the signed-in session and tab from the browser
-    try { const s = sessionStorage.getItem("ms_admin_sess"); if (s) setSess(JSON.parse(s)); } catch {}
+    try { const s = sessionStorage.getItem("ms_admin_sess"); if (s) { setSess(JSON.parse(s)); localStorage.setItem("ms_admin_studio", JSON.stringify({ ...JSON.parse(s), exp: Date.now() + 12 * 3600e3 })); } } catch {}
     const h = () => setTab(location.hash.slice(1) || "dashboard"); h(); addEventListener("hashchange", h);
     const id = setInterval(async () => { if (await useShop.getState().runAutomation()) toast(A("Status updated")); }, 30000);
     return () => { removeEventListener("hashchange", h); clearInterval(id); };
@@ -61,7 +64,7 @@ export function AdminApp({ lang }: { lang: Lang }) {
         <aside className={cn("fixed inset-y-0 start-0 z-40 flex w-[250px] flex-col bg-brand-700 text-brand-100 transition-transform lg:sticky lg:top-0 lg:h-dvh",
           nav ? "translate-x-0" : "max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full")} data-testid="anav">
           <a href={asset(`${lang}/`)} target="_blank" className="flex items-center gap-2.5 p-4 text-white"><img src={asset("img/logo-96.webp")} alt="" className="size-10 rounded-full" /><b>{A("Masaarna")}</b><small className="ms-auto opacity-70">{A("Admin")}</small></a>
-          {can("settings.edit") && <a href={asset(`${lang}/?studio=theme`)} target="_blank" data-testid="design-link" className="mx-2 mb-1 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2.5 font-bold text-white hover:bg-white/25"><Palette className="size-[18px]" />{A("Design on storefront")}</a>}
+          {can("settings.edit") && <a href={asset(`${lang}/?studio=theme`)} target="_blank" data-testid="design-link" onClick={() => { try { localStorage.setItem("ms_admin_studio", JSON.stringify({ ...sess, exp: Date.now() + 12 * 3600e3 })); } catch { /* storage blocked */ } }} className="mx-2 mb-1 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2.5 font-bold text-white hover:bg-white/25"><Palette className="size-[18px]" />{A("Design on storefront")}</a>}
           <nav className="grid gap-0.5 overflow-y-auto p-2" onClick={() => setNav(false)}>
             {allowed.map(([k, label, Icon]) => (<a key={k} href={`#${k}`} className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5", cur === k ? "bg-white font-bold text-brand-700" : "hover:bg-white/10 hover:text-white")}>
               <Icon className="size-[18px]" />{A(label)}{k === "orders" && newCount > 0 && <i className="ms-auto rounded-full bg-accent px-2 text-xs not-italic text-white">{newCount}</i>}</a>))}
@@ -90,6 +93,7 @@ function Login({ onIn, langBtn }: { onIn: (s: Session) => void; langBtn: React.R
   const s = useShop((x) => x.settings);
   const [who, setWho] = useState("owner"), [name, setName] = useState(""), [pin, setPin] = useState("");
   const [email, setEmail] = useState(""), [pass, setPass] = useState(""), [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(LINK_ERR), [sent, setSent] = useState(false);
   const staff: Staff[] = (s.staff || []).filter((x) => x.active);
   const live = useShop((x) => x.live), ready = useShop((x) => x.ready);
   if (!ready) return <div className="grid min-h-dvh place-items-center bg-cream"><div className="skeleton size-28 rounded-full" /></div>;
@@ -99,15 +103,37 @@ function Login({ onIn, langBtn }: { onIn: (s: Session) => void; langBtn: React.R
       <form className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-card" data-testid="set-password" onSubmit={async (e) => {
         e.preventDefault();
         if (pass.length < 10) return void toast.error(A("Password: at least 10 characters"), { duration: 6000 });
-        setBusy(true); const err = await useShop.getState().setPassword(pass); setBusy(false); setPass("");
-        if (err) return void toast.error(err, { duration: 6000 });
-        toast.success(A("Password saved. Sign in now.")); await useShop.getState().staffSignOut(); history.replaceState(null, "", location.pathname);
-        location.reload();
+        setBusy(true); const r = await useShop.getState().setPassword(pass);
+        if (r.error) { setBusy(false); return void toast.error(r.error, { duration: 8000 }); }
+        // password saved: go straight in (no second login)
+        history.replaceState(null, "", location.pathname + "#dashboard");
+        const who = r.email ? await useShop.getState().staffSignIn(r.email, pass) : "x"; setBusy(false); setPass("");
+        toast.success(A("Password saved. Welcome!"), { duration: 5000 });
+        if (typeof who === "string") { toast.error(A("This login is not on the staff list"), { duration: 8000 }); return void location.reload(); }
+        onIn(who);
       }}>
         <img src={asset("img/logo-240.webp")} alt="Masaarna Supermarket logo" className="mx-auto mb-2 size-28 rounded-full shadow-card" />
-        <h1 className="mb-4 text-2xl font-extrabold">{A("Choose your password")}</h1>
+        <h1 className="mb-1 text-2xl font-extrabold">{A("Choose your password")}</h1>
+        <p className="mb-4 text-sm text-muted">{A("At least 10 characters. You will use it with your e-mail to sign in.")}</p>
         <input className={inputCls} type="password" dir="ltr" value={pass} onChange={(e) => setPass(e.target.value)} required minLength={10} autoComplete="new-password" />
         <Btn className="mt-3 min-h-11 w-full text-base" disabled={busy}>{A("Save")}</Btn>
+      </form>
+    </div>);
+  if (live && forgot) return (
+    <div className="grid min-h-dvh place-items-center bg-cream p-4">
+      <form className="w-full max-w-sm rounded-2xl bg-white p-7 text-center shadow-card" data-testid="forgot" onSubmit={async (e) => {
+        e.preventDefault(); setBusy(true); const err = await useShop.getState().sendPasswordLink(email); setBusy(false);
+        if (err) return void toast.error(A(err), { duration: 8000 });
+        setSent(true);
+      }}>
+        <img src={asset("img/logo-240.webp")} alt="Masaarna Supermarket logo" className="mx-auto mb-2 size-24 rounded-full shadow-card" />
+        <h1 className="mb-1 text-2xl font-extrabold">{A("Set or reset your password")}</h1>
+        {LINK_ERR && !sent && <p className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-start text-sm font-bold text-warn" data-testid="link-expired">{A("This e-mail link no longer works: a newer e-mail was sent, it was already used, or it is older than 24 hours. Get a fresh link below and open only the newest e-mail.")}</p>}
+        {sent ? <p className="rounded-xl bg-brand-50 p-3 font-bold text-good" data-testid="link-sent">{A("Done. If this e-mail is on the staff list, a link is on its way. Open the newest e-mail and tap the link once.")}</p> : <>
+          <p className="mb-3 text-sm text-muted">{A("Enter your staff e-mail. We send you a link to choose your password.")}</p>
+          <input className={inputCls} type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" placeholder="name@example.com" />
+          <Btn className="mt-3 min-h-11 w-full text-base" disabled={busy}>{A("Send me a link")}</Btn></>}
+        <button type="button" className="mt-4 text-sm font-bold text-brand-700 underline" onClick={() => { setForgot(false); setSent(false); history.replaceState(null, "", location.pathname); }}>{A("Back to sign in")}</button>
       </form>
     </div>);
   if (live) return (
@@ -124,6 +150,7 @@ function Login({ onIn, langBtn }: { onIn: (s: Session) => void; langBtn: React.R
           <label className="grid gap-1"><span className="text-sm font-semibold">{A("E-mail")}</span><input className={inputCls} type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required name="email" autoComplete="username" /></label>
           <label className="grid gap-1"><span className="text-sm font-semibold">{A("Password")}</span><input className={inputCls} type="password" dir="ltr" value={pass} onChange={(e) => setPass(e.target.value)} required name="password" autoComplete="current-password" /></label>
           <Btn className="min-h-11 w-full text-base" disabled={busy}>{A("Sign in")}</Btn>
+          <button type="button" className="text-center text-sm font-bold text-brand-700 underline" onClick={() => setForgot(true)} data-testid="forgot-link">{A("Forgot password / first time here?")}</button>
         </div>
         <div className="mt-4">{langBtn}</div>
       </form>

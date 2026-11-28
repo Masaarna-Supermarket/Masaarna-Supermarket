@@ -15,17 +15,27 @@ import { Logo, ProductImage, productHref, socials } from "./bits";
 import { BUILT } from "@/lib/built";
 import { useStudio } from "@/lib/studio";
 import { withTheme } from "@/lib/theme";
+const LIVE_BUILD = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 /** Direction-aware scroll: "hidden" after scrolling down past the top area, shown again on any scroll up (UniTheme2-style smart header). */
 function useSmartScroll(enabled: boolean) {
   const [st, setSt] = useState({ shrink: false, hidden: false });
   useEffect(() => {
-    let last = scrollY, raf = 0;
+    // Anti-flicker: hiding the category row makes the page shorter; near the bottom the browser then jumps the scroll
+    // position, which looked like a scroll-up and brought the row back (loop seen on short pages). So:
+    //  • need 40 px of travel in one direction before changing, • ignore 450 ms after each change,
+    //  • never hide when the page is short or we're near the bottom.
+    let last = scrollY, acc = 0, lock = 0, raf = 0, hidden = false;
     const f = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => {
-      const y = scrollY, d = y - last;
-      if (Math.abs(d) < 6 && y > 0) return;
-      setSt((o) => { const n = { shrink: y > 120, hidden: enabled && y > 220 && d > 0 }; return o.shrink === n.shrink && o.hidden === n.hidden ? o : n; });
-      last = y; }); };
+      const y = scrollY, d = y - last; last = y;
+      const room = document.documentElement.scrollHeight - innerHeight;
+      let next = hidden;
+      if (!enabled || room <= 500 || y <= 220) next = false;            // short page or near the top: always shown
+      else if (y >= room - 160) next = hidden;                          // near the bottom: freeze (layout shifts happen here)
+      else if (performance.now() > lock) { acc = Math.sign(d) === Math.sign(acc) ? acc + d : d; if (acc > 40) next = true; else if (acc < -40) next = false; }
+      if (next !== hidden) { hidden = next; acc = 0; lock = performance.now() + 450; }
+      setSt((o) => { const n = { shrink: y > 120, hidden }; return o.shrink === n.shrink && o.hidden === n.hidden ? o : n; });
+    }); };
     addEventListener("scroll", f, { passive: true }); return () => { removeEventListener("scroll", f); cancelAnimationFrame(raf); };
   }, [enabled]);
   return st;
@@ -102,7 +112,7 @@ export function Header() {
   return (<>
     <div className="bg-brand-700 text-sm text-brand-50">
       <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-1.5">
-        <span className="max-md:hidden">{live ? L(s.address) : `🧪 ${t("demoNote")}`}</span>
+        <span className="max-md:hidden">{live || LIVE_BUILD ? L(s.address) : `🧪 ${t("demoNote")}`}</span>
         <span className="flex items-center gap-4 max-md:w-full max-md:justify-between">
           <a href={`tel:${s.phone.replace(/\s/g, "")}`} className="flex items-center gap-1.5"><Phone className="size-4" /><bdi>{s.phone}</bdi></a>
           <Link href={`/${lang}/track/`} className="max-sm:hidden">{t("track")}</Link>

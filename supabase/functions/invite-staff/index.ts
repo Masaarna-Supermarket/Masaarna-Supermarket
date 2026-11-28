@@ -40,6 +40,11 @@ Deno.serve(async (req) => {
   const { data: row } = await admin.from("staff").select("email, active").eq("email", email).maybeSingle();
   if (!row?.active) return out(400, { error: "NOT_ON_STAFF_LIST" });
 
+  // Never send two e-mails within 2 minutes: each new e-mail cancels the previous link (that caused "Email link is invalid").
+  const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  const u = list?.users?.find((x) => x.email?.toLowerCase() === email);
+  const last = Math.max(Date.parse(u?.invited_at ?? "") || 0, Date.parse(u?.recovery_sent_at ?? "") || 0, Date.parse(u?.confirmation_sent_at ?? "") || 0);
+  if (u && Date.now() - last < 120_000) return out(200, { ok: true, kind: "recent" });
   const { error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: SITE });
   if (error) {
     // Already has a login → send a password-reset link instead, so the button always helps.

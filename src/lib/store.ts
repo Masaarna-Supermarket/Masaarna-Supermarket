@@ -40,12 +40,13 @@ type State = {
   markMissing: (orderId: string, lineIndex: number) => Promise<void>;
   staffSignIn: (email: string, password: string) => Promise<{ name: string; perms: Perm[] } | string>;
   staffSignOut: () => Promise<void>;
-  setPassword: (password: string) => Promise<string | null>;
+  setPassword: (password: string) => Promise<{ error?: string; email?: string }>;
+  sendPasswordLink: (email: string) => Promise<string | null>;
   loadStaffData: () => Promise<void>;
   listStaff: () => Promise<LiveStaff[]>;
   saveStaff: (s: LiveStaff) => Promise<void>;
   removeStaff: (email: string) => Promise<void>;
-  inviteStaff: (email: string) => Promise<"invite" | "reset">;
+  inviteStaff: (email: string) => Promise<"invite" | "reset" | "recent">;
   driverOrder: (id: string, token: string) => Promise<DriverView | null>;
   startPayment: (orderId: string, provider: "ziina" | "network") => Promise<string>;
   checkPayment: (orderId: string) => Promise<boolean>;
@@ -254,9 +255,17 @@ export const useShop = create<State>((set, get) => ({
   async staffSignOut() { if (sb) await sb.auth.signOut(); },
   async setPassword(password) {
     // invite / reset link: Supabase signs the person in from the link, then they choose their own password
-    if (!sb) return "Database not connected";
+    if (!sb) return { error: "Database not connected" };
+    const { data: u } = await sb.auth.getUser();
+    if (!u?.user) return { error: "LINK_SESSION_MISSING: open the newest e-mail link again" };
     const { error } = await sb.auth.updateUser({ password });
-    return error ? error.message : null;
+    return error ? { error: error.message } : { email: u.user.email || "" };
+  },
+  async sendPasswordLink(email) {
+    if (!sb) return "Database not connected";
+    const redirectTo = location.origin + location.pathname;
+    const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+    return error ? (/rate|seconds/i.test(error.message) ? "Please wait a minute before asking for another link." : error.message) : null;
   },
   async loadStaffData() {
     if (!sb) return;
@@ -305,7 +314,7 @@ export const useShop = create<State>((set, get) => ({
     const { data, error } = await sb.functions.invoke("invite-staff", { body: { email } });
     if (error) { let code = ""; try { code = (await (error as { context?: Response }).context?.json())?.error || ""; } catch { /* not json */ }
       throw new Error(code || (/404|not found|Failed to send/i.test(error.message) ? "FN_MISSING" : error.message)); }
-    get().addLog("staff.invite", email); return (data?.kind as "invite" | "reset") || "invite";
+    get().addLog("staff.invite", email); return (data?.kind as "invite" | "reset" | "recent") || "invite";
   },
   async removeStaff(email) { if (!sb) return; const { error } = await sb.from("staff").delete().eq("email", email); if (error) throw error; get().addLog("staff.delete", email); },
   async listBackups() {

@@ -318,6 +318,13 @@ ok(await waitAttr(page, "cat-row", "aria-hidden", "true"), "Smart header: catego
 await page.evaluate(() => scrollTo(0, 1800));
 ok(await waitAttr(page, "cat-row", "aria-hidden", null), "Smart header: comes back when scrolling up");
 
+// short page near the bottom: the category row must not flicker (layout-shift loop seen 28 Nov)
+await page.goto(BASE + "/en/page/returns/"); await page.waitForTimeout(400);
+const flips = await page.evaluate(async () => { let n = 0, prev = null; const el = document.querySelector('[data-testid="cat-row"]');
+  for (let i = 0; i < 40; i++) { scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 50)); const h = el.getAttribute("aria-hidden"); if (prev !== null && h !== prev) n++; prev = h; } return n; });
+ok(flips === 0, "Short page: menu row stays still at the bottom (no flicker)");
+{ const c2 = await browser.newContext(); await block(c2); const p2 = await c2.newPage(); await p2.goto(BASE + "/en/?studio=theme");
+  ok(await p2.getByTestId("studio-signin").waitFor({ timeout: 4000 }).then(() => true, () => false), "Design link without admin sign-in explains what to do"); await c2.close(); }
 await mp.goto(BASE + "/ar/"); await mp.waitForSelector('[data-testid="card"]');
 ok(await mp.getByTestId("cat-chips").isVisible() && await mp.getByTestId("cat-chips").locator("a").count() > 3, "Mobile category chip strip");
 await mp.evaluate(() => scrollTo(0, 900)); await mp.waitForTimeout(150); await mp.evaluate(() => scrollTo(0, 1600));
