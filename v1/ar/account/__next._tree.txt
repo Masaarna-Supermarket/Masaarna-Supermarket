@@ -1,4 +1,4 @@
-:HL["/Masaarna-Supermarket/v1/_next/static/chunks/3vbj90jwxjnly.css","style"]
+:HL["/Masaarna-Supermarket/v1/_next/static/chunks/0c16_97i_2ngm.css","style"]
 :HL["/Masaarna-Supermarket/v1/_next/static/media/tajawal_arabic_400_normal-s.p.0-580jniyhb-r.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/Masaarna-Supermarket/v1/_next/static/media/tajawal_arabic_500_normal-s.p.305q4ldufnkkg.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/Masaarna-Supermarket/v1/_next/static/media/tajawal_arabic_700_normal-s.p.0tgi04_e6au3n.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
@@ -11,4 +11,4 @@
 3:[["children",{"s":"account","h":96,"c":"$Q4"}]]
 2:[["children",{"s":"(shop)","h":96,"c":"$Q3"}]]
 1:[["children",{"s":{"n":"lang","t":"d","k":"ar","s":[]},"h":65648,"c":"$Q2"}]]
-0:{"b":"x6ivr1LpwdpEugGS4merA","t":{"t":{"s":"","h":131152,"c":"$Q1"}}}
+0:{"b":"ZtqfTw2AI-37A1pJbWNOw","t":{"t":{"s":"","h":131152,"c":"$Q1"}}}
