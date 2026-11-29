@@ -19,6 +19,10 @@
 - [x] GitHub repo + OK to publish test (27 Nov) · Supabase project + keys · WhatsApp, hours, Google review link · real prices
 
 ## Claude / developer next
+- [ ] **Phase 2a (D-57, next):** stock fields `phenixStock` / `reserved` / buffer + sellable formula in `place_order`; Phenix file import as the stock source (morning/evening); Talabat file from sellable; unpaid online order timeout (15 min); substitution choice at checkout; max per order for offer items (K-44); nightly reconciliation report
+- [ ] Phase 2b: Phenix API read every 1–5 min + online orders → Phenix invoices (after Phenix reply + Step 2)
+- [ ] Phase 2c: Talabat Partner API (order webhook + catalogue push) — needs Talabat access
+- [ ] Phase 3: oversell auto-handling, weight price adjustment, reconciliation dashboard, WhatsApp exception alerts
 - [ ] After keys: sandbox payment test end-to-end (K-39), then switch on in Payments
 - [ ] Phenix sync fills `phenixInvoice` automatically (D-49), then switch Automation to "Events only"
 - [ ] Scheduled Talabat upload (SFTP or Assortment API) from the same Talabat file builder

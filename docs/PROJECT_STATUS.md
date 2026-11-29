@@ -32,7 +32,19 @@ Status keys: ⬜ Not started · 🟨 In progress · 🟥 Blocked · ✅ Done · 
 | 12 | Talabat | ⏸ | Partner credentials | Catalog + orders sync |
 | 13 | Marketplace (vendors) | ⬜ | Store stable | All P3 items ☑ |
 
-## Roadmap (agreed order, 25 Nov 2026)
+## Roadmap (updated 29 Nov 2026 — D-57)
+Done so far: website + admin test version v1.11.0 live on Supabase (orders, payments ready for keys, delivery circle, backups, Excel everywhere, features & filters, offers + sections, admin-only expiry, accordion admin).
+1. **Phase 2a — stock hub without Phenix API:** stock fields (Phenix stock, reserved, buffer) + sellable formula; Phenix file import morning/evening; Talabat file; unpaid-order timeout; substitution choice at checkout; max per order for offers; nightly reconciliation report.
+2. **Payments live test** (Ziina / Network sandbox → live) once keys arrive.
+3. **Phase 2b — Phenix API** (after Phenix reply + Step 2 test after closing with backup): read stock every 1–5 min, online orders → Phenix invoices, batches/expiry from Phenix if available.
+4. **Phase 2c — Talabat Partner API:** order webhook + stock/price push; Talabat buffer + max per order.
+5. **Phase 3 — exceptions on autopilot:** oversell handling, weight price adjustment, reconciliation dashboard, WhatsApp alerts.
+6. **Launch:** domain + Cloudflare, Supabase Pro (backups, no pause), repo private, policy pages, TRN on invoices.
+7. Later: customer accounts (mobile OTP, saved addresses, reorder), back-in-stock alerts, reviews/points, staff phone orders, vendors (marketplace), AI assistant.
+
+Old roadmap (25 Nov) kept below for history.
+
+### Roadmap (agreed order, 25 Nov 2026) — history
 1. **Phenix read-only test** on the Phenix PC (map items/prices/stock methods; real prices replace demo prices).
 2. **Stage 5 Supabase**: real database, staff login, catalogue loaded from the database (fixes K-22, K-24).
 3. **Stage 6 GitHub Pages** test link (needs OK).

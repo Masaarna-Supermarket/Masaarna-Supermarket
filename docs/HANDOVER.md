@@ -4,7 +4,7 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 ---
 
-## ▶ Where we are (updated 29 Nov 2026, 20:30): read this first
+## ▶ Where we are (updated 29 Nov 2026, 20:45): read this first
 
 **Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
 
@@ -48,6 +48,8 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 - **Live DB**: table `features` + backups include it (md5 of old functions matched our files before replacing; anon read 200, anon write 401, RLS on).
 - **Recheck**: e2e ALL PASSED (+19 checks incl. "save without changes keeps everything"), DB security T1–T27 pass on local Postgres, new `tests/crawl.mjs` 156 page views (all shop + admin pages, AR/EN, desktop/phone) clean, lint 0 errors. Found and fixed during recheck: ~120 English texts in the Arabic admin, "Per KG" in English on the Arabic shop (33 Talabat items, K-41), duplicate unit tables, lint errors from v1.8.0, generic English 404.
 - Next for Saad: fill features on products (bulk or Excel), decide K-41 one-time SQL fix.
+
+**Plan update 29 Nov 20:16 (D-57) — one stock record for shop + website + Talabat.** Full design, example (3 units), 15 extra rules and phases 2a → 2b → 2c → 3 in `docs/STOCK_RULES.md` (section "Three channels"); roadmap updated in `docs/PROJECT_STATUS.md`; TODO has Phase 2a as the next build. No code change.
 
 **Done 29 Nov 18:57–20:30 (v1.11.0, live) — Saad: approvals always by him; discount steps editable; NOTHING about expiry visible to customers; Talabat-Mart-like promotion sections; accordion admin sidebar; best effort + full test.**
 - **Admin sidebar** = accordion (Home · Sales · Catalogue · Marketing · Operations · Settings) + search + small-menu mode + badges.
@@ -285,6 +287,12 @@ Agreed direction (Claude's recommendation, sent 23:40):
 
 ### Request 29 (29 Nov 2026, 02:10): filters, price-per-unit, picture emoji, collections, modern lists; "what can we do tonight"; update handover
 - Built v1.7.0 (see top). Brands were empty for all products → detected from names. Answer to "tonight": the list "What Claude can do without Saad" above.
+
+### Request 36 (29 Nov 2026, 20:16): "update project plan, handover, tell me where we are and what is next"
+- D-57 written into STOCK_RULES / PROJECT_STATUS / TODO / DECISIONS (see top).
+
+### Request 35 (29 Nov 2026, 19:55): "3 units sold in shop, website and Talabat — are you sure the APIs can handle it? whole opinion + missed cases"
+- Answered in chat: not 100 % sure until Phenix API + Talabat Partner API are confirmed; design = Phenix master + our hub + buffer + orders written back to Phenix; Talabat SFTP is at most every 30 min (too slow for last units). Saad: no questions needed, update the plan (Request 36).
 
 ### Request 34 (29 Nov 2026, 18:57): decisions on expiry (admin only, approve each, editable steps), promotion sections like Talabat Mart, accordion sidebar like the CS-Cart screenshot, full check, handover
 - Built v1.11.0 (see top, D-56).
