@@ -54,6 +54,12 @@ for (const [dev, vp] of [["desktop", { width: 1366, height: 900 }], ["phone", { 
   await page.fill('input[name="name"]', "Saad"); await page.fill('input[name="pin"]', "1234"); await page.getByTestId("login").locator("button").last().click();
   await page.waitForTimeout(600);
   for (const lang of ["ar", "en"]) for (const a of ADMIN) await check(`/${lang}/admin/#${a}`, `${lang}/admin/${a}`);
+  // every tab of the Offers page
+  for (const lang of ["ar", "en"]) { await page.goto(BASE + `/${lang}/admin/#offers`); await page.getByTestId("off-tab-on").waitFor();
+    for (const tb of ["on", "sections", "look", "expiry"]) { errs = []; await page.getByTestId("off-tab-" + tb).click(); await page.waitForTimeout(300); checked++;
+      if (errs.length) problems.push(`${dev} ${lang} offers tab ${tb}: ${errs[0]}`);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (over > 2) problems.push(`${dev} ${lang} offers tab ${tb}: sideways ${over}px`);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${dev}-${lang}-offers-${tb}.png` }); } }
   // open the product form and the feature form too
   for (const lang of ["ar", "en"]) {
     await page.goto(BASE + `/${lang}/admin/#products`); await page.getByTestId("prow").first().waitFor(); errs = [];

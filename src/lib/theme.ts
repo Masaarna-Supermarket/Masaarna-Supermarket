@@ -78,6 +78,7 @@ export const HOME_BLOCKS: { id: string; name: Bi }[] = [
   { id: "hero", name: { en: "Banners & side cards", ar: "البنرات والبطاقات الجانبية" } },
   { id: "tiles", name: { en: "Category tiles", ar: "مربعات الأقسام" } },
   { id: "deals", name: { en: "Deals of the day", ar: "عروض اليوم" } },
+  { id: "promos", name: { en: "Offer sections (Admin → Offers → Sections)", ar: "أقسام العروض (الإدارة ← العروض ← الأقسام)" } },
   { id: "tabs", name: { en: "Popular / Best / New tabs", ar: "تبويبات: الأكثر طلباً / مبيعاً / جديد" } },
   { id: "again", name: { en: "Buy again", ar: "اشترِ مرة أخرى" } },
   { id: "cats", name: { en: "Category product rows", ar: "صفوف منتجات الأقسام" } },
@@ -86,7 +87,9 @@ export const HOME_BLOCKS: { id: string; name: Bi }[] = [
 export function resolveLayout(saved?: HomeBlock[] | null): HomeBlock[] {
   const ids = new Set(HOME_BLOCKS.map((b) => b.id));
   const out = (saved || []).filter((b) => ids.has(b.id));
-  for (const b of HOME_BLOCKS) if (!out.find((x) => x.id === b.id)) out.push({ id: b.id, hidden: false });
+  // a block added in a newer version goes right after the block before it in the default order (not at the very end)
+  HOME_BLOCKS.forEach((b, i) => { if (out.find((x) => x.id === b.id)) return;
+    const prev = i ? out.findIndex((x) => x.id === HOME_BLOCKS[i - 1].id) : -1; out.splice(prev + 1, 0, { id: b.id, hidden: false }); });
   return out;
 }
 

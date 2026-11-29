@@ -7,13 +7,13 @@ import { useShop, type BackupInfo, type BackupTable } from "@/lib/store";
 import { Btn, Modal, Panel, Table, Tag, useAdmin, useConfirm } from "./kit";
 import { fmtDate } from "./util";
 
-const TABLES: [BackupTable, string][] = [["products", "Products"], ["categories", "Categories"], ["features", "Features & brands"], ["banners", "Home banners"], ["zones", "Delivery zones"], ["coupons", "Coupons"], ["settings", "Settings"], ["orders", "Orders"]];
+const TABLES: [BackupTable, string][] = [["products", "Products"], ["categories", "Categories"], ["features", "Features & brands"], ["batches", "Batches & expiry (admin)"], ["banners", "Home banners"], ["zones", "Delivery zones"], ["coupons", "Coupons"], ["settings", "Settings"], ["orders", "Orders"]];
 
 export function BackupsPanel() {
   const { lang, A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
   const listBackups = useShop((s) => s.listBackups);
   const [list, setList] = useState<BackupInfo[] | null>(null), [busy, setBusy] = useState(false), [pick, setPick] = useState<BackupInfo | null>(null);
-  const [tables, setTables] = useState<BackupTable[]>(["products", "categories", "features", "banners", "zones", "coupons", "settings"]);
+  const [tables, setTables] = useState<BackupTable[]>(["products", "categories", "features", "batches", "banners", "zones", "coupons", "settings"]);
   const load = useCallback(() => listBackups().then(setList).catch((e) => { setList([]); toast.error(String(e.message || e), { duration: 6000 }); }), [listBackups]);
   useEffect(() => { void load(); }, [load]);
   const kind = (k: string) => (k === "daily" ? A("Daily (automatic)") : k === "pre-restore" ? A("Safety copy before restore") : A("Manual"));

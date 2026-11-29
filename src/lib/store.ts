@@ -5,16 +5,16 @@
 // Prices, stock and slot capacity are re-checked when an order is placed (in the database when live).
 import { create } from "zustand";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PERMS, type Banner, type Category, type Coupon, type Feature, type LogItem, type Order, type OrderStatus, type Perm, type Product, type Settings, type Zone } from "./types";
+import { PERMS, type Banner, type Category, type Coupon, type Feature, type Batch, type StaffConfig, type LogItem, type Order, type OrderStatus, type Perm, type Product, type Settings, type Zone } from "./types";
 export type LiveStaff = { email: string; name: string; perms: Perm[]; owner: boolean; active: boolean };
 import { distanceKm, radiusKm, shopPos } from "./util";
 import { DEMO_VERSION, demoBanners, demoCategories, demoCoupons, demoProducts, demoSettings, demoZones } from "./demo";
 import { advance, applyEvents } from "./automation";
 
-type Kinds = { products: Product; categories: Category; banners: Banner; zones: Zone; coupons: Coupon; features: Feature };
+type Kinds = { products: Product; categories: Category; banners: Banner; zones: Zone; coupons: Coupon; features: Feature; batches: Batch; staff_config: StaffConfig };
 export type Kind = keyof Kinds;
-const KINDS: Kind[] = ["products", "categories", "banners", "zones", "coupons", "features"];
-const OPTIONAL: Kind[] = ["features"]; // new tables: a missing table must not drop the shop to demo mode
+const KINDS: Kind[] = ["products", "categories", "banners", "zones", "coupons", "features", "batches", "staff_config"];
+const OPTIONAL: Kind[] = ["features", "batches", "staff_config"]; // new tables: a missing table must not drop the shop to demo mode
 const keyOf = (k: Kind) => (k === "coupons" ? "code" : "id");
 
 export type OrderDraft = Omit<Order, "id" | "number" | "createdAt" | "status" | "history" | "lines"> & {
@@ -23,7 +23,7 @@ export type OrderDraft = Omit<Order, "id" | "number" | "createdAt" | "status" | 
 
 type State = {
   ready: boolean; live: boolean;
-  products: Product[]; categories: Category[]; banners: Banner[]; zones: Zone[]; coupons: Coupon[]; features: Feature[];
+  products: Product[]; categories: Category[]; banners: Banner[]; zones: Zone[]; coupons: Coupon[]; features: Feature[]; batches: Batch[]; staff_config: StaffConfig[];
   settings: Settings; orders: Order[]; log: LogItem[];
   init: () => Promise<void>;
   reload: () => void;
@@ -64,11 +64,11 @@ const ls = {
   get<T>(k: string, d: T): T { try { const v = localStorage.getItem("ms_" + k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem("ms_" + k, JSON.stringify(v)); } catch (e) { console.warn("storage blocked/full", e); } },
 };
-export type BackupTable = "products" | "categories" | "features" | "banners" | "zones" | "coupons" | "settings" | "orders";
+export type BackupTable = "products" | "categories" | "features" | "batches" | "banners" | "zones" | "coupons" | "settings" | "orders";
 export type BackupInfo = { id: number; at: string; kind: "daily" | "manual" | "pre-restore"; counts: Partial<Record<BackupTable, number>>; bytes: number };
-export type Snapshot = { version: number; at: number; products: { id: string; data: Product }[]; categories: { id: string; data: Category }[]; features?: { id: string; data: Feature }[]; banners: { id: string; data: Banner }[];
+export type Snapshot = { version: number; at: number; products: { id: string; data: Product }[]; categories: { id: string; data: Category }[]; features?: { id: string; data: Feature }[]; batches?: { id: string; data: Batch }[]; staff_config?: { id: string; data: StaffConfig }[]; banners: { id: string; data: Banner }[];
   zones: { id: string; data: Zone }[]; coupons: { code: string; data: Coupon }[]; settings: Settings; orders: { id: string; data: Order }[]; staff?: unknown[] };
-const localSnapshot = (): Snapshot => { const l = fromLocal(); return { version: 1, at: Date.now(), products: l.products.map((d) => ({ id: d.id, data: d })), categories: l.categories.map((d) => ({ id: d.id, data: d })), features: l.features.map((d) => ({ id: d.id, data: d })),
+const localSnapshot = (): Snapshot => { const l = fromLocal(); return { version: 1, at: Date.now(), products: l.products.map((d) => ({ id: d.id, data: d })), categories: l.categories.map((d) => ({ id: d.id, data: d })), features: l.features.map((d) => ({ id: d.id, data: d })), batches: l.batches.map((d) => ({ id: d.id, data: d })), staff_config: l.staff_config.map((d) => ({ id: d.id, data: d })),
   banners: l.banners.map((d) => ({ id: d.id, data: d })), zones: l.zones.map((d) => ({ id: d.id, data: d })), coupons: l.coupons.map((d) => ({ code: d.code, data: d })), settings: l.settings, orders: l.orders.map((d) => ({ id: d.id, data: d })) }; };
 export type DriverView = Pick<Order, "id" | "number" | "status" | "method" | "address" | "slot" | "lines" | "total" | "payment" | "paid" | "pickedAt" | "deliveredAt" | "lang"> & { customer: { name: string; phone: string } };
 const toDriverView = (o: Order): DriverView => ({ id: o.id, number: o.number, status: o.status, method: o.method, address: o.address, slot: o.slot, lines: o.lines, total: o.total, payment: o.payment, paid: o.paid, pickedAt: o.pickedAt, deliveredAt: o.deliveredAt, lang: o.lang, customer: { name: o.customer.name, phone: o.customer.phone } });
@@ -84,14 +84,14 @@ function seedDemo(keepOrders: boolean) {
 }
 const fromLocal = () => ({
   products: ls.get<Product[]>("products", demoProducts), categories: ls.get<Category[]>("categories", demoCategories),
-  banners: ls.get<Banner[]>("banners", demoBanners), zones: ls.get<Zone[]>("zones", demoZones), coupons: ls.get<Coupon[]>("coupons", demoCoupons), features: ls.get<Feature[]>("features", []),
+  banners: ls.get<Banner[]>("banners", demoBanners), zones: ls.get<Zone[]>("zones", demoZones), coupons: ls.get<Coupon[]>("coupons", demoCoupons), features: ls.get<Feature[]>("features", []), batches: ls.get<Batch[]>("batches", []), staff_config: ls.get<StaffConfig[]>("staff_config", []),
   settings: { ...demoSettings, ...ls.get<Partial<Settings>>("settings", {}) }, orders: ls.get<Order[]>("orders", []), log: ls.get<LogItem[]>("log", []),
 });
 
 export const useShop = create<State>((set, get) => ({
   ready: false, live: false,
   // Server render / first paint uses the built-in catalogue, so pages are complete for search engines.
-  products: demoProducts, categories: demoCategories, banners: demoBanners, zones: demoZones, coupons: demoCoupons, features: [],
+  products: demoProducts, categories: demoCategories, banners: demoBanners, zones: demoZones, coupons: demoCoupons, features: [], batches: [], staff_config: [],
   settings: demoSettings, orders: [], log: [],
 
   async init() {
@@ -343,7 +343,8 @@ export const useShop = create<State>((set, get) => ({
   async restoreBackup(id, tables) {
     if (sb) { const { error } = await sb.rpc("restore_backup", { p_id: id, p_tables: tables }); if (error) throw new Error(error.message); await get().loadStaffData(); return; }
     const d = await get().backupData(id);
-    for (const t of tables) { if (t === "settings") ls.set("settings", d.settings); else ls.set(t, ((d[t] || []) as { data: unknown }[]).map((x) => x.data)); }
+    for (const t of tables) { if (t === "settings") ls.set("settings", d.settings); else ls.set(t, ((d[t] || []) as { data: unknown }[]).map((x) => x.data));
+      if (t === "batches") ls.set("staff_config", (d.staff_config || []).map((x) => x.data)); }
     set(fromLocal()); get().addLog("backup.restore", `${id}: ${tables.join(", ")}`);
   },
   async uploadCatalogue(onStep) {

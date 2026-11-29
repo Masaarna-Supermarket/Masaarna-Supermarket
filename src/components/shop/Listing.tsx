@@ -13,7 +13,7 @@ import { cn, discountPct, searchProducts } from "@/lib/util";
 import { collection, isNew, sizeKind, valueKey, type ListKey } from "@/lib/catalog-helpers";
 import { ProductGrid } from "./ProductCard";
 import type { Feature, Product } from "@/lib/types";
-import { featIds, featuresOf, filterOrder, offersOf } from "@/lib/catalog-model";
+import { featIds, featuresOf, filterOrder, offersOf, promoItems, promosOf } from "@/lib/catalog-model";
 import { OffersHero } from "./OffersHero";
 
 export function Crumbs({ items }: { items: [string, string?][] }) {
@@ -57,20 +57,23 @@ export function Listing({ kind, catId, q, listKey }: { kind: "cat" | "sale" | "s
   const ffeats = useMemo(() => order.filter((k) => k.startsWith("f:")).map((k) => feats.find((x) => "f:" + x.id === k)).filter(Boolean) as Feature[], [order, feats]);
   const cat = cats.find((c) => c.id === catId), subs = cats.filter((c) => c.parent === catId).sort((a, b) => a.sort - b.sort);
   const [f, setF] = useState<F>(EMPTY), [ready, setReady] = useState(false), [sheet, setSheet] = useState(false);
+  const [sec, setSec] = useState(""); // On sale page: promotion section (Admin → Offers → Sections), from ?s=<id>
   // eslint-disable-next-line react-hooks/set-state-in-effect -- filters come from the link once on load
-  useEffect(() => { setF(readQuery()); setReady(true); }, []);
+  useEffect(() => { setF(readQuery()); setSec(new URLSearchParams(location.search).get("s") || ""); setReady(true); }, []);
   useEffect(() => { if (ready) writeQuery(f); }, [f, ready]);
   const set = (p: Partial<F>) => setF((o) => ({ ...o, ...p }));
   const defSort = kind === "search" ? "match" : kind === "list" ? "list" : "pop";
   const sort = f.sort || defSort;
 
+  const promos = useMemo(() => (kind === "sale" ? promosOf(settings).filter((p) => p.active).map((p) => [p, promoItems(p, products)] as const).filter(([, l]) => l.length > 0) : []), [kind, settings, products]);
+  const pickSec = (id: string) => { setSec(id); const u = new URL(location.href); if (id) u.searchParams.set("s", id); else u.searchParams.delete("s"); history.replaceState(null, "", u); };
   const base: Product[] = useMemo(() => {
     if (kind === "search") return searchProducts(q || "", products, cats);
     if (kind === "list" && listKey) return collection(products, settings, listKey);
     const act = products.filter((p) => p.active);
-    if (kind === "sale") return act.filter((p) => discountPct(p) > 0);
+    if (kind === "sale") { const pr = sec && promosOf(settings).find((p) => p.id === sec); return pr ? promoItems(pr, products) : act.filter((p) => discountPct(p) > 0); }
     return act.filter((p) => p.cat === catId || cats.find((c) => c.id === p.cat)?.parent === catId);
-  }, [kind, q, products, cats, catId, listKey, settings]);
+  }, [kind, q, products, cats, catId, listKey, settings, sec]);
 
   // each filter group counts with all OTHER filters applied (faceted counts)
   const pass = (p: Product, skip?: keyof F | `f:${string}`) =>
@@ -143,7 +146,13 @@ export function Listing({ kind, catId, q, listKey }: { kind: "cat" | "sale" | "s
   return (
     <div className="mx-auto max-w-[1280px] px-4">
       <Crumbs items={[[t("home"), `/${lang}/`], [kind === "cat" ? L(cat?.name) : kind === "sale" ? offersOf(settings).title[lang] : kind === "list" ? listName : t("search")]]} />
-      {kind === "sale" ? <div className="my-3"><OffersHero o={offersOf(settings)} lang={lang} /><span className="mt-2 block text-muted" data-testid="count">{t("results", { n: list.length })}</span></div>
+      {kind === "sale" ? <div className="my-3"><OffersHero o={offersOf(settings)} lang={lang} />
+        {promos.length > 0 && <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" data-testid="promo-chips">
+          {[["", "🏷️", w("all"), "#2b8a3e"] as const, ...promos.map(([p]) => [p.id, p.emoji, L(p.name), p.color] as const)].map(([id, e, n, c]) => (
+            <button key={id || "all"} role="tab" aria-selected={sec === id} onClick={() => pickSec(id)} data-testid={`promo-chip-${id || "all"}`}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-sm font-extrabold transition"
+              style={sec === id ? { background: c, borderColor: c, color: "#fff" } : { borderColor: c + "66", color: c, background: "#fff" }}><span aria-hidden>{e}</span>{n}</button>))}</div>}
+        <span className="mt-2 block text-muted" data-testid="count">{t("results", { n: list.length })}</span></div>
         : <div className="flex flex-wrap items-baseline gap-3"><h1 className="my-3 text-2xl font-extrabold sm:text-3xl">{title}</h1><span className="text-muted" data-testid="count">{t("results", { n: list.length })}</span></div>}
       {kind === "list" && <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">{(["popular", "best", "new"] as ListKey[]).map((k) => (
         <Link key={k} href={`/${lang}/list/?k=${k}`} className={cn("whitespace-nowrap rounded-full border px-4 py-1.5 font-bold", k === listKey ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Boxes, ClipboardList, Cog, CreditCard, FileText, FolderTree, History, Megaphone, Plug, Truck, Users, UserCog, Zap, Menu, LogOut, Palette, Globe, ExternalLink, Images, SlidersHorizontal, BadgePercent } from "lucide-react";
+import { BarChart3, Boxes, ClipboardList, Cog, CreditCard, FileText, FolderTree, History, Megaphone, Plug, Truck, Users, UserCog, Zap, Menu, LogOut, Palette, Globe, ExternalLink, Images, SlidersHorizontal, BadgePercent, ShoppingBag, Settings2, ChevronDown, PanelLeftClose, PanelLeftOpen, Search, LayoutDashboard } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { useShop, isLive } from "@/lib/store";
 import { PERMS, type Lang, type Perm, type Staff } from "@/lib/types";
@@ -12,7 +12,7 @@ import { Dashboard, Orders, Customers, Log } from "./pages-orders";
 import { Products, Categories } from "./pages-catalog";
 import { MediaPage } from "./pages-media";
 import { FeaturesPage } from "./pages-features";
-import { OffersPage } from "./offers";
+import { OffersPage, useExpiring } from "./offers";
 import { Delivery, Automation, Marketing, Payments, Content, Integrations, StaffPage, SettingsPage } from "./pages-setup";
 
 export const PERM_LABEL: Record<Perm, string> = {
@@ -28,9 +28,18 @@ const FROM_LINK = !LINK_ERR && /type=(invite|recovery|magiclink|signup)|access_t
 const NAV: [string, string, React.ElementType, Perm | null][] = [
   ["dashboard", "Dashboard", BarChart3, null], ["orders", "Orders", ClipboardList, "orders.view"], ["products", "Products", Boxes, "products.edit"],
   ["categories", "Categories", FolderTree, "categories.edit"], ["features", "Features & filters", SlidersHorizontal, "categories.edit"], ["customers", "Customers", Users, "customers.view"], ["delivery", "Delivery", Truck, "delivery.edit"],
-  ["automation", "Automation", Zap, "settings.edit"], ["marketing", "Marketing", Megaphone, "marketing.edit"], ["offers", "Offers", BadgePercent, "marketing.edit"], ["media", "Media library", Images, "marketing.edit"], ["payments", "Payments", CreditCard, "payments.edit"],
+  ["automation", "Automation", Zap, "settings.edit"], ["marketing", "Collections, banners & coupons", Megaphone, "marketing.edit"], ["offers", "Offers", BadgePercent, "marketing.edit"], ["media", "Media library", Images, "marketing.edit"], ["payments", "Payments", CreditCard, "payments.edit"],
   ["content", "Pages & content", FileText, "content.edit"], ["integrations", "Integrations", Plug, "settings.edit"], ["staff", "Staff & permissions", UserCog, "staff.manage"],
   ["settings", "Settings", Cog, "settings.edit"], ["log", "Activity log", History, "log.view"],
+];
+// Sidebar groups (D-56): accordion — click a group to show its pages. Order agreed with Saad 29 Nov.
+const GROUPS: [string, string, React.ElementType, string[]][] = [
+  ["home", "Home", LayoutDashboard, ["dashboard"]],
+  ["sales", "Sales", ShoppingBag, ["orders", "customers", "delivery", "payments"]],
+  ["catalog", "Catalogue", Boxes, ["products", "categories", "features", "media"]],
+  ["marketing", "Marketing", Megaphone, ["offers", "marketing"]],
+  ["ops", "Operations", Zap, ["automation", "integrations"]],
+  ["settings", "Settings", Settings2, ["content", "staff", "settings", "log"]],
 ];
 const PAGES: Record<string, React.ComponentType> = { dashboard: Dashboard, orders: Orders, products: Products, categories: Categories, features: FeaturesPage, customers: Customers, delivery: Delivery,
   automation: Automation, marketing: Marketing, offers: OffersPage, media: MediaPage, payments: Payments, content: Content, integrations: Integrations, staff: StaffPage, settings: SettingsPage, log: Log };
@@ -52,6 +61,9 @@ export function AdminApp({ lang }: { lang: Lang }) {
   const can = (p: Perm) => !!sess && sess.perms.includes(p);
   const ctx: AdminCtx = { lang, A, who: sess?.name || "", can };
   const newCount = shop.orders.filter((o) => o.status === "new").length;
+  const expCount = useExpiring().filter((r) => !r.b.offered || r.days < 0).length; // admin only (batches are staff-only data)
+  const [mini, setMiniS] = useState(() => { try { return localStorage.getItem("ms_admin_mini") === "1"; } catch { return false; } });
+  const setMini = (v: boolean) => { setMiniS(v); try { localStorage.setItem("ms_admin_mini", v ? "1" : "0"); } catch { /* blocked */ } };
   const other = lang === "ar" ? "en" : "ar";
   const langBtn = <Link href={`/${other}/admin/${typeof location !== "undefined" ? location.hash : ""}`} data-testid="alang" className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line px-3 py-1.5 text-sm font-extrabold"><Globe className="size-4" />{lang === "ar" ? "English" : "عربي"}</Link>;
   const toaster = <Toaster position="bottom-center" dir={lang === "ar" ? "rtl" : "ltr"} richColors closeButton toastOptions={{ duration: 2500 }} />;
@@ -63,14 +75,11 @@ export function AdminApp({ lang }: { lang: Lang }) {
   return (
     <Ctx.Provider value={ctx}>
       <div className="admin-bg grid min-h-dvh bg-[#f3f1ec] lg:grid-cols-[250px_1fr]">
-        <aside className={cn("fixed inset-y-0 start-0 z-40 flex w-[250px] flex-col bg-brand-700 text-brand-100 transition-transform lg:sticky lg:top-0 lg:h-dvh",
+        <aside className={cn("fixed inset-y-0 start-0 z-40 flex flex-col", mini ? "w-[250px] lg:w-[72px]" : "w-[250px]", " bg-brand-700 text-brand-100 transition-transform lg:sticky lg:top-0 lg:h-dvh",
           nav ? "translate-x-0" : "max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full")} data-testid="anav">
           <a href={asset(`${lang}/`)} target="_blank" className="flex items-center gap-2.5 p-4 text-white"><img src={asset("img/logo-96.webp")} alt="" className="size-10 rounded-full" /><b>{A("Masaarna")}</b><small className="ms-auto opacity-70">{A("Admin")}</small></a>
           {can("settings.edit") && <a href={asset(`${lang}/?studio=theme`)} target="_blank" data-testid="design-link" onClick={() => { try { localStorage.setItem("ms_admin_studio", JSON.stringify({ ...sess, exp: Date.now() + 12 * 3600e3 })); } catch { /* storage blocked */ } }} className="mx-2 mb-1 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2.5 font-bold text-white hover:bg-white/25"><Palette className="size-[18px]" />{A("Design on storefront")}</a>}
-          <nav className="grid gap-0.5 overflow-y-auto p-2" onClick={() => setNav(false)}>
-            {allowed.map(([k, label, Icon]) => (<a key={k} href={`#${k}`} className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5", cur === k ? "bg-white font-bold text-brand-700" : "hover:bg-white/10 hover:text-white")}>
-              <Icon className="size-[18px]" />{A(label)}{k === "orders" && newCount > 0 && <i className="ms-auto rounded-full bg-accent px-2 text-xs not-italic text-white">{newCount}</i>}</a>))}
-          </nav>
+          <SideNav allowed={allowed} cur={cur} A={A} badges={{ orders: newCount, offers: expCount }} mini={mini} setMini={setMini} onGo={() => setNav(false)} />
           <div className="mt-auto flex items-center justify-between gap-2 p-4 text-sm">
             <span className="rounded-full bg-white/15 px-2 py-0.5">{isLive() ? "Live" : A("Demo mode")}</span>
             <button className="flex items-center gap-1 underline" onClick={() => { sessionStorage.removeItem("ms_admin_sess"); localStorage.removeItem("ms_admin_studio"); void useShop.getState().staffSignOut(); setSess(null); }} data-testid="logout"><LogOut className="size-4" />{A("Log out")}</button></div>
@@ -181,3 +190,49 @@ function Login({ onIn, langBtn }: { onIn: (s: Session) => void; langBtn: React.R
   );
 }
 import { useAdmin as useAdminCtx } from "./kit";
+
+/** Accordion sidebar: groups open/close, the group of the open page opens by itself, choices remembered on this device. */
+function SideNav({ allowed, cur, A, badges, mini, setMini, onGo }: { allowed: typeof NAV; cur: string; A: (s: string) => string; badges: Record<string, number>;
+  mini: boolean; setMini: (v: boolean) => void; onGo: () => void }) {
+  const byKey = new Map(allowed.map((x) => [x[0], x]));
+  const groups = GROUPS.map(([id, label, Icon, keys]) => [id, label, Icon, keys.filter((k) => byKey.has(k))] as const).filter(([, , , k]) => k.length > 0);
+  const curGroup = groups.find(([, , , k]) => k.includes(cur))?.[0];
+  const [open, setOpen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("ms_admin_nav") || "null") || ["sales", "catalog"]; } catch { return ["sales", "catalog"]; } });
+  const [q, setQ] = useState("");
+  const [closedCur, setClosedCur] = useState(""); // the group of the open page stays open unless you close it yourself
+  const shown = (id: string) => (id === curGroup ? closedCur !== id : open.includes(id));
+  const sum = (keys: readonly string[]) => keys.reduce((n, k) => n + (badges[k] || 0), 0);
+  const badge = (n: number, tone = "bg-accent") => n > 0 && <i className={cn("ms-auto rounded-full px-2 text-xs not-italic text-white", tone)}>{n}</i>;
+  const hits = q.trim() ? allowed.filter(([, l]) => A(l).toLowerCase().includes(q.trim().toLowerCase()) || l.toLowerCase().includes(q.trim().toLowerCase())) : null;
+  return (<>
+    <div className={cn("flex items-center gap-1 px-2 pb-1", mini && "lg:justify-center")}>
+      {!mini && <label className="relative flex-1"><Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 opacity-60" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={A("Search…")} className="w-full rounded-lg bg-white/10 py-1.5 pe-2 ps-8 text-sm text-white placeholder:text-white/60 focus:bg-white/20 focus:outline-none" data-testid="nav-search" /></label>}
+      <button className="hidden rounded-lg p-1.5 hover:bg-white/10 lg:block" onClick={() => setMini(!mini)} title={A(mini ? "Show menu" : "Small menu")} aria-label={A(mini ? "Show menu" : "Small menu")} data-testid="nav-mini">
+        {mini ? <PanelLeftOpen className="size-4 rtl:-scale-x-100" /> : <PanelLeftClose className="size-4 rtl:-scale-x-100" />}</button></div>
+    <nav className="grid content-start gap-0.5 overflow-y-auto p-2" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) onGo(); }} data-testid="nav-groups">
+      {hits ? hits.map(([k, label, Icon]) => (<a key={k} href={`#${k}`} data-testid={`nav-${k}`} className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2", cur === k ? "bg-white font-bold text-brand-700" : "hover:bg-white/10 hover:text-white")}>
+          <Icon className="size-[18px]" />{A(label)}{badge(badges[k] || 0)}</a>))
+      : groups.map(([id, label, Icon, keys]) => {
+        if (keys.length === 1 && id === "home") { const [k, l, I] = byKey.get(keys[0])!; return (<a key={id} href={`#${k}`} title={mini ? A(l) : undefined} data-testid={`nav-${k}`}
+          className={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-bold", cur === k ? "bg-white text-brand-700" : "text-white hover:bg-white/10", mini && "lg:justify-center lg:px-0")}><I className="size-[18px] shrink-0" /><span className={cn(mini && "lg:hidden")}>{A(l)}</span></a>); }
+        const o = shown(id);
+        return (<div key={id} data-testid={`nav-group-${id}`}>
+          <button type="button" aria-expanded={o} title={mini ? A(label) : undefined} data-testid={`nav-g-${id}`}
+            onClick={() => { if (mini) { setMini(false); if (!open.includes(id)) setOpen([...open, id]); return; }
+              let next: string[];
+              if (id === curGroup) { if (closedCur === id) { setClosedCur(""); next = open.includes(id) ? open : [...open, id]; } else { setClosedCur(id); next = open.filter((x) => x !== id); } }
+              else next = open.includes(id) ? open.filter((x) => x !== id) : [...open, id];
+              setOpen(next); try { localStorage.setItem("ms_admin_nav", JSON.stringify(next)); } catch { /* blocked */ } }}
+            className={cn("flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-start font-bold text-white hover:bg-white/10", keys.includes(cur) && !o && "bg-white/15", mini && "lg:justify-center lg:px-0")}>
+            <Icon className="size-[18px] shrink-0" /><span className={cn("flex-1", mini && "lg:hidden")}>{A(label)}</span>
+            {!o && badge(sum(keys))}<ChevronDown className={cn("size-4 shrink-0 opacity-70 transition-transform", o && "rotate-180", mini && "lg:hidden")} /></button>
+          <div className={cn("grid transition-[grid-template-rows] duration-200", o && !mini ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+            <div className="overflow-hidden"><div className="ms-5 grid gap-0.5 border-s border-white/15 py-1 ps-2">
+              {keys.map((k) => { const [, l] = byKey.get(k)!; return (<a key={k} href={`#${k}`} tabIndex={o ? 0 : -1} data-testid={`nav-${k}`} aria-current={cur === k ? "page" : undefined}
+                className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-[0.92rem]", cur === k ? "bg-white font-bold text-brand-700" : "text-brand-100 hover:bg-white/10 hover:text-white")}>
+                {A(l)}{badge(badges[k] || 0, k === "offers" ? "bg-bad" : "bg-accent")}</a>); })}</div></div></div>
+        </div>);
+      })}
+    </nav></>);
+}

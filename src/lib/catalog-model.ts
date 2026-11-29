@@ -1,7 +1,7 @@
 // One place for everything that describes products (D-54): features + their values (with colour codes),
 // brands, units, weight choices, price-per rule, pictures without photo and which shop filters show.
 // The product form, the shop filters, the product page and Excel all read from here.
-import type { Bi, Feature, FeatureValue, Product, Settings, CatalogRules } from "./types";
+import type { Bi, Feature, FeatureValue, Product, Promo, Settings, StaffConfig, CatalogRules } from "./types";
 
 // ---------- units (single source) ----------
 export type UnitId = "g" | "kg" | "ml" | "L" | "pc";
@@ -150,13 +150,82 @@ export function oldFor(p: Pick<Product, "variants" | "price" | "oldPrice">, v?: 
   return r2(o * ((v || p.variants[0]).uq || 1));
 }
 export const salePct = (p: Pick<Product, "variants" | "price" | "oldPrice">) => { const o = oldMainOf(p), m = mainPrice(p); return o && o > m ? Math.round((1 - m / o) * 100) : 0; };
-/** put on offer at a new price (keeps the real old price if it is already on offer) */
-export function startOffer<P extends Pick<Product, "variants" | "price" | "oldPrice">>(p: P, newMain: number): P {
+/** put on offer at a new price. The prices before the offer are kept in offer.restore so the offer can end by itself (D-56).
+ *  opts.until = end time (ms), opts.qty = how many units at this price (the offer stops when they are sold). */
+export function startOffer<P extends Pick<Product, "variants" | "price" | "oldPrice" | "offer" | "stock">>(p: P, newMain: number, opts: { until?: number | null; qty?: number | null } = {}): P {
+  const restore = restoreOf(p);
   const was = oldMainOf(p) && oldMainOf(p)! > newMain ? oldMainOf(p)! : mainPrice(p);
-  setMainPrice(p, r2(newMain)); p.oldPrice = was > newMain ? was : null; return p;
+  setMainPrice(p, r2(newMain)); p.oldPrice = was > newMain ? was : null;
+  const offer: NonNullable<Product["offer"]> = { ...(p.offer || {}) };
+  if (restore) offer.restore = restore;
+  if (opts.until !== undefined) { if (opts.until) offer.until = opts.until; else delete offer.until; }
+  if (opts.qty !== undefined) { if (opts.qty && opts.qty > 0) offer.floor = Math.max(0, (p.stock || 0) - opts.qty); else delete offer.floor; }
+  p.offer = p.oldPrice ? offer : undefined; if (!p.offer) delete p.offer;
+  return p;
 }
-/** end the offer: back to the old price */
-export function endOffer<P extends Pick<Product, "variants" | "price" | "oldPrice">>(p: P): P { const o = oldMainOf(p); if (o) setMainPrice(p, o); p.oldPrice = null; return p; }
+/** prices to go back to when the offer ends (the saved ones, or worked out from the old price for offers made before D-56) */
+export function restoreOf(p: Pick<Product, "variants" | "price" | "oldPrice" | "offer">): NonNullable<NonNullable<Product["offer"]>["restore"]> {
+  if (p.offer?.restore) return p.offer.restore;
+  const c = structuredClone({ variants: p.variants || [], price: p.price, oldPrice: p.oldPrice ?? null });
+  if (salePct(p)) { const o = oldMainOf(p)!; setMainPrice(c, o); c.oldPrice = null; }
+  return { price: c.price, oldPrice: c.oldPrice ?? null, variants: c.variants };
+}
+/** set the end time / discounted quantity of a running offer */
+export function setOfferLimits<P extends Pick<Product, "variants" | "price" | "oldPrice" | "offer" | "stock">>(p: P, until?: number | null, qty?: number | null): P {
+  if (!salePct(p)) return p; const o: NonNullable<Product["offer"]> = { ...(p.offer || {}), restore: restoreOf(p) };
+  if (until !== undefined) { if (until) o.until = until; else delete o.until; }
+  if (qty !== undefined) { if (qty && qty > 0) o.floor = Math.max(0, (p.stock || 0) - qty); else delete o.floor; }
+  p.offer = o; return p;
+}
+/** end the offer: back to the saved prices (or the old price) */
+export function endOffer<P extends Pick<Product, "variants" | "price" | "oldPrice" | "offer">>(p: P): P {
+  const r = p.offer?.restore;
+  if (r) { p.price = r.price; p.oldPrice = r.oldPrice; p.variants = structuredClone(r.variants || []); }
+  else { const o = oldMainOf(p); if (o) setMainPrice(p, o); p.oldPrice = null; }
+  delete p.offer; return p;
+}
+/** offer end time as "YYYY-MM-DDTHH:mm" for date inputs and Excel (UAE time) */
+export const untilText = (ms?: number) => (ms ? new Date(ms + 4 * 3600e3).toISOString().slice(0, 16).replace("T", " ") : "");
+/** "2026-12-02", "2026-12-02 18:30" or an Excel date cell ("2026-12-02T00:00:00.000Z") → ms. A date without a time (or 00:00) = end of that day, UAE time. */
+export const parseUntil = (v: string) => { const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?Z?)?)?$/); if (!m) return NaN;
+  const end = !m[4] || (+m[4] === 0 && +m[5] === 0); return Date.UTC(+m[1], +m[2] - 1, +m[3], end ? 23 : +m[4], end ? 59 : +m[5]) - 4 * 3600e3; };
+/** a date cell or text → "YYYY-MM-DD" (or "" when it is not a date) */
+export const dateOnly = (v: string) => { const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})/) || v.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (!m) return ""; return m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; };
+
+// ---------- promotion sections (D-56): like "1 AED deals" ----------
+export const DEFAULT_PROMOS: Promo[] = [
+  { id: "deals", name: { en: "Today's deals", ar: "عروض اليوم" }, emoji: "🔥", color: "#e8590c", kind: "manual", active: true, home: true, sort: 1 },
+  { id: "aed1", name: { en: "1 AED deals", ar: "عروض بدرهم" }, emoji: "🪙", color: "#f08c00", kind: "price", value: 1, active: true, home: true, sort: 2 },
+  { id: "under5", name: { en: "Under 5 AED", ar: "أقل من 5 دراهم" }, emoji: "💸", color: "#2b8a3e", kind: "price", value: 5, active: true, home: false, sort: 3 },
+  { id: "big", name: { en: "Big discounts", ar: "خصومات كبيرة" }, emoji: "🎯", color: "#c2255c", kind: "pct", value: 30, active: true, home: false, sort: 4 },
+];
+export const promosOf = (s: Settings): Promo[] => (s.offers?.promos?.length ? s.offers.promos : DEFAULT_PROMOS).slice().sort((a, b) => a.sort - b.sort);
+export const PROMO_KINDS: Record<Promo["kind"], Bi> = {
+  manual: { en: "Products I choose", ar: "منتجات أختارها" }, price: { en: "Offers at or under a price (AED)", ar: "عروض بسعر أو أقل (درهم)" }, pct: { en: "Offers with at least % off", ar: "عروض بخصم لا يقل عن %" },
+};
+/** products in a section (only active products on offer; manual sections keep the order they were added) */
+export function promoItems(pr: Promo, products: Product[]): Product[] {
+  const on = products.filter((p) => p.active && salePct(p) > 0);
+  if (pr.kind === "manual") return on.filter((p) => p.promos?.includes(pr.id));
+  if (pr.kind === "price") return on.filter((p) => mainPrice(p) <= (pr.value ?? 0) + 1e-9).sort((a, b) => mainPrice(a) - mainPrice(b));
+  return on.filter((p) => salePct(p) >= (pr.value ?? 0)).sort((a, b) => salePct(b) - salePct(a));
+}
+
+// ---------- ADMIN ONLY: batches + expiry (D-56). Nothing here is ever shown in the shop. ----------
+export const EXPIRY_DEFAULT = { warnDays: 5, steps: [{ days: 5, pct: 20 }, { days: 3, pct: 35 }, { days: 1, pct: 50 }], section: "deals" };
+export const expiryRules = (cfg: StaffConfig[]) => { const c = cfg.find((x) => x.id === "expiry"); return { ...EXPIRY_DEFAULT, ...(c || {}), steps: (c?.steps?.length ? c.steps : EXPIRY_DEFAULT.steps).slice().sort((a, b) => b.days - a.days) }; };
+/** whole days from today (UAE) to the expiry date; 0 = expires today, negative = expired */
+export function daysLeft(expires: string, now = Date.now()) {
+  const [a, b, c] = new Date(now + 4 * 3600e3).toISOString().slice(0, 10).split("-").map(Number); const today = Date.UTC(a, b - 1, c);
+  const [y, m, d] = expires.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - today) / 864e5);
+}
+/** suggested % off for days left (the step with the fewest days that still covers it) */
+export function suggestPct(days: number, steps: { days: number; pct: number }[]) {
+  const hit = steps.slice().sort((a, b) => a.days - b.days).find((s) => days <= s.days); return hit?.pct ?? 0;
+}
+/** end of the day before expiry, UAE time: the offer never runs on the expiry day */
+export const offerEndFor = (expires: string) => { const [y, m, d] = expires.split("-").map(Number); return Date.UTC(y, m - 1, d) - 4 * 3600e3 - 1; };
 
 /** how the "On sale" page looks (Admin → Offers) */
 export const OFFERS_DEFAULT = { title: { en: "Offers", ar: "العروض" }, text: { en: "Today's best prices at Masaarna", ar: "أفضل أسعار اليوم في مسارنا" }, emoji: "🏷️", color: "#c0392b", image: "" };

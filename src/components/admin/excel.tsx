@@ -23,6 +23,7 @@ export type XDef<T> = {
   keyOf: (x: T) => string;                         // id / code
   findKey: (row: Record<string, string>) => string;// key from an imported row ("" = new)
   blank: () => T;
+  prepare?: (x: T) => string | void;              // after all cells are read (e.g. turn offer columns into prices)
   validate?: (x: T) => string | null;              // error text or null
   save?: (x: T) => Promise<void>;                  // undefined = export only
   extraHelp?: [string, string][];                  // more lines on the help sheet [en, ar]
@@ -95,7 +96,7 @@ export async function readRows(file: File): Promise<string[][]> {
 }
 
 /** Template / Export / Import buttons + import dry-run window, for one list. */
-export function ExcelBar<T>({ def, rows, testid = "xl", only, labels = {} }: { def: XDef<T>; rows: T[]; testid?: string; only?: ("template" | "export" | "import" | "csv")[]; labels?: Partial<Record<"template" | "export" | "import" | "csv", string>> }) {
+export function ExcelBar<T>({ def, rows, exportRows, testid = "xl", only, labels = {} }: { def: XDef<T>; rows: T[]; exportRows?: T[]; testid?: string; only?: ("template" | "export" | "import" | "csv")[]; labels?: Partial<Record<"template" | "export" | "import" | "csv", string>> }) {
   const show = (k: "template" | "export" | "import" | "csv") => (!only || only.includes(k)) && (k === "csv" ? !!def.csv : k === "export" ? true : !!def.save);
   const { A } = useAdmin();
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [which, setWhich] = useState("");
@@ -115,6 +116,7 @@ export function ExcelBar<T>({ def, rows, testid = "xl", only, labels = {} }: { d
       const item = old ? structuredClone(old) : def.blank();
       for (const c of def.cols) { const v = row[c.key]; if (v === undefined || v === "" || !c.set) continue; const e = c.set(item, v); if (typeof e === "string") errs.push(`${A("Row")} ${n + 2} · ${c.key}: ${e}`); }
       if (!old) for (const c of def.cols) if (c.req && !row[c.key]) errs.push(`${A("Row")} ${n + 2} · ${c.key}: ${A("required")}`);
+      const pe = def.prepare?.(item); if (typeof pe === "string") errs.push(`${A("Row")} ${n + 2}: ${A(pe)}`);
       const bad = def.validate?.(item); if (bad) errs.push(`${A("Row")} ${n + 2}: ${A(bad)}`);
       (old ? upd : add).push(item);
     });
@@ -124,8 +126,8 @@ export function ExcelBar<T>({ def, rows, testid = "xl", only, labels = {} }: { d
   return (<>
     <span className="inline-flex flex-wrap gap-1.5" data-testid={testid}>
       {show("template") && <Btn variant="ghost" disabled={busy} onClick={() => { setWhich("template"); run(() => writeXlsx(def, [], true)); }} data-testid={`${testid}-template`}>{which === "template" && <RingStatus busy={busy} />}{which !== "template" && <FileSpreadsheet className="size-4" />}{A(labels.template || "Excel template")}</Btn>}
-      {show("export") && <Btn variant="ghost" disabled={busy} onClick={() => { setWhich("export"); run(() => writeXlsx(def, rows, false)); }} data-testid={`${testid}-export`}>{which === "export" && <RingStatus busy={busy} />}{which !== "export" && <Download className="size-4" />}{A(labels.export || "Export Excel")}</Btn>}
-      {show("csv") && <Btn variant="ghost" disabled={busy} onClick={() => { setWhich("csv"); run(async () => writeCsv(def, rows)); }} data-testid={`${testid}-csv`}>{which === "csv" && <RingStatus busy={busy} />}{which !== "csv" && <Download className="size-4" />}{A(labels.csv || "Export CSV")}</Btn>}
+      {show("export") && <Btn variant="ghost" disabled={busy} onClick={() => { setWhich("export"); run(() => writeXlsx(def, exportRows || rows, false)); }} data-testid={`${testid}-export`}>{which === "export" && <RingStatus busy={busy} />}{which !== "export" && <Download className="size-4" />}{A(labels.export || "Export Excel")}</Btn>}
+      {show("csv") && <Btn variant="ghost" disabled={busy} onClick={() => { setWhich("csv"); run(async () => writeCsv(def, exportRows || rows)); }} data-testid={`${testid}-csv`}>{which === "csv" && <RingStatus busy={busy} />}{which !== "csv" && <Download className="size-4" />}{A(labels.csv || "Export CSV")}</Btn>}
       {show("import") && <Btn variant="ghost" disabled={busy} onClick={() => { setPlan(null); setOpen(true); }} data-testid={`${testid}-import`}><Upload className="size-4" />{A(labels.import || "Upload Excel")}</Btn>}
     </span>
     {open && <Modal open onClose={() => setOpen(false)} title={`${A("Upload Excel")}: ${A(def.name)}`}

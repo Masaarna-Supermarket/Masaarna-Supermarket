@@ -112,3 +112,26 @@ with u as (update settings set data = data || '{"offers":{"emoji":"x"}}' where i
 select set_config('request.jwt.claims', '{"email":"owner@test.ae"}', false);
 with u as (update settings set data = data || '{"storeOpen":true}' where id = 1 returning 1) select count(*) = 1 from u;
 reset role; select data->'offers'->>'emoji' = '🔥' and data->'pages'->'about'->>'en' = 'Hi' from settings;
+\echo T29 batches + staff_config (D-56): customers can never read expiry data; staff read; only "Edit products" writes
+reset role; insert into batches values ('b1', '{"product":"p1","qty":5,"expires":"2026-12-01"}'); insert into staff_config values ('expiry', '{"warnDays":5}');
+set role anon; select set_config('request.jwt.claims','{}',false);
+select count(*) from batches;
+select count(*) from staff_config;
+set role authenticated; select set_config('request.jwt.claims', '{"email":"clerk@test.ae"}', false);
+select count(*) = 1 from batches;
+insert into batches values ('b2', '{}');
+select set_config('request.jwt.claims', '{"email":"owner@test.ae"}', false);
+with u as (insert into batches values ('b3', '{"product":"p1","qty":1,"expires":"2026-12-09"}') returning 1) select count(*) = 1 from u;
+\echo T30 offer ends by itself when its quantity is sold (floor) and when its time is over (restore exact prices)
+reset role;
+select id as pid from products where coalesce((data->>'stock')::int,0) >= 5 and coalesce(jsonb_array_length(data->'variants'),0) = 0 limit 1 \gset
+update products set data = data || jsonb_build_object('price', 2, 'oldPrice', 4, 'offer', jsonb_build_object('floor', (data->>'stock')::int - 2, 'restore', jsonb_build_object('price', 4, 'oldPrice', null, 'variants', '[]'::jsonb))) where id = :'pid';
+select (data->>'price')::numeric = 2 and data ? 'offer' from products where id = :'pid';
+update products set data = jsonb_set(data, '{stock}', to_jsonb((data->>'stock')::int - 2)) where id = :'pid';
+select (data->>'price')::numeric = 4 and not data ? 'offer' and data->'oldPrice' = 'null'::jsonb from products where id = :'pid';
+update products set data = data || jsonb_build_object('price', 3, 'oldPrice', 4, 'offer', jsonb_build_object('until', 1000, 'restore', jsonb_build_object('price', 4, 'oldPrice', null, 'variants', '[]'::jsonb))) where id = :'pid';
+select private.end_due_offers() >= 1;
+select (data->>'price')::numeric = 4 and not data ? 'offer' from products where id = :'pid';
+update products set data = data || jsonb_build_object('price', 3, 'oldPrice', 4, 'offer', jsonb_build_object('until', 9999999999999)) where id = :'pid';
+select private.end_due_offers() = 0;
+set role anon; select private.end_due_offers();

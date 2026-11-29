@@ -1,4 +1,5 @@
 "use client";
+import { promoItems, promosOf } from "@/lib/catalog-model";
 import { Arr } from "@/components/ui/Arr";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -170,6 +171,7 @@ export function Home() {
           <span className="rounded-full bg-accent px-3 py-1 text-sm text-white">{t("endsIn")} <Countdown /></span>
           <Link href={`/${lang}/sale/`} className="ms-auto font-bold text-accent">{t("seeAll")} <Arr /></Link></div>
         <ProductRail list={deals} /></section>),
+    promos: <PromoStrips />,
     tabs: (<section className="my-7">
         <div role="tablist" className="no-scrollbar mb-3.5 flex gap-1.5 overflow-x-auto">{([["popular", t("popular")], ["best", t("bestsellers")], ["new", t("newArrivals")]] as const).map(([k, n]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-${k}`}
@@ -186,4 +188,15 @@ export function Home() {
       {layout.map((b, i) => <EditBlock key={b.id} id={b.id} index={i} count={layout.length} hidden={b.hidden}>{blocks[b.id]}</EditBlock>)}
     </div>
   );
+}
+
+/** offer sections marked "show on home page" (Admin → Offers → Sections), each as a sliding row */
+function PromoStrips() {
+  const { lang, t, L } = useT(); const products = useShop((s) => s.products), settings = useShop((s) => s.settings);
+  const rows = useMemo(() => promosOf(settings).filter((p) => p.active && p.home).map((p) => [p, promoItems(p, products).filter((x) => x.stock > 0).slice(0, 14)] as const).filter(([, l]) => l.length > 0), [products, settings]);
+  if (!rows.length) return null;
+  return (<>{rows.map(([p, l]) => (<section key={p.id} className="my-7 rounded-2xl p-3.5" style={{ background: `linear-gradient(135deg, ${p.color}1f, #fff 70%)`, border: `1.5px solid ${p.color}55` }} data-testid={`promo-${p.id}`}>
+    <div className="mb-3 flex items-center gap-3"><h2 className="text-xl font-extrabold"><span aria-hidden>{p.emoji}</span> {L(p.name)}</h2>
+      <Link href={`/${lang}/sale/?s=${p.id}`} className="ms-auto font-bold" style={{ color: p.color }}>{t("seeAll")} <Arr /></Link></div>
+    <ProductRail list={[...l]} /></section>))}</>);
 }

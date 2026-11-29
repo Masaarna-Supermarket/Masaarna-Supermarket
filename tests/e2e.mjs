@@ -392,8 +392,8 @@ await at("br-row").first().getByTestId("br-rename").click(); await at("br-to").f
 ok(await admin.evaluate((b) => JSON.parse(localStorage.getItem("ms_products")).filter((p) => p.brand === b).length, b0 + " X") === nB && nB > 0, "Brands: rename updates every product");
 await at("ft-tab-filters").click(); ok(await at("fo-f:pack-type").count() === 1, "Shop filters list includes the new feature filter");
 // D-55 Offers page in admin: look + add / change / end offers; shop On sale page follows
-await admin.goto(BASE + "/en/admin/#offers"); await at("off-look-save").waitFor();
-await at("off-title-en").fill("Weekend deals"); await at("off-title-ar").fill("عروض الويكند"); await at("off-look-save").click(); await admin.waitForTimeout(300);
+await admin.goto(BASE + "/en/admin/#offers"); await at("off-tab-look").click(); await at("off-look-save").waitFor();
+await at("off-title-en").fill("Weekend deals"); await at("off-title-ar").fill("عروض الويكند"); await at("off-look-save").click(); await admin.waitForTimeout(300); await at("off-tab-on").click();
 await at("off-q").fill("almarai"); await at("off-pct").fill("20"); await at("off-hit").first().waitFor();
 const offName = (await at("off-hit").first().textContent()); await at("off-add").first().click(); await admin.waitForTimeout(400);
 ok(await at("off-row").count() >= 1, "Offers page: product put on offer (20% off)");
@@ -411,6 +411,45 @@ ok(/-25%/.test(await page.getByTestId("pdp").textContent()), "Shop shows −25% 
 await at("prow").first().locator('input[type="checkbox"]').check(); await at("bulkbar").locator("select").first().selectOption("endoffer"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
 const lo2 = await admin.evaluate((id) => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.id === id), loose2.id);
 ok(!lo2.oldPrice && JSON.stringify(lo2.variants) === JSON.stringify(loose2.variants), "Bulk end offer: prices exactly back");
+// D-56 sidebar accordion
+await admin.goto(BASE + "/en/admin/#offers"); await at("nav-groups").waitFor();
+ok(await at("nav-g-marketing").getAttribute("aria-expanded") === "true" && await at("nav-offers").getAttribute("aria-current") === "page", "Sidebar: the group of the open page is open, page marked");
+await at("nav-g-ops").click(); ok(await at("nav-g-ops").getAttribute("aria-expanded") === "true" && await at("nav-automation").isVisible(), "Sidebar: click a group → its pages show");
+await at("nav-g-ops").click(); ok(await at("nav-g-ops").getAttribute("aria-expanded") === "false", "Sidebar: click again → group closes");
+await at("nav-search").fill("coupon"); ok(await at("nav-marketing").isVisible() && await at("nav-g-sales").count() === 0, "Sidebar search finds “Collections, banners & coupons”"); await at("nav-search").fill("");
+// D-56 offers: add with section + end date + quantity; bulk; sale page sections; home strip
+await at("off-tab-on").click(); await at("off-q").fill("almarai"); await at("off-pct").fill("15"); await at("off-sec").selectOption("deals");
+await at("off-until").fill("2030-01-31"); await at("off-qty").fill("3"); await at("off-hit").first().waitFor(); await at("off-add").first().click(); await admin.waitForTimeout(400);
+const dealP = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.promos?.includes("deals")));
+ok(dealP && dealP.offer?.until > Date.UTC(2030, 0, 31) - 864e5 && dealP.offer.floor === Math.max(0, dealP.stock - 3) && dealP.offer.restore, "Offer saved with section, end date, quantity and the prices to go back to");
+await at("off-search").fill(dealP.name.en.slice(0, 12)); await at("off-row").first().getByTestId("off-check").check(); await at("off-bulk-act").selectOption("until"); await at("off-bulk-val").fill("2030-02-15"); await at("off-bulk-apply").click(); await admin.waitForTimeout(300);
+ok((await at("off-row").first().getByTestId("off-ends").textContent()).includes("2030-02-15"), "Offers bulk: set end date"); await at("off-search").fill("");
+await page.goto(BASE + "/en/sale/"); await page.getByTestId("promo-chips").waitFor(); await noBar();
+await page.getByTestId("promo-chip-deals").click(); await page.waitForTimeout(200);
+ok(/\b1\b/.test(await page.getByTestId("count").textContent()) && page.url().includes("s=deals"), "On sale page: section chip shows only that section");
+await page.goto(BASE + "/en/"); await page.getByTestId("home").waitFor(); await page.waitForTimeout(800);
+if (!(await page.getByTestId("promo-deals").count())) console.log("    home blocks:", await page.evaluate(() => [...document.querySelectorAll("[data-testid=home] > *")].map((e) => e.getAttribute("data-block") || e.firstElementChild?.getAttribute("data-testid")).join(",")), JSON.stringify(dealP).slice(0, 300));
+ok(await page.getByTestId("promo-deals").count() === 1, "Home: section marked “show on home page” appears as a row");
+await admin.goto(BASE + "/en/admin/#offers"); await at("off-tab-sections").click(); await at("sec-add").click(); await at("sec-name-en").fill("2 for less"); await at("sec-name-ar").fill("عرضين بأقل");
+await at("sec-kind").selectOption("pct"); await at("sec-value").fill("10"); await at("sec-save").click(); await admin.waitForTimeout(300);
+ok(await at("sec-2-for-less").count() === 1 && (await at("sec-2-for-less").textContent()).match(/[1-9]\d* Products/), "Sections: new rule-based section (10%+ off) fills by itself");
+// D-56 expiry (admin only): batch → warning → approve → offer ends the day before expiry
+const exp = await admin.evaluate(() => { const d = new Date(Date.now() + 4 * 3600e3 + 2 * 864e5); return d.toISOString().slice(0, 10); });
+const target = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.active && !x.oldPrice && !x.variants.length && x.stock >= 10));
+await at("off-tab-expiry").click(); await at("exp-private").waitFor(); await at("batch-add").click(); await at("batch-q").fill(target.code || target.name.en.slice(0, 10)); await at("batch-hit").first().click();
+await at("batch-qty").fill("6"); await at("batch-exp").fill(exp); await at("batch-save").click(); await admin.waitForTimeout(300);
+ok(await at("exp-row").count() >= 1 && (await at("exp-row").first().getByTestId("exp-pct").inputValue()) === "35", "Expiring soon: 2 days left → listed, suggested 35%");
+await admin.goto(BASE + "/en/admin/#dashboard"); ok(await at("dash-expiry").isVisible() && /1|2/.test(await at("nav-g-marketing").textContent()), "Dashboard + sidebar warn about it (admin only)");
+await at("dash-expiry").click(); await at("exp-approve").first().waitFor(); await at("exp-approve").first().click(); await admin.waitForTimeout(400);
+const tp = await admin.evaluate((id) => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.id === id), target.id);
+ok(Math.abs(tp.price - Math.round(target.price * 0.65 * 100) / 100) < 0.011 && tp.offer.floor === target.stock - 6 && tp.offer.until < Date.parse(exp + "T00:00:00+04:00") && tp.promos?.includes("deals"),
+  "Approve: −35%, only the batch quantity, ends before the expiry day, in “Today's deals”");
+// privacy: nothing about expiry anywhere in the shop
+const words = /expir|best before|short.?date|batch|انتهاء|صلاحية|دفعة/i;
+let leak = "";
+for (const u of [`/en/item/?id=${target.id}`, `/ar/item/?id=${target.id}`, "/en/sale/", "/ar/sale/", "/en/", "/ar/", "/en/checkout/"]) { await page.goto(BASE + u); await page.waitForTimeout(500);
+  const t = await page.locator("body").innerText(); if (words.test(t)) leak = u + ": " + t.match(words)[0]; }
+ok(!leak, "Customers never see anything about expiry or batches" + (leak ? ` (${leak})` : ""));
 await page.goto(BASE + "/ar/c/veg/"); await page.waitForSelector('[data-testid="card"]'); ok(!(await page.locator("body").innerText()).includes("Per KG"), "Arabic shop: loose items say «لكل كغ», never “Per KG”");
 // round trip: open + save without changes must not change prices, options or size (loose item and pack item)
 for (const pick of ["loose", "pack"]) {

@@ -10,6 +10,7 @@ import { mapsLink } from "@/lib/util";
 import { Btn, Kpi, Modal, Panel, StatusPill, ST_LABEL, Table, Tag, inputCls, useAdmin, useConfirm } from "./kit";
 import { ProductImage } from "../shop/bits";
 import { ExcelBar } from "./excel";
+import { useExpiring } from "./offers";
 import { CopyButton } from "@/components/ui/moments";
 import { customersDef, ordersDef } from "./excel-defs";
 
@@ -108,6 +109,7 @@ export function Dashboard() {
   const max = Math.max(1, ...days.map((x) => x.v));
   return (<>
     <h1 className="mb-4 text-2xl font-extrabold">{A("Dashboard")}</h1>
+    <ExpiryAlert />
     <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Kpi label="Sales today" value={money(sum(today), lang)} sub={`${today.length} orders`} />
       <Kpi label="Sales, 7 days" value={money(sum(week), lang)} sub={`${week.length} orders`} />
@@ -198,4 +200,15 @@ function AutoPanel({ o }: { o: Order }) {
       <CopyButton text={link} testid="driver-copy" label={A("Copy link")} done={A("Link copied")} />
       <small className="text-muted">{o.deliveredAt ? `✓ ${A("Delivered")}` : o.pickedAt ? `🚚 ${A("On the way")}` : ""}</small></div>}
   </div>);
+}
+
+/** ADMIN ONLY: items close to expiry that need an OK (Offers → Expiring soon). Shown to staff who edit products. */
+function ExpiryAlert() {
+  const { A, can } = useAdmin(); const rows = useExpiring(); if (!can("products.edit")) return null;
+  const due = rows.filter((r) => r.days >= 0 && !r.b.offered).length, gone = rows.filter((r) => r.days < 0).length;
+  if (!due && !gone) return null;
+  return (<a href="#offers" onClick={() => { try { sessionStorage.setItem("ms_offers_tab", "expiry"); } catch { /* blocked */ } }} data-testid="dash-expiry"
+    className="mb-4 flex items-center gap-3 rounded-2xl border-[1.5px] border-warn/50 bg-[#fff8e6] p-3.5 font-bold text-ink hover:bg-[#fff1cc]">
+    <span className="text-2xl" aria-hidden>⏳</span><span className="flex-1">{due > 0 && <>{due} {A("items close to expiry need your OK")}</>}{due > 0 && gone > 0 && " · "}{gone > 0 && <span className="text-bad">{gone} {A("expired: take off the shelf")}</span>}</span>
+    <small className="text-brand-700 underline">{A("Open")}</small></a>);
 }
