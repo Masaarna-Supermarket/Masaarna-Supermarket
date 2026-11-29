@@ -148,7 +148,15 @@ export const useShop = create<State>((set, get) => ({
   async saveSettings(patch) {
     const settings = { ...get().settings, ...patch };
     set({ settings });
-    if (sb) { const { adminPin: _p, staff: _s, ...pub } = settings; void _p; void _s; const { error } = await sb.from("settings").upsert({ id: 1, data: pub }); if (error) throw error; }
+    if (sb) {
+      // merge the change into what is saved now (D-55): only the changed parts are sent, so staff with one ability
+      // (pages, payments, marketing) never touch other settings, and two people saving different things don't overwrite each other
+      const { data: row, error: e1 } = await sb.from("settings").select("data").eq("id", 1).maybeSingle(); if (e1) throw e1;
+      const { adminPin: _p, staff: _s, ...pub } = { ...(row?.data || settings), ...patch } as Settings; void _p; void _s;
+      const { data: done, error } = row ? await sb.from("settings").update({ data: pub }).eq("id", 1).select("id") : await sb.from("settings").upsert({ id: 1, data: pub }).select("id");
+      if (error || !done?.length) throw new Error(!error || error.message.includes("SETTINGS_NOT_ALLOWED") ? "You can't change this setting (ask the owner for the ability)." : error.message);
+      set({ settings: { ...demoSettings, ...pub, ...{ adminPin: settings.adminPin, staff: settings.staff } } as Settings });
+    }
     else ls.set("settings", settings);
     get().addLog("settings.save", Object.keys(patch).join(", "));
   },

@@ -1,3 +1,4 @@
+import { salePct } from "./catalog-model";
 import { basePrice, PER_LABEL } from "./catalog-helpers";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -11,7 +12,7 @@ export const money = (v: number, lang: Lang) => {
   const n = Number(v || 0).toFixed(2);
   return lang === "ar" ? `${n} د.إ` : `AED ${n}`;
 };
-export const discountPct = (p: Product) => (p.oldPrice && p.oldPrice > p.price ? Math.round((1 - p.price / p.oldPrice) * 100) : 0);
+export const discountPct = (p: Product) => salePct(p); // per kg for loose items (D-55)
 export function unitPrice(p: Product, v: Variant | null, lang: Lang) {
   const price = v ? v.price : p.price, uq = v ? v.uq || p.uq : p.uq;
   if (p.unit && uq && !(uq === 1 && !v)) return translate(lang, "perUnit", { p: money(price / uq, lang), u: pick(lang, p.unit) });

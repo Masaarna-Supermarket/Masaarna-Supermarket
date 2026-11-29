@@ -11,7 +11,7 @@ import { DeliveryMap, type Pos } from "./DeliveryMap";
 import { useShop } from "@/lib/store";
 import { cartItems, totals, useCart } from "@/lib/cart";
 import { COUNTRIES, cn, dayLabel, distanceKm, makeSlots, money, normPhone, radiusKm, shopPos, validPhone, vatOf } from "@/lib/util";
-import { SumRows } from "./Overlays";
+import { CouponBox, SumRows } from "./Overlays";
 import { Empty } from "./ProductCard";
 
 const field = "w-full rounded-xl border-[1.5px] border-line bg-white px-3.5 py-2.5 outline-none focus:border-brand-500";
@@ -160,6 +160,7 @@ export function Checkout() {
           <h3 className="mb-2 text-lg font-extrabold">{t("orderSummary")}</h3>
           <div className="grid max-h-60 gap-1.5 overflow-auto text-sm">{items.map((x) => (<div key={x.p.id + (x.v?.id || "")} className="flex justify-between gap-3">
             <span>{x.qty} × {L(x.p.name)}{x.v ? ` (${L(x.v.label)})` : ""}</span><b className="whitespace-nowrap">{money(x.total, lang)}</b></div>))}</div>
+          <CouponBox subtotal={tt.subtotal} className="mt-3" />
           <hr className="my-3 border-line" /><SumRows tt={tt} />
           {short > 0 && <p className="mt-2 font-semibold text-warn">{t("belowMin", { m: money(tt.minOrder, lang), a: money(short, lang) })}</p>}
           <motion.button whileTap={{ scale: .97 }} disabled={busy} data-testid="place" data-ripple className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand-600 text-lg font-extrabold text-white hover:bg-brand-700 disabled:opacity-70">

@@ -2,7 +2,7 @@
 import { Arr } from "@/components/ui/Arr";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Heart, X, Trash2, Truck, MapPin, Grid2x2, Search, Home, ShoppingBasket, User } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -56,10 +56,9 @@ export function SumRows({ tt }: { tt: { subtotal: number; discount: number; deli
 export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
   const { lang, t, L } = useT();
   const products = useShop((s) => s.products), zones = useShop((s) => s.zones), coupons = useShop((s) => s.coupons), vat = useShop((s) => vatOf(s.settings));
-  const { lines, coupon, setCoupon, saveForLater, setQty } = useCart();
+  const { lines, coupon, saveForLater, setQty } = useCart();
   const items = useMemo(() => cartItems(lines, products), [lines, products]);
   const tt = totals(items, zones[0] || null, coupon, coupons, vat);
-  const [code, setCode] = useState("");
   if (!items.length) return <Empty emoji="🛒" title={t("emptyCart")} text={t("cartEmptyHint")}><Link href={`/${lang}/`} onClick={onNavigate} className="mt-2 rounded-full bg-brand-600 px-6 py-2.5 font-bold text-white">{t("startShopping")}</Link></Empty>;
   const left = tt.freeOver && tt.subtotal < tt.freeOver ? tt.freeOver - tt.subtotal : 0;
   return (
@@ -83,15 +82,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </AnimatePresence>
       {left > 0 && <TideBar pct={(tt.subtotal / tt.freeOver) * 100} testid="free-bar">{t("freeDeliveryLeft", { a: money(left, lang) })}</TideBar>}
-      <form className="flex items-center gap-2" data-testid="coupon" onSubmit={(e) => {
-        e.preventDefault();
-        const c = coupons.find((x) => x.active && x.code.toLowerCase() === code.trim().toLowerCase());
-        if (c) { setCoupon(c.code); toast.success(t("couponOk")); setCode(""); } else toast.error(t("couponBad"), { duration: 6000 });
-      }}>
-        {tt.couponOk || coupon ? (<><span className="font-bold text-good">✓ {coupon}</span><button type="button" onClick={() => setCoupon(null)} className="text-sm underline">{t("remove")}</button></>)
-          : (<><input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t("coupon")} aria-label={t("coupon")} className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2" />
-            <button className="rounded-full border-[1.5px] border-brand-600 px-4 py-2 text-sm font-bold text-brand-700">{t("apply")}</button></>)}
-      </form>
+      <CouponBox subtotal={tt.subtotal} />
       <div className="sticky -bottom-3.5 z-10 -mx-3.5 -mb-3.5 border-t border-line bg-white p-3.5 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgb(0_0_0/.06)]" data-testid="cart-foot"><SumRows tt={{ ...tt, delivery: 0 }} />
         <Link href={`/${lang}/checkout/`} onClick={onNavigate} data-testid="to-checkout" className="mt-3 flex min-h-12 items-center justify-center rounded-full bg-brand-600 font-extrabold text-white hover:bg-brand-700">{t("checkout")} <Arr /></Link></div>
     </div>
@@ -161,4 +152,26 @@ export function BottomNav() {
       <button onClick={() => ui({ cartOpen: true })} className={item} data-testid="bn-cart" data-cart-target><ShoppingBasket className="size-6" />{t("cart")}{badge(count)}</button>
     </nav>
   );
+}
+
+/** Coupon: apply, see what it saves, remove — same box in the cart and at checkout. */
+export function CouponBox({ subtotal, className }: { subtotal: number; className?: string }) {
+  const { lang, t } = useT();
+  const coupons = useShop((s) => s.coupons); const { coupon, setCoupon } = useCart(); const [code, setCode] = useState("");
+  const c = coupon ? coupons.find((x) => x.active && x.code === coupon) : null;
+  const short = c && subtotal < (c.minSubtotal || 0) ? c.minSubtotal - subtotal : 0;
+  const what = !c ? "" : c.type === "percent" ? `−${c.value}%` : c.type === "fixed" ? `−${money(c.value, lang)}` : t("freeDeliveryC");
+  const off = !!coupon && !c && coupons.length > 0;
+  useEffect(() => { if (off) setCoupon(null); }, [off, setCoupon]); // the shop switched this coupon off
+  // not a <form>: at checkout this box sits inside the order form (a nested form would place the order)
+  const apply = () => { const f = coupons.find((x) => x.active && x.code.toLowerCase() === code.trim().toLowerCase());
+    if (f) { setCoupon(f.code); toast.success(t("couponOk")); setCode(""); } else toast.error(t("couponBad"), { duration: 6000 }); };
+  return (<div className={cn("grid gap-1.5", className)} data-testid="coupon">
+    {c ? (<div className={cn("flex items-center gap-2 rounded-xl border-[1.5px] border-dashed px-3 py-2", short ? "border-warn bg-[#fff4e5]" : "border-good bg-green-50")} data-testid="coupon-on">
+      <span className="text-lg" aria-hidden>🏷️</span><span className="flex-1"><b className="font-mono">{c.code}</b> <span className={short ? "text-warn" : "text-good"}>{what}</span>
+        {short > 0 && <small className="block text-warn" data-testid="coupon-short">{t("couponNeeds", { a: money(short, lang) })}</small>}</span>
+      <button type="button" onClick={() => { setCoupon(null); toast(t("couponRemoved")); }} className="rounded-full px-3 py-1 text-sm font-bold underline" data-testid="coupon-remove">{t("remove")}</button></div>)
+      : (<div className="flex items-center gap-2"><input value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } }} enterKeyHint="go" placeholder={t("coupon")} aria-label={t("coupon")} className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2" data-testid="coupon-input" />
+        <button type="button" onClick={apply} className="rounded-full border-[1.5px] border-brand-600 px-4 py-2 text-sm font-bold text-brand-700" data-testid="coupon-apply">{t("apply")}</button></div>)}
+  </div>);
 }

@@ -9,7 +9,7 @@ import type { Product } from "@/lib/types";
 import { cn, discountPct, money, unitPrice, vatOf } from "@/lib/util";
 import { AddButton, ProductImage, WaIcon, WishButton, productHref } from "./bits";
 import { BUILT } from "@/lib/built";
-import { detailRows, featuresOf, sizeText } from "@/lib/catalog-model";
+import { detailRows, featuresOf, oldFor, sizeText } from "@/lib/catalog-model";
 
 export function ProductDetail({ p, full }: { p: Product; full: boolean }) {
   const settingsVat = useShop((x) => x.settings);
@@ -50,7 +50,7 @@ export function ProductDetail({ p, full }: { p: Product; full: boolean }) {
         ) : sizeText(p, lang) ? <div className="text-muted">{sizeText(p, lang)}</div> : null}
         <div className="mt-2 flex items-baseline gap-2.5">
           <b className="text-3xl text-brand-700" data-testid="price">{money(v ? v.price : p.price, lang)}</b>
-          {p.oldPrice && <s className="text-muted">{money(p.oldPrice, lang)}</s>}
+          {oldFor(p, v) && <s className="text-muted">{money(oldFor(p, v)!, lang)}</s>}
           {vatOf(settingsVat) > 0 && <small className="text-muted">{t("inclVat")}</small>}
         </div>
         <div className="text-sm text-muted">{unitPrice(p, v, lang)}</div>

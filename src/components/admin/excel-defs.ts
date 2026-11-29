@@ -5,7 +5,7 @@ import { fmtSlot } from "./util";
 import { xbool, xnum, type XCol, type XDef } from "./excel";
 import { setPins } from "./collections";
 import type { ListKey } from "@/lib/catalog-helpers";
-import { SOLD_AS, UNIT_DEFS, featIds, featuresOf, inputToNet, netToInput, soldAsOf, type SoldAs, type UnitId } from "@/lib/catalog-model";
+import { SOLD_AS, UNIT_DEFS, mainPrice, oldMainOf, setMainPrice, featIds, featuresOf, inputToNet, netToInput, soldAsOf, type SoldAs, type UnitId } from "@/lib/catalog-model";
 import type { Feature } from "@/lib/types";
 const listsOf = (id: string) => (["popular", "best", "new"] as const).filter((k) => (useShop.getState().settings.collections?.[k]?.pins || []).includes(id));
 
@@ -24,10 +24,11 @@ export function productsDef(): XDef<Product> {
     name: "Products", file: "masaarna-products", keyOf: (p) => p.id,
     findKey: (r) => { const ps = useShop.getState().products; return (r.id && ps.find((p) => p.id === r.id)?.id) || (r.code && ps.find((p) => p.code === r.code)?.id) || (r.barcode && ps.find((p) => p.barcode === r.barcode)?.id) || ""; },
     blank: () => ({ id: "", slug: "", name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: cats[0]?.id || "", brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: SOLD_AS.pack.unit, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 50, sold: 0, createdAt: Date.now() }),
-    validate: (p) => (!p.name.en && !p.name.ar ? "Name is required" : !(p.price > 0) ? "Price must be more than 0" : null),
+    validate: (p) => (!p.name.en && !p.name.ar ? "Name is required" : p.active && !(p.price > 0) ? "Price must be more than 0" : null), // hidden items may have no price yet
     save: async (p) => {
-      if (!p.slug) p.slug = slugify(p.name.en || p.name.ar) + "-" + Math.random().toString(36).slice(2, 6); p.tags = (p.tags || []).filter((t) => t !== "ar-draft" || !p.name.ar);
+      if (!p.slug) p.slug = slugify(p.name.en || p.name.ar) + "-" + Math.random().toString(36).slice(2, 6); 
       if (p.net && !(p.net.qty > 0)) delete p.net;
+      delete (p as Product & { _nq?: number })._nq; delete (p as Product & { _nu?: string })._nu; // helpers used while reading net_qty / net_unit
       const lists = (p as Product & { _lists?: string[] })._lists; delete (p as Product & { _lists?: string[] })._lists;
       await save("products")(p);
       if (lists) { const st = useShop.getState(); const id = p.id || st.products.find((x) => x.slug === p.slug)?.id; if (id) await st.saveSettings({ collections: setPins(st.settings, id, lists as ListKey[]) }); }
@@ -40,14 +41,14 @@ export function productsDef(): XDef<Product> {
       ...bi<Product>("name", "Name", "الاسم", (p) => p.name, true, ["Almarai Juice Mixed Fruit 1.4L", "عصير المراعي فواكه مشكلة 1.4 لتر"]),
       { key: "category", en: "Category id", ar: "رقم القسم", get: (p) => p.cat, set: (p, v) => { const c = cats.find((c) => c.id === v || [c.name.en, c.name.ar].some((n) => n.toLowerCase() === v.toLowerCase())); if (!c) return `unknown category "${v}"`; p.cat = c.id; }, list: cats.map((c) => c.id), req: true, example: [cats[0]?.id || "fruits", ""] },
       { key: "brand", en: "Brand", ar: "الماركة", get: (p) => p.brand, set: (p, v) => { p.brand = v; }, example: ["Almarai", ""] },
-      { key: "price", en: "Price (AED)", ar: "السعر (درهم)", get: (p) => p.price, req: true, example: [8.5, ""],
-        set: (p, v) => { const n = num(0.01)(v); if (n === null) return "price must be a number above 0";
-          if (p.variants.length && p.price > 0) { const f = n / (p.variants.find((x) => x.uq === 1)?.price || p.price); p.variants = p.variants.map((x) => ({ ...x, price: Math.round(x.price * f * 100) / 100 })); p.price = p.variants[0].price; } else p.price = n; p.demoPrice = false; } },
-      { key: "old_price", en: "Old price (shows as sale, optional)", ar: "السعر القديم (يظهر كخصم، اختياري)", get: (p) => p.oldPrice ?? "", set: (p, v) => { p.oldPrice = num(0)(v) || null; }, example: [10, ""] },
+      { key: "price", en: "Price (AED). Loose items with weight options: price per kg / L", ar: "السعر (درهم). المنتجات بالوزن: السعر لكل كغ / لتر", get: (p) => mainPrice(p), req: true, example: [8.5, ""],
+        set: (p, v) => { const n = num(0)(v); if (n === null) return "price must be a number (0 only for hidden items)";
+          if (Math.abs(n - mainPrice(p)) < 0.005) return; setMainPrice(p, n); p.demoPrice = false; } },
+      { key: "old_price", en: "Old price = shows as offer (optional). Loose items: per kg / L", ar: "السعر القديم = يظهر كعرض (اختياري). المنتجات بالوزن: لكل كغ / لتر", get: (p) => oldMainOf(p) ?? "", set: (p, v) => { const n = num(0)(v) || null; if (n === oldMainOf(p)) return; p.oldPrice = n; }, example: [10, ""] },
       { key: "stock", en: "Stock (units)", ar: "المخزون (وحدات)", get: (p) => p.stock, set: (p, v) => { const n = num(0)(v); if (n === null) return "stock must be 0 or more"; p.stock = Math.floor(n); }, example: [24, ""] },
       { key: "size", en: "Size text (e.g. 1.4 L)", ar: "الحجم (مثل 1.4 لتر)", get: (p) => p.size, set: (p, v) => { p.size = v; }, example: ["1.4 L", ""] },
       { key: "sold_as", en: "Sold as: pack, kg (loose by weight) or L (loose by volume)", ar: "يباع كـ: pack (عبوة) أو kg (بالوزن) أو L (بالحجم)", get: (p) => soldAsOf(p), aliases: ["unit"],
-        set: (p, v) => { const k = ({ pc: "pack", g100: "kg" } as Record<string, string>)[v] || v; if (!(k in SOLD_AS)) return "sold_as must be pack, kg or L"; p.unit = SOLD_AS[k as SoldAs].unit; p.uq = 1; }, list: Object.keys(SOLD_AS), example: ["pack", ""] },
+        set: (p, v) => { const k = ({ pc: "pack", g100: "kg" } as Record<string, string>)[v] || v; if (!(k in SOLD_AS)) return "sold_as must be pack, kg or L"; if (k === soldAsOf(p)) return; p.unit = SOLD_AS[k as SoldAs].unit; p.uq = 1; }, list: Object.keys(SOLD_AS), example: ["pack", ""] },
       { key: "image", en: "Photo link (https://…)", ar: "رابط الصورة", get: (p) => p.image, set: (p, v) => { if (!/^https?:\/\//.test(v)) return "photo must be a https:// link"; p.image = v; }, example: ["https://…/photo.webp", ""], width: 34 },
       ...bi<Product>("desc", "Description", "الوصف", (p) => p.desc),
       { key: "tags", en: "Tags, comma separated", ar: "وسوم مفصولة بفاصلة", get: (p) => (p.tags || []).join(", "), set: (p, v) => { p.tags = v.split(",").map((t) => t.trim()).filter(Boolean); }, example: ["juice, family", ""] },
@@ -149,8 +150,8 @@ export function bannersDef(): XDef<Banner> {
       { key: "link", en: "Link: sale, c/<category id> or item/?id=<product id>", ar: "الرابط: sale أو c/رقم القسم", get: (b) => b.link, set: (b, v) => { b.link = v.replace(/^#?\//, ""); }, example: ["sale", ""] },
       { key: "picture", en: "Background picture link (optional)", ar: "رابط صورة الخلفية (اختياري)", get: (b) => b.style?.image || "", set: (b, v) => { st(b).image = v; if (st(b).preset !== "video") st(b).preset = "image"; }, width: 34, example: ["", ""] },
       { key: "video", en: "Video link: YouTube, Vimeo or MP4 (optional)", ar: "رابط فيديو: يوتيوب أو فيميو أو MP4 (اختياري)", get: (b) => b.style?.video || "", set: (b, v) => { st(b).video = v; st(b).preset = "video"; }, width: 34, example: ["", ""] },
-      { key: "picture_size", en: "contain = whole picture, cover = fill", ar: "contain = الصورة كاملة، cover = ملء", get: (b) => b.style?.fit || "contain", set: (b, v) => { if (!["contain", "cover"].includes(v)) return "contain or cover"; st(b).fit = v as "contain" | "cover"; }, list: ["contain", "cover"], example: ["contain", ""] },
-      { key: "show_text", en: "Show title & buttons on picture: 1/0", ar: "إظهار العنوان والأزرار: 1/0", get: (b) => (b.style?.textOn === false ? 0 : 1), set: (b, v) => { st(b).textOn = xbool(v); }, list: ["1", "0"], example: [1, ""] },
+      { key: "picture_size", en: "contain = whole picture, cover = fill", ar: "contain = الصورة كاملة، cover = ملء", get: (b) => b.style?.fit || "contain", set: (b, v) => { if (!["contain", "cover"].includes(v)) return "contain or cover"; if (v === (b.style?.fit || "contain")) return; st(b).fit = v as "contain" | "cover"; }, list: ["contain", "cover"], example: ["contain", ""] },
+      { key: "show_text", en: "Show title & buttons on picture: 1/0", ar: "إظهار العنوان والأزرار: 1/0", get: (b) => (b.style?.textOn === false ? 0 : 1), set: (b, v) => { if (xbool(v) === (b.style?.textOn !== false)) return; st(b).textOn = xbool(v); }, list: ["1", "0"], example: [1, ""] },
       { key: "sort", en: "Order (small first)", ar: "الترتيب", get: (b) => b.sort, set: (b, v) => { b.sort = num(0)(v) ?? b.sort; }, example: [1, ""] },
       active<Banner>(),
     ],

@@ -1,6 +1,6 @@
 "use client";
 import { isNew } from "@/lib/catalog-helpers";
-import { sizeText } from "@/lib/catalog-model";
+import { oldFor, sizeText } from "@/lib/catalog-model";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -40,7 +40,7 @@ export function ProductCard({ p, priority = false }: { p: Product; priority?: bo
         <div className="mt-0.5 text-xs text-muted">{v ? `${L(v.label)} · ${t("chooseAmount")}` : sizeText(p, lang)}</div>
         <div className="mt-1 flex items-baseline gap-2">
           <b className="text-lg text-brand-700">{money(v ? v.price : p.price, lang)}</b>
-          {p.oldPrice && <s className="text-xs text-muted">{money(p.oldPrice, lang)}</s>}
+          {oldFor(p) && <s className="text-xs text-muted">{money(oldFor(p)!, lang)}</s>}
         </div>
         <div className="min-h-[1.2em] text-[11px] text-muted" data-unit-price>{unitPrice(p, v, lang)}</div>
         {p.stock > 0 && p.stock <= 3 && <div className="text-xs font-bold text-warn" data-testid="low-left">{t("only", { n: p.stock })}</div>}

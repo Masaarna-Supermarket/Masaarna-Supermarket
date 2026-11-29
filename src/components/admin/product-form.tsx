@@ -10,7 +10,7 @@ import { Btn, Fields, Modal, Switch, inputCls, useAdmin, useForm, type FieldDef 
 import { MediaInput } from "../media/MediaLibrary";
 import { AR } from "./i18n";
 import { basePrice, EMOJI_CHOICES, LIST_KEYS, netOf, PER_LABEL, suggestEmoji, type ListKey } from "@/lib/catalog-helpers";
-import { SOLD_AS, UNIT_DEFS, brandList, featIds, featuresFor, featuresOf, inputToNet, netLabel, netToInput, perKgOf, rulesOf, soldAsOf, weightLabel, weightVariants, weightsOf, type SoldAs, type UnitId } from "@/lib/catalog-model";
+import { SOLD_AS, UNIT_DEFS, oldMainOf, brandList, featIds, featuresFor, featuresOf, inputToNet, netLabel, netToInput, perKgOf, rulesOf, soldAsOf, weightLabel, weightVariants, weightsOf, type SoldAs, type UnitId } from "@/lib/catalog-model";
 import { LIST_NAMES, setPins } from "./collections";
 import { slugify } from "./excel-defs";
 
@@ -37,7 +37,7 @@ export function ProductModal({ p, onClose }: { p: Product | "new" | null; onClos
   const pinsOf = (id: string) => LIST_KEYS.filter((k) => (shop.settings.collections?.[k]?.pins || []).includes(id));
   const init = (): PForm => {
     const s = src!; const sold = soldAsOf(s); const ws = weightsOf(s); const ni = netToInput(s.net);
-    return { ...s, feat: { ...(s.feat || {}) }, soldAs: sold, netQty: ni.qty, netUnit: ni.unit, weights: ws && ws.length ? ws : sold === "pack" ? [] : [1000], custom: sold !== "pack" && ws === null,
+    return { ...s, oldPrice: oldMainOf(s), feat: { ...(s.feat || {}) }, soldAs: sold, netQty: ni.qty, netUnit: ni.unit, weights: ws && ws.length ? ws : sold === "pack" ? [] : [1000], custom: sold !== "pack" && ws === null,
       customTxt: (s.variants || []).map((x) => [x.label.en, x.label.ar, x.price, x.uq ?? ""].join(" | ")).join("\n"), perKg: sold === "pack" ? "" : String(perKgOf(s)),
       tagsTxt: (s.tags || []).join(", "), lists: s.id ? pinsOf(s.id) : [] };
   };

@@ -98,5 +98,6 @@ export type Settings = {
   autoMode?: "both" | "events"; // events = statuses only move on real events (Phenix invoice, driver, payment); both = timers as backup
   driverPhone?: string;          // WhatsApp number the driver link is sent to
   catalog?: CatalogRules; // D-54
+  offers?: { title?: Bi; text?: Bi; emoji?: string; color?: string; image?: string }; // On sale page look (D-55)
   shopLat?: number; shopLng?: number; deliveryRadiusKm?: number; // delivery only inside this circle (0 = no limit), D-47
 };

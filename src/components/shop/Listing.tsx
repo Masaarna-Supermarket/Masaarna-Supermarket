@@ -13,7 +13,8 @@ import { cn, discountPct, searchProducts } from "@/lib/util";
 import { collection, isNew, sizeKind, valueKey, type ListKey } from "@/lib/catalog-helpers";
 import { ProductGrid } from "./ProductCard";
 import type { Feature, Product } from "@/lib/types";
-import { featIds, featuresOf, filterOrder } from "@/lib/catalog-model";
+import { featIds, featuresOf, filterOrder, offersOf } from "@/lib/catalog-model";
+import { OffersHero } from "./OffersHero";
 
 export function Crumbs({ items }: { items: [string, string?][] }) {
   return (<nav aria-label="breadcrumb" className="mt-4 flex flex-wrap gap-1.5 text-sm text-muted">{items.map(([n, h], i) => (
@@ -141,8 +142,9 @@ export function Listing({ kind, catId, q, listKey }: { kind: "cat" | "sale" | "s
 
   return (
     <div className="mx-auto max-w-[1280px] px-4">
-      <Crumbs items={[[t("home"), `/${lang}/`], [kind === "cat" ? L(cat?.name) : kind === "sale" ? t("onSale") : kind === "list" ? listName : t("search")]]} />
-      <div className="flex flex-wrap items-baseline gap-3"><h1 className="my-3 text-2xl font-extrabold sm:text-3xl">{title}</h1><span className="text-muted" data-testid="count">{t("results", { n: list.length })}</span></div>
+      <Crumbs items={[[t("home"), `/${lang}/`], [kind === "cat" ? L(cat?.name) : kind === "sale" ? offersOf(settings).title[lang] : kind === "list" ? listName : t("search")]]} />
+      {kind === "sale" ? <div className="my-3"><OffersHero o={offersOf(settings)} lang={lang} /><span className="mt-2 block text-muted" data-testid="count">{t("results", { n: list.length })}</span></div>
+        : <div className="flex flex-wrap items-baseline gap-3"><h1 className="my-3 text-2xl font-extrabold sm:text-3xl">{title}</h1><span className="text-muted" data-testid="count">{t("results", { n: list.length })}</span></div>}
       {kind === "list" && <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">{(["popular", "best", "new"] as ListKey[]).map((k) => (
         <Link key={k} href={`/${lang}/list/?k=${k}`} className={cn("whitespace-nowrap rounded-full border px-4 py-1.5 font-bold", k === listKey ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>
           {k === "best" ? t("bestsellers") : k === "new" ? t("newArrivals") : t("popular")}</Link>))}</div>}

@@ -125,3 +125,39 @@ export function weightsOf(p: Pick<Product, "variants" | "price">): number[] | nu
   return ok ? p.variants.map((v) => Math.round((v.uq || 0) * 1000)) : null;
 }
 export const perKgOf = (p: Pick<Product, "variants" | "price">) => { const v = p.variants?.find((x) => x.uq === 1) || p.variants?.[0]; return v ? Math.round((v.price / (v.uq || 1)) * 100) / 100 : p.price; };
+
+/** the one "price" number for a product: pack price, or price per kg / L for loose items with weight options */
+export const mainPrice = (p: Pick<Product, "variants" | "price">) => (p.variants?.length ? perKgOf(p) : p.price);
+/** set that number: loose items keep their weight options and all their prices move together (D-54 recheck) */
+export function setMainPrice<P extends Pick<Product, "variants" | "price">>(p: P, n: number): P {
+  if (p.variants?.length) { const f = perKgOf(p) > 0 ? n / perKgOf(p) : 0;
+    p.variants = p.variants.map((x) => ({ ...x, price: Math.round((x.uq ? n * x.uq : x.price * f) * 100) / 100 })); p.price = p.variants[0].price; }
+  else p.price = n;
+  return p;
+}
+
+// ---------- offers / old price (D-55) ----------
+const r2 = (n: number) => Math.round(n * 100) / 100;
+/** old price in the same unit as mainPrice (per kg / L for loose items). Older data kept it per first option (250 g): converted here. */
+export function oldMainOf(p: Pick<Product, "variants" | "price" | "oldPrice">): number | null {
+  if (!p.oldPrice) return null;
+  if (p.variants?.length) { const m = mainPrice(p), u = p.variants[0].uq || 1; return p.oldPrice < m && u !== 1 ? r2(p.oldPrice / u) : p.oldPrice; }
+  return p.oldPrice;
+}
+/** old price to show next to a price (the chosen option, or the first one on cards) */
+export function oldFor(p: Pick<Product, "variants" | "price" | "oldPrice">, v?: { uq?: number } | null): number | null {
+  const o = oldMainOf(p); if (!o) return null; if (!p.variants?.length) return o;
+  return r2(o * ((v || p.variants[0]).uq || 1));
+}
+export const salePct = (p: Pick<Product, "variants" | "price" | "oldPrice">) => { const o = oldMainOf(p), m = mainPrice(p); return o && o > m ? Math.round((1 - m / o) * 100) : 0; };
+/** put on offer at a new price (keeps the real old price if it is already on offer) */
+export function startOffer<P extends Pick<Product, "variants" | "price" | "oldPrice">>(p: P, newMain: number): P {
+  const was = oldMainOf(p) && oldMainOf(p)! > newMain ? oldMainOf(p)! : mainPrice(p);
+  setMainPrice(p, r2(newMain)); p.oldPrice = was > newMain ? was : null; return p;
+}
+/** end the offer: back to the old price */
+export function endOffer<P extends Pick<Product, "variants" | "price" | "oldPrice">>(p: P): P { const o = oldMainOf(p); if (o) setMainPrice(p, o); p.oldPrice = null; return p; }
+
+/** how the "On sale" page looks (Admin → Offers) */
+export const OFFERS_DEFAULT = { title: { en: "Offers", ar: "العروض" }, text: { en: "Today's best prices at Masaarna", ar: "أفضل أسعار اليوم في مسارنا" }, emoji: "🏷️", color: "#c0392b", image: "" };
+export const offersOf = (s: Settings) => ({ ...OFFERS_DEFAULT, ...(s.offers || {}), title: { ...OFFERS_DEFAULT.title, ...(s.offers?.title || {}) }, text: { ...OFFERS_DEFAULT.text, ...(s.offers?.text || {}) } });

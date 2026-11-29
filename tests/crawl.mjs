@@ -21,7 +21,7 @@ const problems = []; let checked = 0;
 
 const SHOP = ["", "c/drinks/", "c/fruits/", "sale/", "search/?q=milk", "list/?k=popular", "list/?k=best", "list/?k=new", "item/?id=FIRST", "p/fresh-banana-27018/", "favourites/",
   "checkout/", "track/", "account/", "stores/", "page/about/", "page/terms/", "page/privacy/", "page/returns/", "driver/?t=none", "nope-404/"];
-const ADMIN = ["dashboard", "orders", "products", "categories", "features", "customers", "delivery", "automation", "marketing", "media", "payments", "content", "integrations", "staff", "settings", "log"];
+const ADMIN = ["dashboard", "orders", "products", "categories", "features", "customers", "delivery", "automation", "marketing", "offers", "media", "payments", "content", "integrations", "staff", "settings", "log"];
 
 for (const [dev, vp] of [["desktop", { width: 1366, height: 900 }], ["phone", { width: 390, height: 844, isMobile: true, hasTouch: true }]]) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch });

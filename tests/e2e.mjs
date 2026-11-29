@@ -79,7 +79,7 @@ const lines = await tid("drawer").getByTestId("cart-line").count();
 await tid("drawer").getByTestId("later").first().click(); await page.waitForTimeout(500);
 ok(await tid("drawer").getByTestId("cart-line").count() === lines - 1, "Save for later moves a line to favourites");
 await tid("coupon").locator("input").fill("welcome10"); await tid("coupon").locator("button").click();
-await page.waitForSelector("text=✓ WELCOME10"); ok(true, "Coupon applied");
+ok(await tid("coupon-on").filter({ hasText: "WELCOME10" }).waitFor({ timeout: 4000 }).then(() => true, () => false), "Coupon applied in the cart");
 await shot(page, "04-cart");
 // someone else bought the last unit of the first basket item while it sat in this basket
 await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("ms_cart")); const id = c.state.lines[0].id;
@@ -87,6 +87,10 @@ await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("ms_cart")
 await tid("to-checkout").click(); await tid("checkout").waitFor();
 ok(await tid("basket-changed").isVisible(), "Checkout re-checks stock: sold-out item removed with a clear message");
 ok(await page.locator('select[name="cc"]').inputValue() === "+971", "Phone country defaults to +971");
+{ const sm = tid("summary"); ok(await sm.getByTestId("coupon-on").filter({ hasText: "WELCOME10" }).isVisible() && /WELCOME10/.test(await sm.textContent()), "Checkout shows the applied coupon and its discount");
+  await sm.getByTestId("coupon-remove").click(); ok(await sm.getByTestId("coupon-input").isVisible() && !/WELCOME10/.test(await sm.textContent()), "Checkout: remove coupon → discount gone");
+  await sm.getByTestId("coupon-input").fill("welcome10"); await sm.getByTestId("coupon-apply").click(); await page.waitForTimeout(200);
+  ok(await sm.getByTestId("coupon-on").isVisible(), "Checkout: apply coupon again"); }
 ok(await page.locator('input[type="checkbox"]').count() === 0, "No hidden terms checkbox to miss");
 await tid("place").click();
 ok(await tid("err-summary").isVisible(), "Clear error box when something is missing");
@@ -387,6 +391,26 @@ const nB = await admin.evaluate((b) => JSON.parse(localStorage.getItem("ms_produ
 await at("br-row").first().getByTestId("br-rename").click(); await at("br-to").fill(b0 + " X"); await at("br-save").click(); await admin.waitForTimeout(500);
 ok(await admin.evaluate((b) => JSON.parse(localStorage.getItem("ms_products")).filter((p) => p.brand === b).length, b0 + " X") === nB && nB > 0, "Brands: rename updates every product");
 await at("ft-tab-filters").click(); ok(await at("fo-f:pack-type").count() === 1, "Shop filters list includes the new feature filter");
+// D-55 Offers page in admin: look + add / change / end offers; shop On sale page follows
+await admin.goto(BASE + "/en/admin/#offers"); await at("off-look-save").waitFor();
+await at("off-title-en").fill("Weekend deals"); await at("off-title-ar").fill("عروض الويكند"); await at("off-look-save").click(); await admin.waitForTimeout(300);
+await at("off-q").fill("almarai"); await at("off-pct").fill("20"); await at("off-hit").first().waitFor();
+const offName = (await at("off-hit").first().textContent()); await at("off-add").first().click(); await admin.waitForTimeout(400);
+ok(await at("off-row").count() >= 1, "Offers page: product put on offer (20% off)");
+await page.goto(BASE + "/en/sale/"); await page.getByTestId("offers-hero").waitFor(); await noBar();
+ok((await page.getByTestId("offers-hero").textContent()).includes("Weekend deals") && (await page.getByTestId("grid").textContent()).includes(offName.split("AED")[0].trim().slice(0, 12)), "Shop On sale page: new title + the new offer listed");
+await admin.goto(BASE + "/en/admin/#offers"); await at("off-row").first().waitFor(); const nOff = await at("off-row").count();
+await at("off-row").first().getByTestId("off-end").click(); await admin.waitForTimeout(400); ok(await at("off-row").count() === nOff - 1, "Offers page: end offer → price back, removed from the list");
+const loose2 = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.variants.length === 3 && x.active && !x.oldPrice));
+await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor(); await admin.getByPlaceholder("Search products…").fill(loose2.id); await admin.waitForTimeout(200);
+await at("prow").first().locator('input[type="checkbox"]').check(); await at("bulkbar").locator("select").first().selectOption("offer"); await at("bulkbar").locator('input[type="number"]').fill("25"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
+const lo = await admin.evaluate((id) => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.id === id), loose2.id);
+ok(lo.variants.length === 3 && Math.abs(lo.variants[2].price - loose2.variants[2].price * 0.75) < 0.02 && Math.abs(lo.oldPrice - loose2.variants[2].price) < 0.02, "Bulk offer 25% on a loose item: all weights −25%, old price per kg kept");
+await page.goto(BASE + "/en/item/?id=" + loose2.id); await page.getByTestId("pdp").waitFor();
+ok(/-25%/.test(await page.getByTestId("pdp").textContent()), "Shop shows −25% on the loose item");
+await at("prow").first().locator('input[type="checkbox"]').check(); await at("bulkbar").locator("select").first().selectOption("endoffer"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
+const lo2 = await admin.evaluate((id) => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.id === id), loose2.id);
+ok(!lo2.oldPrice && JSON.stringify(lo2.variants) === JSON.stringify(loose2.variants), "Bulk end offer: prices exactly back");
 await page.goto(BASE + "/ar/c/veg/"); await page.waitForSelector('[data-testid="card"]'); ok(!(await page.locator("body").innerText()).includes("Per KG"), "Arabic shop: loose items say «لكل كغ», never “Per KG”");
 // round trip: open + save without changes must not change prices, options or size (loose item and pack item)
 for (const pick of ["loose", "pack"]) {

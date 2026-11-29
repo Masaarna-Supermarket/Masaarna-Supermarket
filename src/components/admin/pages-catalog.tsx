@@ -11,7 +11,7 @@ import { ProductImage } from "../shop/bits";
 import { ExcelBar } from "./excel";
 import { categoriesDef, phenixDef, productsDef, talabatDef } from "./excel-defs";
 import { LIST_KEYS, type ListKey } from "@/lib/catalog-helpers";
-import { SOLD_AS, brandList, featIds, featuresOf, type SoldAs } from "@/lib/catalog-model";
+import { SOLD_AS, endOffer, mainPrice, oldFor, setMainPrice, startOffer, brandList, featIds, featuresOf, type SoldAs } from "@/lib/catalog-model";
 import { setPins } from "./collections";
 import { ProductModal } from "./product-form";
 
@@ -38,7 +38,7 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
       if (!old && (!(en || ar) || !(price > 0))) { skip++; continue; }
       const p: Product = old ? structuredClone(old) : { id: "", slug: "", name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: shop.categories[0].id, brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: SOLD_AS.pack.unit, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 50, sold: 0, createdAt: Date.now() };
       if (en) p.name.en = en; if (ar) p.name.ar = ar;
-      if (price > 0) { if (p.variants.length && p.price > 0) { const f = price / (p.variants.find((x) => x.uq === 1)?.price || p.price); p.variants = p.variants.map((x) => ({ ...x, price: Math.round(x.price * f * 100) / 100 })); p.price = p.variants[0].price; } else p.price = price; p.demoPrice = false; }
+      if (price > 0) { setMainPrice(p, price); p.demoPrice = false; } // loose items: price per kg, weight options kept
       const op = get(r, "old_price"); if (op) p.oldPrice = parseFloat(op) || null;
       const st = get(r, "stock"); if (st) p.stock = Math.max(0, parseInt(st, 10) || 0);
       const cat = get(r, "category"); if (cat) p.cat = (shop.categories.find((c) => c.id === cat || [c.name.en, c.name.ar].some((n) => n.toLowerCase() === cat.toLowerCase())) || shop.categories.find((c) => c.id === p.cat))?.id || p.cat;
@@ -74,10 +74,12 @@ export function Products() {
   const bulk = async () => {
     const n = Number(val);
     for (const id of sel) { const p = structuredClone(shop.products.find((x) => x.id === id)!);
-      if (act === "price" && n > 0) { p.price = n; p.variants = []; p.demoPrice = false; }
+      if (act === "price" && n > 0) { setMainPrice(p, n); p.demoPrice = false; } // loose items: n = price per kg, weight options kept
       if (act === "pct" && n) { const f = 1 + n / 100; p.price = Math.round(p.price * f * 100) / 100; p.variants = p.variants.map((x) => ({ ...x, price: Math.round(x.price * f * 100) / 100 })); }
       if (act === "stock") p.stock = Math.max(0, n || 0); if (act === "addstock") p.stock = Math.max(0, p.stock + (n || 0));
       if (act === "cat" && val) p.cat = val; if (act === "show") p.active = true; if (act === "hide") p.active = false;
+      if (act === "offer" && n > 0 && n < 100) startOffer(p, Math.round(mainPrice(p) * (1 - n / 100) * 100) / 100);
+      if (act === "endoffer") endOffer(p);
       if (act === "brand") p.brand = val.trim();
       if (act.startsWith("feat:")) { const f = feats.find((x) => "feat:" + x.id === act)!; const cur = featIds(p, f);
         p.feat = { ...(p.feat || {}) }; if (!val) delete p.feat[f.id]; else p.feat[f.id] = f.kind === "multi" || f.kind === "color" ? [...new Set([...cur, val])] : f.kind === "yesno" ? val === "yes" : val; }
@@ -104,7 +106,7 @@ export function Products() {
     {sel.size > 0 && can("products.bulk") && (<div className="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-brand-700 p-2.5 text-white" data-testid="bulkbar">
       <b>{sel.size} {A("selected")}</b>
       <select className="rounded-lg px-2 py-1 text-ink" value={act} onChange={(e) => { setAct(e.target.value); setVal(""); }}>
-        {[["price", "Set price"], ["pct", "Change price by %"], ["stock", "Set stock"], ["addstock", "Add to stock"], ["cat", "Move to category"], ["show", "Show in shop"], ["hide", "Hide from shop"],
+        {[["price", "Set price"], ["pct", "Change price by %"], ["stock", "Set stock"], ["addstock", "Add to stock"], ["cat", "Move to category"], ["show", "Show in shop"], ["hide", "Hide from shop"], ["offer", "Put on offer: % off"], ["endoffer", "End offer"],
           ["pin:popular", "Add to Most popular"], ["pin:best", "Add to Bestsellers"], ["pin:new", "Add to New arrivals"], ["unpin:popular", "Remove from Most popular"], ["unpin:best", "Remove from Bestsellers"], ["unpin:new", "Remove from New arrivals"],
           ["brand", "Set brand"]].map(([k, l]) => <option key={k} value={k}>{A(l)}</option>)}
         {feats.map((f) => <option key={f.id} value={"feat:" + f.id}>{A("Set")} {pickT(lang, f.name)}</option>)}</select>
@@ -113,7 +115,7 @@ export function Products() {
           <datalist id="bulk-brands">{brandList(shop.settings, shop.products).map((b) => <option key={b} value={b} />)}</datalist></>
         : curFeat ? <select className="rounded-lg px-2 py-1 text-ink" value={val} onChange={(e) => setVal(e.target.value)} data-testid="bulk-feat"><option value="">— {A("clear")} —</option>
           {curFeat.kind === "yesno" ? <option value="yes">{A("Yes")}</option> : curFeat.values.map((x) => <option key={x.id} value={x.id}>{pickT(lang, x.label)}</option>)}</select>
-        : !["show", "hide"].includes(act) && !act.includes("pin:") && <input className="w-24 rounded-lg px-2 py-1 text-ink" type="number" value={val} onChange={(e) => setVal(e.target.value)} aria-label={A("Value")} />}
+        : !["show", "hide", "endoffer"].includes(act) && !act.includes("pin:") && <input className="w-24 rounded-lg px-2 py-1 text-ink" type="number" value={val} onChange={(e) => setVal(e.target.value)} aria-label={A("Value")} />}
       <Btn className="bg-white text-brand-700 hover:bg-cream" onClick={bulk} data-testid="bulk-apply">{A("Apply")}</Btn></div>)}
     <Panel><Table><thead><tr><th><input type="checkbox" aria-label={A("Select")} checked={shown.length > 0 && shown.every((p) => sel.has(p.id))} onChange={(e) => setSel(e.target.checked ? new Set(shown.map((p) => p.id)) : new Set())} /></th>
       <th /><th>{A("Product")}</th><th>{A("Category")}</th><th>{A("Price")}</th><th>{A("Stock")}</th><th>{A("Active")}</th><th /></tr></thead>
@@ -122,7 +124,7 @@ export function Products() {
         <td className="w-12"><ProductImage p={p} size="xs" className="size-10" /></td>
         <td><b>{p.name.en}</b><br /><small dir="rtl" className="text-muted">{p.name.ar}</small>{p.age18 && <Tag>18+</Tag>}{p.variants.length > 0 && <Tag>{A(`${p.variants.length} variants`)}</Tag>}</td>
         <td>{pickT(lang, shop.categories.find((x) => x.id === p.cat)?.name)}</td>
-        <td>{money(p.price, lang)}{p.oldPrice && <><br /><s className="text-muted">{money(p.oldPrice, lang)}</s></>}{p.demoPrice && <><br /><Tag tone="warn">{A("demo price")}</Tag></>}</td>
+        <td>{money(p.price, lang)}{oldFor(p) && <><br /><s className="text-muted">{money(oldFor(p)!, lang)}</s></>}{p.demoPrice && <><br /><Tag tone="warn">{A("demo price")}</Tag></>}</td>
         <td><input type="number" min={0} defaultValue={p.stock} key={p.stock} aria-label={A("Stock")} className={cn("w-20 rounded-lg border px-2 py-1", p.stock <= s.lowStock ? "border-accent bg-[#fff4ef]" : "border-line")}
           onBlur={async (e) => { const n = Math.max(0, parseInt(e.target.value, 10) || 0); if (n !== p.stock) { await shop.saveItem("products", { ...p, stock: n }); toast.success(A("Stock saved")); } }} /></td>
         <td><Switch checked={p.active} label={A("Active")} onChange={async (x) => { await shop.saveItem("products", { ...p, active: x }); toast(A(x ? "Shown in shop" : "Hidden from shop")); }} /></td>

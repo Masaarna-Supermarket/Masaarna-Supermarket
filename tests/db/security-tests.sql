@@ -99,3 +99,16 @@ select set_config('t.bk2', backup_now()::text, false);
 delete from features where id = 'diet'; select count(*) = 1 from features;
 select (restore_backup(current_setting('t.bk2')::bigint, array['features']))->>'safety' is not null;
 select count(*) = 2 from features;
+\echo T28 settings scope (D-55): marketing staff change collections/offers only; page staff cannot touch payments or prices; owner can change all
+reset role; insert into staff (email,name,owner,perms) values ('mkt@test.ae','Mkt',false,'{marketing.edit}'),('pg@test.ae','Pages',false,'{content.edit}');
+set role authenticated; select set_config('request.jwt.claims', '{"email":"mkt@test.ae"}', false);
+with u as (update settings set data = data || '{"offers":{"emoji":"🔥"}}' where id = 1 returning 1) select count(*) = 1 from u;
+update settings set data = data || '{"vatRate":0}' where id = 1;
+select set_config('request.jwt.claims', '{"email":"pg@test.ae"}', false);
+update settings set data = jsonb_set(data, '{payments,cod}', 'false') where id = 1;
+with u as (update settings set data = data || '{"pages":{"about":{"en":"Hi","ar":"مرحبا"}}}' where id = 1 returning 1) select count(*) = 1 from u;
+select set_config('request.jwt.claims', '{"email":"clerk@test.ae"}', false);
+with u as (update settings set data = data || '{"offers":{"emoji":"x"}}' where id = 1 returning 1) select count(*) = 0 from u;
+select set_config('request.jwt.claims', '{"email":"owner@test.ae"}', false);
+with u as (update settings set data = data || '{"storeOpen":true}' where id = 1 returning 1) select count(*) = 1 from u;
+reset role; select data->'offers'->>'emoji' = '🔥' and data->'pages'->'about'->>'en' = 'Hi' from settings;
