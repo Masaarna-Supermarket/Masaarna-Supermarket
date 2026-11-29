@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [1.11.0] — 2026-11-29 — Accordion admin menu, promotion sections, offers bulk + Excel, admin-only expiry
+### Added
+- **Admin sidebar accordion** (D-56): groups Home · Sales · Catalogue · Marketing · Operations · Settings; the open page's group opens by itself; other choices remembered; search box; small (icons) menu on PC; badges on groups (new orders, expiring items).
+- **Promotion sections** (Talabat-Mart style), Admin → Offers → Sections: starter sections Today's deals (manual), 1 AED deals (offers ≤ 1 AED), Under 5 AED, Big discounts (≥ 30 %); add / edit / order / show on home. Shop: section chips on the On sale page (`/sale/?s=<id>`), home rows for sections marked "show on home page" (new home block "Offer sections").
+- **Offers page**: tabs (On offer · Sections · Page look · Expiring soon), select + bulk (set % off, set / remove end date, add / remove section, end), search + section filter, **Offers Excel** (template / export / upload: code or barcode, offer_price or pct_off, ends, qty, sections, end = 1), add-offer with end date, units and section.
+- **Offers end by themselves**: at their end time (database job every 5 min) or when the offer quantity is sold (database trigger); prices go back exactly (saved in offer.restore).
+- **Expiring soon — ADMIN ONLY**: batches (qty, lot, production / expiry dates) in a staff-only table (customers' browsers never even request it); rules (warn days, discount steps, default section) in a staff-only table; "Needs your OK" list with suggested % → **Approve** (offer for that batch quantity, ends the day before expiry, put in a section); expired list → "Remove from stock"; batches Excel; dashboard alert + sidebar badge. Nothing about expiry appears in the shop (tested on product, sale, home and checkout pages in both languages); expiry code is in the admin bundle only.
+- DB live: tables `batches`, `staff_config`; trigger `products_offer_floor`; job `masaarna-end-offers`; backups / restore include the new tables. DB tests T29–T30.
+### Changed
+- The page "Marketing" is now "Collections, banners & coupons" inside the Marketing group.
+
 ## [1.10.0] — 2026-11-29 — Offers page in admin, coupon at checkout, Excel round trip
 ### Added
 - **Admin → Offers (العروض)** (D-55): how the On sale page looks (title, text AR/EN, emoji, colour, picture, live preview); list of products on offer (was / now / %, change offer price, end offer, end all); add a product to offers by search + % off. Products bulk: "Put on offer: % off", "End offer". Shop On sale page shows the new header.

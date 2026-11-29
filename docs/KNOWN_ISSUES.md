@@ -41,6 +41,8 @@
 | K-41 | 33 loose items from Talabat are stored as unit "pc" + size "Per KG" | Shown correctly now (per kg / لكل كغ, display fix) | Saving each one in the form fixes its data; or a one-time SQL fix for all 33 **with Saad's OK** |
 | K-42 | Features (origin, dietary…) are still empty on products | Feature filters appear only once products have values | Fill with bulk "Set <feature>" or the Excel `f_` columns |
 | K-43 | Unknown addresses on GitHub Pages show GitHub's own 404 | Branded 404 only works on Cloudflare later | Known |
+| K-44 | Offer limited to N units: one order can take more than the remaining offer units at the offer price (the offer stops right after that order) | Small over-discount possible on the last order | Later: cap the quantity in the cart / server |
+| K-45 | Batches are entered by hand or Excel until Phenix answers whether it keeps batches + expiry | More admin work for now | Phenix step 2 (ask together with the API request) |
 | K-33 | Product photos are linked from an outside image server (akinoncloudcdn.com) | If they remove them, photos disappear (tile fallback shows) | Later: copy photos to Supabase Storage |
 | K-29 | Saved layout/banners load after the first paint (static HTML shows the default for a moment); colours are cached per browser to avoid a flash | Brief flicker of hidden blocks on first visit | Stage 5: bake saved design into the build / serve from Supabase |
 | K-30 | Design studio checks the admin session in the browser (test version) | Not real security | Stage 5: Supabase Auth + RLS on settings/banners |

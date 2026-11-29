@@ -4,7 +4,7 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 ---
 
-## ▶ Where we are (updated 29 Nov 2026, 05:40): read this first
+## ▶ Where we are (updated 29 Nov 2026, 20:30): read this first
 
 **Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
 
@@ -48,6 +48,15 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 - **Live DB**: table `features` + backups include it (md5 of old functions matched our files before replacing; anon read 200, anon write 401, RLS on).
 - **Recheck**: e2e ALL PASSED (+19 checks incl. "save without changes keeps everything"), DB security T1–T27 pass on local Postgres, new `tests/crawl.mjs` 156 page views (all shop + admin pages, AR/EN, desktop/phone) clean, lint 0 errors. Found and fixed during recheck: ~120 English texts in the Arabic admin, "Per KG" in English on the Arabic shop (33 Talabat items, K-41), duplicate unit tables, lint errors from v1.8.0, generic English 404.
 - Next for Saad: fill features on products (bulk or Excel), decide K-41 one-time SQL fix.
+
+**Done 29 Nov 18:57–20:30 (v1.11.0, live) — Saad: approvals always by him; discount steps editable; NOTHING about expiry visible to customers; Talabat-Mart-like promotion sections; accordion admin sidebar; best effort + full test.**
+- **Admin sidebar** = accordion (Home · Sales · Catalogue · Marketing · Operations · Settings) + search + small-menu mode + badges.
+- **Offers page** (Marketing → العروض): tabs On offer (bulk + Excel + end dates + units + sections) · Sections (Today's deals, 1 AED deals, Under 5 AED, Big discounts; add your own) · Page look · **Expiring soon (admin only)**.
+- **Expiry flow**: add batches (form or Excel) → items within the warning days appear with a suggested % → Saad approves → offer only for that quantity, ends the day before expiry, shown as a normal offer in "Today's deals". Expired → "Remove from stock". Customers see nothing (checked by test; staff-only tables, not even requested by customers' browsers).
+- Offers now end by themselves (end date / quantity sold) and prices go back exactly.
+- **Live DB**: batches, staff_config, offer trigger + 5-min job (md5 of replaced functions matched first; anon gets 401 on the new tables).
+- Checks: e2e ALL PASSED · Excel round trip ALL PASSED (incl. offers + batches) · crawl 176 page views clean · lint 0 errors · DB T1–T30 · live check.
+- Waiting: Phenix answer on batches/expiry (K-45).
 
 **Done 29 Nov 04:32–05:40 (v1.10.0, live) — Saad: "recheck whole website, Excel export/import; where do I control the On sale page; why no coupon at checkout?"**
 - **Admin → العروض (Offers)**: page look (title, text, emoji, colour, picture + preview), products on offer (change price / end / end all), add by search + % off. Bulk "Put on offer: % off / End offer". Shop On sale page uses it.
@@ -276,6 +285,12 @@ Agreed direction (Claude's recommendation, sent 23:40):
 
 ### Request 29 (29 Nov 2026, 02:10): filters, price-per-unit, picture emoji, collections, modern lists; "what can we do tonight"; update handover
 - Built v1.7.0 (see top). Brands were empty for all products → detected from names. Answer to "tonight": the list "What Claude can do without Saad" above.
+
+### Request 34 (29 Nov 2026, 18:57): decisions on expiry (admin only, approve each, editable steps), promotion sections like Talabat Mart, accordion sidebar like the CS-Cart screenshot, full check, handover
+- Built v1.11.0 (see top, D-56).
+
+### Request 33 (29 Nov 2026, 13:41): chat — Excel mandatory fields, Phenix vs Excel, expiry idea, offers bulk/Excel, accordion sidebar
+- Answered in chat; Saad decided at 18:57 (Request 34).
 
 ### Request 32 (29 Nov 2026, 04:32): "recheck whole website, Excel export/import, ready for next phase; where is the On sale control in admin; why checkout has no apply/remove coupon; handover"
 - Built v1.10.0 (see top, D-55).
