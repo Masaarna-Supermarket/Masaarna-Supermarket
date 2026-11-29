@@ -5,15 +5,16 @@
 // Prices, stock and slot capacity are re-checked when an order is placed (in the database when live).
 import { create } from "zustand";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PERMS, type Banner, type Category, type Coupon, type LogItem, type Order, type OrderStatus, type Perm, type Product, type Settings, type Zone } from "./types";
+import { PERMS, type Banner, type Category, type Coupon, type Feature, type LogItem, type Order, type OrderStatus, type Perm, type Product, type Settings, type Zone } from "./types";
 export type LiveStaff = { email: string; name: string; perms: Perm[]; owner: boolean; active: boolean };
 import { distanceKm, radiusKm, shopPos } from "./util";
 import { DEMO_VERSION, demoBanners, demoCategories, demoCoupons, demoProducts, demoSettings, demoZones } from "./demo";
 import { advance, applyEvents } from "./automation";
 
-type Kinds = { products: Product; categories: Category; banners: Banner; zones: Zone; coupons: Coupon };
+type Kinds = { products: Product; categories: Category; banners: Banner; zones: Zone; coupons: Coupon; features: Feature };
 export type Kind = keyof Kinds;
-const KINDS: Kind[] = ["products", "categories", "banners", "zones", "coupons"];
+const KINDS: Kind[] = ["products", "categories", "banners", "zones", "coupons", "features"];
+const OPTIONAL: Kind[] = ["features"]; // new tables: a missing table must not drop the shop to demo mode
 const keyOf = (k: Kind) => (k === "coupons" ? "code" : "id");
 
 export type OrderDraft = Omit<Order, "id" | "number" | "createdAt" | "status" | "history" | "lines"> & {
@@ -22,7 +23,7 @@ export type OrderDraft = Omit<Order, "id" | "number" | "createdAt" | "status" | 
 
 type State = {
   ready: boolean; live: boolean;
-  products: Product[]; categories: Category[]; banners: Banner[]; zones: Zone[]; coupons: Coupon[];
+  products: Product[]; categories: Category[]; banners: Banner[]; zones: Zone[]; coupons: Coupon[]; features: Feature[];
   settings: Settings; orders: Order[]; log: LogItem[];
   init: () => Promise<void>;
   reload: () => void;
@@ -63,11 +64,11 @@ const ls = {
   get<T>(k: string, d: T): T { try { const v = localStorage.getItem("ms_" + k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } },
   set(k: string, v: unknown) { try { localStorage.setItem("ms_" + k, JSON.stringify(v)); } catch (e) { console.warn("storage blocked/full", e); } },
 };
-export type BackupTable = "products" | "categories" | "banners" | "zones" | "coupons" | "settings" | "orders";
+export type BackupTable = "products" | "categories" | "features" | "banners" | "zones" | "coupons" | "settings" | "orders";
 export type BackupInfo = { id: number; at: string; kind: "daily" | "manual" | "pre-restore"; counts: Partial<Record<BackupTable, number>>; bytes: number };
-export type Snapshot = { version: number; at: number; products: { id: string; data: Product }[]; categories: { id: string; data: Category }[]; banners: { id: string; data: Banner }[];
+export type Snapshot = { version: number; at: number; products: { id: string; data: Product }[]; categories: { id: string; data: Category }[]; features?: { id: string; data: Feature }[]; banners: { id: string; data: Banner }[];
   zones: { id: string; data: Zone }[]; coupons: { code: string; data: Coupon }[]; settings: Settings; orders: { id: string; data: Order }[]; staff?: unknown[] };
-const localSnapshot = (): Snapshot => { const l = fromLocal(); return { version: 1, at: Date.now(), products: l.products.map((d) => ({ id: d.id, data: d })), categories: l.categories.map((d) => ({ id: d.id, data: d })),
+const localSnapshot = (): Snapshot => { const l = fromLocal(); return { version: 1, at: Date.now(), products: l.products.map((d) => ({ id: d.id, data: d })), categories: l.categories.map((d) => ({ id: d.id, data: d })), features: l.features.map((d) => ({ id: d.id, data: d })),
   banners: l.banners.map((d) => ({ id: d.id, data: d })), zones: l.zones.map((d) => ({ id: d.id, data: d })), coupons: l.coupons.map((d) => ({ code: d.code, data: d })), settings: l.settings, orders: l.orders.map((d) => ({ id: d.id, data: d })) }; };
 export type DriverView = Pick<Order, "id" | "number" | "status" | "method" | "address" | "slot" | "lines" | "total" | "payment" | "paid" | "pickedAt" | "deliveredAt" | "lang"> & { customer: { name: string; phone: string } };
 const toDriverView = (o: Order): DriverView => ({ id: o.id, number: o.number, status: o.status, method: o.method, address: o.address, slot: o.slot, lines: o.lines, total: o.total, payment: o.payment, paid: o.paid, pickedAt: o.pickedAt, deliveredAt: o.deliveredAt, lang: o.lang, customer: { name: o.customer.name, phone: o.customer.phone } });
@@ -83,14 +84,14 @@ function seedDemo(keepOrders: boolean) {
 }
 const fromLocal = () => ({
   products: ls.get<Product[]>("products", demoProducts), categories: ls.get<Category[]>("categories", demoCategories),
-  banners: ls.get<Banner[]>("banners", demoBanners), zones: ls.get<Zone[]>("zones", demoZones), coupons: ls.get<Coupon[]>("coupons", demoCoupons),
+  banners: ls.get<Banner[]>("banners", demoBanners), zones: ls.get<Zone[]>("zones", demoZones), coupons: ls.get<Coupon[]>("coupons", demoCoupons), features: ls.get<Feature[]>("features", []),
   settings: { ...demoSettings, ...ls.get<Partial<Settings>>("settings", {}) }, orders: ls.get<Order[]>("orders", []), log: ls.get<LogItem[]>("log", []),
 });
 
 export const useShop = create<State>((set, get) => ({
   ready: false, live: false,
   // Server render / first paint uses the built-in catalogue, so pages are complete for search engines.
-  products: demoProducts, categories: demoCategories, banners: demoBanners, zones: demoZones, coupons: demoCoupons,
+  products: demoProducts, categories: demoCategories, banners: demoBanners, zones: demoZones, coupons: demoCoupons, features: [],
   settings: demoSettings, orders: [], log: [],
 
   async init() {
@@ -103,7 +104,7 @@ export const useShop = create<State>((set, get) => ({
         const next: Partial<State> = {};
         for (const k of KINDS) {
           const { data, error } = await sb.from(k).select("*");
-          if (error) throw error;
+          if (error) { if (OPTIONAL.includes(k)) { (next as Record<string, unknown>)[k] = []; continue; } throw error; }
           (next as Record<string, unknown>)[k] = data.map((r: { data: object; id?: string; code?: string }) => ({ ...r.data, [keyOf(k)]: r[keyOf(k) as "id"] }));
         }
         const s = await sb.from("settings").select("data").eq("id", 1).maybeSingle();
@@ -334,7 +335,7 @@ export const useShop = create<State>((set, get) => ({
   async restoreBackup(id, tables) {
     if (sb) { const { error } = await sb.rpc("restore_backup", { p_id: id, p_tables: tables }); if (error) throw new Error(error.message); await get().loadStaffData(); return; }
     const d = await get().backupData(id);
-    for (const t of tables) { if (t === "settings") ls.set("settings", d.settings); else ls.set(t, (d[t] as { data: unknown }[]).map((x) => x.data)); }
+    for (const t of tables) { if (t === "settings") ls.set("settings", d.settings); else ls.set(t, ((d[t] || []) as { data: unknown }[]).map((x) => x.data)); }
     set(fromLocal()); get().addLog("backup.restore", `${id}: ${tables.join(", ")}`);
   },
   async uploadCatalogue(onStep) {

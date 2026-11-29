@@ -25,11 +25,14 @@ export function netOf(p: Pick<Product, "size" | "name"> & { net?: { qty: number;
   return null;
 }
 
+// shop-wide rule from Features & filters → Units & prices (D-54); set once when settings load
+let PER_RULE: "auto" | "big" | "small" = "auto";
+export const setPriceRule = (r?: "auto" | "big" | "small") => { PER_RULE = r || "auto"; };
 /** Price per base unit: per kg / L for ≥ 500 g/ml, per 100 g / 100 ml for smaller packs, per piece for multipacks. */
 export function basePrice(p: Product, price = p.price): { value: number; per: "kg" | "L" | "100g" | "100ml" | "pc" } | null {
   const n = netOf(p); if (!n || !(price > 0)) return null;
   if (n.unit === "pc") return n.qty > 1 ? { value: price / n.qty, per: "pc" } : null;
-  const big = n.qty >= 500, base = big ? 1000 : 100;
+  const big = PER_RULE === "big" ? true : PER_RULE === "small" ? false : n.qty >= 500, base = big ? 1000 : 100;
   if (n.qty === 1000 && p.unit?.en !== "pc") return null; // sold per kg / L already: the price is the unit price
   return { value: (price / n.qty) * base, per: n.unit === "g" ? (big ? "kg" : "100g") : big ? "L" : "100ml" };
 }

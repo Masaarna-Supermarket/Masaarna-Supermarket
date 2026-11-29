@@ -1,5 +1,6 @@
 "use client";
 import { isNew } from "@/lib/catalog-helpers";
+import { sizeText } from "@/lib/catalog-model";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -36,7 +37,7 @@ export function ProductCard({ p, priority = false }: { p: Product; priority?: bo
       </Link>
       <div className="flex-1 px-0.5 pb-2 pt-2.5">
         <Link href={href} prefetch={false} className="line-clamp-2 min-h-[2.9em] font-bold leading-snug hover:text-brand-600" data-testid="name">{L(p.name)}</Link>
-        <div className="mt-0.5 text-xs text-muted">{v ? `${L(v.label)} · ${t("chooseAmount")}` : p.size}</div>
+        <div className="mt-0.5 text-xs text-muted">{v ? `${L(v.label)} · ${t("chooseAmount")}` : sizeText(p, lang)}</div>
         <div className="mt-1 flex items-baseline gap-2">
           <b className="text-lg text-brand-700">{money(v ? v.price : p.price, lang)}</b>
           {p.oldPrice && <s className="text-xs text-muted">{money(p.oldPrice, lang)}</s>}

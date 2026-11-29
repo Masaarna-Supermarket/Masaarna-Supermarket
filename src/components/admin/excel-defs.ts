@@ -5,10 +5,10 @@ import { fmtSlot } from "./util";
 import { xbool, xnum, type XCol, type XDef } from "./excel";
 import { setPins } from "./collections";
 import type { ListKey } from "@/lib/catalog-helpers";
+import { SOLD_AS, UNIT_DEFS, featIds, featuresOf, inputToNet, netToInput, soldAsOf, type SoldAs, type UnitId } from "@/lib/catalog-model";
+import type { Feature } from "@/lib/types";
 const listsOf = (id: string) => (["popular", "best", "new"] as const).filter((k) => (useShop.getState().settings.collections?.[k]?.pins || []).includes(id));
 
-export const UNITS: Record<string, { en: string; ar: string }> = { pc: { en: "pc", ar: "حبة" }, kg: { en: "kg", ar: "كغ" }, L: { en: "L", ar: "لتر" }, g100: { en: "100 g", ar: "100 غ" } };
-export const unitKey = (u?: { en: string }) => Object.keys(UNITS).find((k) => UNITS[k].en === u?.en) || "pc";
 export const slugify = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, "-").replace(/(^-|-$)/g, "") || "item";
 const save = <K extends "products" | "categories" | "zones" | "coupons" | "banners">(k: K) => (x: Parameters<ReturnType<typeof useShop.getState>["saveItem"]>[1]) => useShop.getState().saveItem(k, x as never);
 const num = (min = 0) => (v: string) => { const n = xnum(v); return Number.isFinite(n) && n >= min ? n : null; };
@@ -23,7 +23,7 @@ export function productsDef(): XDef<Product> {
   return {
     name: "Products", file: "masaarna-products", keyOf: (p) => p.id,
     findKey: (r) => { const ps = useShop.getState().products; return (r.id && ps.find((p) => p.id === r.id)?.id) || (r.code && ps.find((p) => p.code === r.code)?.id) || (r.barcode && ps.find((p) => p.barcode === r.barcode)?.id) || ""; },
-    blank: () => ({ id: "", slug: "", name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: cats[0]?.id || "", brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: UNITS.pc, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 50, sold: 0, createdAt: Date.now() }),
+    blank: () => ({ id: "", slug: "", name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: cats[0]?.id || "", brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: SOLD_AS.pack.unit, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 50, sold: 0, createdAt: Date.now() }),
     validate: (p) => (!p.name.en && !p.name.ar ? "Name is required" : !(p.price > 0) ? "Price must be more than 0" : null),
     save: async (p) => {
       if (!p.slug) p.slug = slugify(p.name.en || p.name.ar) + "-" + Math.random().toString(36).slice(2, 6); p.tags = (p.tags || []).filter((t) => t !== "ar-draft" || !p.name.ar);
@@ -32,7 +32,7 @@ export function productsDef(): XDef<Product> {
       await save("products")(p);
       if (lists) { const st = useShop.getState(); const id = p.id || st.products.find((x) => x.slug === p.slug)?.id; if (id) await st.saveSettings({ collections: setPins(st.settings, id, lists as ListKey[]) }); }
     },
-    extraHelp: [["category: use the category id from the Categories export (e.g. fruits).", "القسم: استخدم رقم القسم من تصدير الأقسام (مثل fruits)."], ["price: AED, VAT included. Weighed items: price per unit_per_pack.", "السعر بالدرهم شامل الضريبة."]],
+    extraHelp: [["category: use the category id from the Categories export (e.g. fruits).", "القسم: استخدم رقم القسم من تصدير الأقسام (مثل fruits)."], ["price: AED, VAT included. Loose items (sold_as kg / L): price per kg / L.", "السعر بالدرهم شامل الضريبة."]],
     cols: [
       { key: "id", en: "Product id (leave empty for a new product)", ar: "رقم المنتج (اتركه فارغاً للمنتج الجديد)", get: (p) => p.id, example: ["", ""], width: 16 },
       { key: "code", en: "Phenix item code", ar: "كود الصنف في فينكس", get: (p) => p.code || "", set: (p, v) => { p.code = v; }, example: ["10025", ""] },
@@ -46,21 +46,43 @@ export function productsDef(): XDef<Product> {
       { key: "old_price", en: "Old price (shows as sale, optional)", ar: "السعر القديم (يظهر كخصم، اختياري)", get: (p) => p.oldPrice ?? "", set: (p, v) => { p.oldPrice = num(0)(v) || null; }, example: [10, ""] },
       { key: "stock", en: "Stock (units)", ar: "المخزون (وحدات)", get: (p) => p.stock, set: (p, v) => { const n = num(0)(v); if (n === null) return "stock must be 0 or more"; p.stock = Math.floor(n); }, example: [24, ""] },
       { key: "size", en: "Size text (e.g. 1.4 L)", ar: "الحجم (مثل 1.4 لتر)", get: (p) => p.size, set: (p, v) => { p.size = v; }, example: ["1.4 L", ""] },
-      { key: "unit", en: "Unit: pc, kg, L or g100", ar: "الوحدة: pc أو kg أو L أو g100", get: (p) => unitKey(p.unit), set: (p, v) => { if (!UNITS[v]) return "unit must be pc, kg, L or g100"; p.unit = UNITS[v]; }, list: Object.keys(UNITS), example: ["pc", ""] },
-      { key: "units_per_pack", en: "Units per pack (1 normally)", ar: "عدد الوحدات في العبوة (عادة 1)", get: (p) => p.uq, set: (p, v) => { const n = num(0.001)(v); if (n === null) return "must be above 0"; p.uq = n; }, example: [1, ""] },
+      { key: "sold_as", en: "Sold as: pack, kg (loose by weight) or L (loose by volume)", ar: "يباع كـ: pack (عبوة) أو kg (بالوزن) أو L (بالحجم)", get: (p) => soldAsOf(p), aliases: ["unit"],
+        set: (p, v) => { const k = ({ pc: "pack", g100: "kg" } as Record<string, string>)[v] || v; if (!(k in SOLD_AS)) return "sold_as must be pack, kg or L"; p.unit = SOLD_AS[k as SoldAs].unit; p.uq = 1; }, list: Object.keys(SOLD_AS), example: ["pack", ""] },
       { key: "image", en: "Photo link (https://…)", ar: "رابط الصورة", get: (p) => p.image, set: (p, v) => { if (!/^https?:\/\//.test(v)) return "photo must be a https:// link"; p.image = v; }, example: ["https://…/photo.webp", ""], width: 34 },
       ...bi<Product>("desc", "Description", "الوصف", (p) => p.desc),
       { key: "tags", en: "Tags, comma separated", ar: "وسوم مفصولة بفاصلة", get: (p) => (p.tags || []).join(", "), set: (p, v) => { p.tags = v.split(",").map((t) => t.trim()).filter(Boolean); }, example: ["juice, family", ""] },
       { key: "emoji", en: "Picture emoji (when no photo)", ar: "إيموجي الصورة (عند عدم وجود صورة)", get: (p) => p.emoji, set: (p, v) => { p.emoji = v.trim(); }, example: ["🧃", ""], width: 10 },
-      { key: "net_qty", en: "Net content number (e.g. 1400) — empty = read from name", ar: "صافي المحتوى رقم (مثل 1400) — فارغ = يُقرأ من الاسم", get: (p) => p.net?.qty ?? "", set: (p, v) => { const n = xnum(v); if (!(n > 0)) return "number above 0"; p.net = { qty: n, unit: p.net?.unit || "g" }; }, example: ["1400", ""] },
-      { key: "net_unit", en: "Net content unit: g, ml or pc", ar: "وحدة المحتوى: g أو ml أو pc", get: (p) => p.net?.unit ?? "", set: (p, v) => { if (!["g", "ml", "pc"].includes(v)) return "g, ml or pc"; p.net = { qty: p.net?.qty || 0, unit: v as "g" }; }, list: ["g", "ml", "pc"], example: ["ml", ""] },
+      { key: "net_qty", en: "Net content number (e.g. 1.4) — empty = read from name", ar: "صافي المحتوى رقم (مثل 1.4) — فارغ = يُقرأ من الاسم", get: (p) => netToInput(p.net).qty,
+        set: (p, v) => { const n = xnum(v); if (!(n > 0)) return "number above 0"; (p as Product & { _nq?: number })._nq = n; const u = (p as Product & { _nu?: UnitId })._nu || netToInput(p.net).unit; p.net = inputToNet(n, u); }, example: [1.4, ""] },
+      { key: "net_unit", en: "Net content unit: g, kg, ml, L or pc", ar: "وحدة المحتوى: g أو kg أو ml أو L أو pc", get: (p) => (p.net ? netToInput(p.net).unit : ""), list: UNIT_DEFS.map((u) => u.id),
+        set: (p, v) => { const u = UNIT_DEFS.find((x) => x.id.toLowerCase() === v.toLowerCase())?.id; if (!u) return "g, kg, ml, L or pc"; (p as Product & { _nu?: UnitId })._nu = u; const q = (p as Product & { _nq?: number })._nq; if (q) p.net = inputToNet(q, u); }, example: ["L", ""] },
       { key: "lists", en: "Home collections: popular, best, new (comma separated)", ar: "مجموعات الرئيسية: popular و best و new (مفصولة بفاصلة)", get: (p) => listsOf(p.id).join(", "),
         set: (p, v) => { const ks = v.split(/[,،\s]+/).map((x) => x.trim().toLowerCase()).filter(Boolean); const bad = ks.find((x) => !["popular", "best", "new"].includes(x)); if (bad) return `unknown list "${bad}"`; (p as Product & { _lists?: string[] })._lists = ks; }, example: ["popular, new", ""] },
       { key: "featured", en: "Featured on home: 1/0", ar: "مميز في الرئيسية: 1/0", get: (p) => (p.featured ? 1 : 0), set: (p, v) => { p.featured = xbool(v); }, list: ["1", "0"], example: [0, ""] },
       { key: "age18", en: "18+ only: 1/0", ar: "+18 فقط: 1/0", get: (p) => (p.age18 ? 1 : 0), set: (p, v) => { p.age18 = xbool(v); }, list: ["1", "0"], example: [0, ""] },
+      ...featureCols(),
       active<Product>(),
     ],
   };
+}
+
+/** one column per feature (D-54): values by their English or Arabic name, several separated by ";" */
+function featureCols(): XCol<Product>[] {
+  const feats = featuresOf(useShop.getState().features).filter((f) => f.active);
+  const find = (f: Feature, t: string) => f.values.find((v) => [v.id, v.label.en, v.label.ar].some((x) => x.toLowerCase() === t.toLowerCase()));
+  return feats.map((f) => ({
+    key: "f_" + f.id, en: `${f.name.en}${f.values.length ? ` (${f.values.slice(0, 6).map((v) => v.label.en).join("; ")}${f.values.length > 6 ? "; …" : ""})` : ""}`, ar: f.name.ar, width: 22,
+    list: f.kind === "select" || f.kind === "color" ? f.values.map((v) => v.label.en) : f.kind === "yesno" ? ["1", "0"] : undefined,
+    get: (p) => (f.kind === "text" ? String(p.feat?.[f.id] || "") : f.kind === "yesno" ? (featIds(p, f).length ? 1 : 0) : featIds(p, f).map((i) => f.values.find((v) => v.id === i)?.label.en || i).join("; ")),
+    set: (p, v) => {
+      p.feat = { ...(p.feat || {}) };
+      if (f.kind === "text") { p.feat[f.id] = v; return; }
+      if (f.kind === "yesno") { p.feat[f.id] = xbool(v); return; }
+      const parts = v.split(/[;؛]/).map((x) => x.trim()).filter(Boolean); const ids: string[] = [];
+      for (const t of parts) { const m = find(f, t); if (!m) return `unknown ${f.name.en} "${t}" (add it on Features & filters first)`; ids.push(m.id); }
+      p.feat[f.id] = f.kind === "select" ? ids[0] || "" : ids;
+    },
+  }));
 }
 
 export function categoriesDef(): XDef<Category> {

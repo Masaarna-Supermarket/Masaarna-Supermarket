@@ -12,15 +12,16 @@ import { useShop } from "@/lib/store";
 import { cn, discountPct, searchProducts } from "@/lib/util";
 import { collection, isNew, sizeKind, valueKey, type ListKey } from "@/lib/catalog-helpers";
 import { ProductGrid } from "./ProductCard";
-import type { Product } from "@/lib/types";
+import type { Feature, Product } from "@/lib/types";
+import { featIds, featuresOf, filterOrder } from "@/lib/catalog-model";
 
 export function Crumbs({ items }: { items: [string, string?][] }) {
   return (<nav aria-label="breadcrumb" className="mt-4 flex flex-wrap gap-1.5 text-sm text-muted">{items.map(([n, h], i) => (
     <span key={i} className="flex gap-1.5">{i > 0 && <i className="not-italic">›</i>}{h ? <Link href={h} className="hover:text-brand-600">{n}</Link> : <span>{n}</span>}</span>))}</nav>);
 }
 
-type F = { brand: string[]; min: string; max: string; stock: boolean; sale: boolean; fresh: boolean; size: string[]; sub: string; sort: string };
-const EMPTY: F = { brand: [], min: "", max: "", stock: false, sale: false, fresh: false, size: [], sub: "", sort: "" };
+type F = { brand: string[]; min: string; max: string; stock: boolean; sale: boolean; fresh: boolean; size: string[]; sub: string; sort: string; ft: Record<string, string[]> };
+const EMPTY: F = { brand: [], min: "", max: "", stock: false, sale: false, fresh: false, size: [], sub: "", sort: "", ft: {} };
 const SIZES = ["weight", "volume", "pieces"] as const;
 const W = {
   brand: ["Brand", "الماركة"], findBrand: ["Find a brand…", "ابحث عن ماركة…"], more: ["Show more", "عرض المزيد"], less: ["Show less", "عرض أقل"],
@@ -34,20 +35,25 @@ function readQuery(): F {
   if (typeof location === "undefined") return EMPTY;
   const q = new URLSearchParams(location.search);
   return { brand: q.getAll("brand"), min: q.get("min") || "", max: q.get("max") || "", stock: q.get("stock") === "1", sale: q.get("sale") === "1", fresh: q.get("new") === "1",
-    size: q.getAll("size"), sub: q.get("sub") || "", sort: q.get("sort") || "" };
+    size: q.getAll("size"), sub: q.get("sub") || "", sort: q.get("sort") || "",
+    ft: [...new Set([...q.keys()].filter((k) => k.startsWith("f_")))].reduce((a, k) => ({ ...a, [k.slice(2)]: q.getAll(k) }), {} as Record<string, string[]>) };
 }
 function writeQuery(f: F) {
   const q = new URLSearchParams(location.search);
-  for (const k of ["brand", "min", "max", "stock", "sale", "new", "size", "sub", "sort"]) q.delete(k);
+  for (const k of ["brand", "min", "max", "stock", "sale", "new", "size", "sub", "sort", ...[...q.keys()].filter((x) => x.startsWith("f_"))]) q.delete(k);
   f.brand.forEach((b) => q.append("brand", b)); if (f.min) q.set("min", f.min); if (f.max) q.set("max", f.max);
   if (f.stock) q.set("stock", "1"); if (f.sale) q.set("sale", "1"); if (f.fresh) q.set("new", "1"); f.size.forEach((s) => q.append("size", s));
   if (f.sub) q.set("sub", f.sub); if (f.sort) q.set("sort", f.sort);
+  for (const [id, vs] of Object.entries(f.ft)) vs.forEach((v) => q.append("f_" + id, v));
   const s = q.toString(); history.replaceState(history.state, "", location.pathname + (s ? "?" + s : ""));
 }
 
 export function Listing({ kind, catId, q, listKey }: { kind: "cat" | "sale" | "search" | "list"; catId?: string; q?: string; listKey?: ListKey }) {
   const { lang, t, L } = useT(); const w = (k: keyof typeof W, v: Record<string, string | number> = {}) => Object.entries(v).reduce((a, [x, y]) => a.replace(`{${x}}`, String(y)), W[k][lang === "ar" ? 1 : 0] as string);
-  const products = useShop((s) => s.products), cats = useShop((s) => s.categories), settings = useShop((s) => s.settings);
+  const products = useShop((s) => s.products), cats = useShop((s) => s.categories), settings = useShop((s) => s.settings), featRows = useShop((s) => s.features);
+  const feats = useMemo(() => featuresOf(featRows), [featRows]);
+  const order = useMemo(() => filterOrder(settings, feats), [settings, feats]);
+  const ffeats = useMemo(() => order.filter((k) => k.startsWith("f:")).map((k) => feats.find((x) => "f:" + x.id === k)).filter(Boolean) as Feature[], [order, feats]);
   const cat = cats.find((c) => c.id === catId), subs = cats.filter((c) => c.parent === catId).sort((a, b) => a.sort - b.sort);
   const [f, setF] = useState<F>(EMPTY), [ready, setReady] = useState(false), [sheet, setSheet] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- filters come from the link once on load
@@ -66,7 +72,8 @@ export function Listing({ kind, catId, q, listKey }: { kind: "cat" | "sale" | "s
   }, [kind, q, products, cats, catId, listKey, settings]);
 
   // each filter group counts with all OTHER filters applied (faceted counts)
-  const pass = (p: Product, skip?: keyof F) =>
+  const pass = (p: Product, skip?: keyof F | `f:${string}`) =>
+    ffeats.every((ft) => skip === "f:" + ft.id || !(f.ft[ft.id] || []).length || featIds(p, ft).some((i) => f.ft[ft.id].includes(i))) &&
     (skip === "brand" || !f.brand.length || f.brand.includes(p.brand || "—")) &&
     (skip === "min" || p.price >= (+f.min || 0)) && (skip === "max" || p.price <= (+f.max || Infinity)) &&
     (!f.stock || p.stock > 0) && (!f.sale || discountPct(p) > 0) && (!f.fresh || isNew(p)) &&
@@ -86,6 +93,10 @@ export function Listing({ kind, catId, q, listKey }: { kind: "cat" | "sale" | "s
   }, [base, f]);
   const sizes = useMemo(() => SIZES.map((k) => [k, base.filter((p) => pass(p, "size") && sizeKind(p) === k).length] as const).filter(([, n]) => n > 0), // eslint-disable-next-line react-hooks/exhaustive-deps
     [base, f]);
+  const facets = useMemo(() => ffeats.map((ft) => [ft, ft.values.map((v) => [v, base.filter((p) => pass(p, `f:${ft.id}`) && featIds(p, ft).includes(v.id)).length] as const).filter(([, n]) => n > 0)] as const)
+    .filter(([, vs]) => vs.length > 0), // eslint-disable-next-line react-hooks/exhaustive-deps
+    [base, f, ffeats]);
+  const setFt = (id: string, vs: string[]) => set({ ft: { ...f.ft, [id]: vs } });
   const maxPrice = useMemo(() => Math.ceil(Math.max(0, ...base.map((p) => p.price))), [base]);
   const ranges: [number, number][] = maxPrice > 60 ? [[0, 5], [5, 15], [15, 30], [30, Infinity]] : [[0, 5], [5, 15], [15, Infinity]];
 
@@ -97,6 +108,7 @@ export function Listing({ kind, catId, q, listKey }: { kind: "cat" | "sale" | "s
     ...(f.fresh ? [[w("fresh"), () => set({ fresh: false })] as [string, () => void]] : []),
     ...f.size.map((s) => [w(s as "weight"), () => set({ size: f.size.filter((x) => x !== s) })] as [string, () => void]),
     ...(f.sub ? [[L(cats.find((c) => c.id === f.sub)?.name), () => set({ sub: "" })] as [string, () => void]] : []),
+    ...ffeats.flatMap((ft) => (f.ft[ft.id] || []).map((v) => [L(ft.values.find((x) => x.id === v)?.label) || v, () => setFt(ft.id, f.ft[ft.id].filter((x) => x !== v))] as [string, () => void])),
   ];
   const clearAll = () => setF({ ...EMPTY, sort: f.sort });
 
@@ -105,23 +117,27 @@ export function Listing({ kind, catId, q, listKey }: { kind: "cat" | "sale" | "s
   const sortOpts: [string, string][] = [...(kind === "search" ? [["match", t("search")] as [string, string]] : []), ...(kind === "list" ? [["list", listName] as [string, string]] : []),
     ["pop", w("featured")], ["best", w("best")], ["new", t("sortNew")], ["asc", t("sortPriceAsc")], ["desc", t("sortPriceDesc")], ["value", w("value")], ["discount", w("discount")]];
 
-  const panel = (<div className="grid gap-1 divide-y divide-line" data-testid="filters">
-    {subs.length > 0 && <Sec title={w("sub")}><div className="flex flex-wrap gap-1.5">{[["", w("all")], ...subs.map((c) => [c.id, `${c.emoji} ${L(c.name)}`])].map(([id, n]) =>
-      <button key={id} onClick={() => set({ sub: id })} className={cn("rounded-full border px-3 py-1 text-sm font-bold", f.sub === id ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>{n}</button>)}</div></Sec>}
-    <Sec title={t("priceF")}>
+  const secs: Record<string, React.ReactNode> = {
+    sub: subs.length > 0 && <Sec title={w("sub")}><div className="flex flex-wrap gap-1.5">{[["", w("all")], ...subs.map((c) => [c.id, `${c.emoji} ${L(c.name)}`])].map(([id, n]) =>
+      <button key={id} onClick={() => set({ sub: id })} className={cn("rounded-full border px-3 py-1 text-sm font-bold", f.sub === id ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>{n}</button>)}</div></Sec>,
+    price: <Sec title={t("priceF")}>
       <div className="mb-2 flex flex-wrap gap-1.5">{ranges.map(([a, b]) => { const on = (+f.min || 0) === a && (f.max ? +f.max : Infinity) === b;
         return <button key={a} onClick={() => set(on ? { min: "", max: "" } : { min: a ? String(a) : "", max: b === Infinity ? "" : String(b) })} data-testid={`range-${a}`}
           className={cn("rounded-full border px-3 py-1 text-sm font-bold", on ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>{b === Infinity ? w("over", { n: a }) : a === 0 ? w("under", { n: b }) : w("range", { a, b })}</button>; })}</div>
       <div className="flex items-center gap-2"><input type="number" inputMode="decimal" min={0} value={f.min} onChange={(e) => set({ min: e.target.value })} placeholder="0" aria-label="min" className="w-full rounded-lg border border-line px-2 py-1.5" /><span>–</span>
-        <input type="number" inputMode="decimal" min={0} value={f.max} onChange={(e) => set({ max: e.target.value })} placeholder={String(maxPrice || "∞")} aria-label="max" className="w-full rounded-lg border border-line px-2 py-1.5" /></div></Sec>
-    <Sec title={t("filters")} hideTitle>
-      <Toggle on={f.stock} onChange={(v) => set({ stock: v })} label={t("inStockOnly")} />
-      <Toggle on={f.sale} onChange={(v) => set({ sale: v })} label={t("onSaleOnly")} testid="f-sale" />
-      <Toggle on={f.fresh} onChange={(v) => set({ fresh: v })} label={w("fresh")} testid="f-new" />
-    </Sec>
-    {brands.length > 1 && <Brands brands={brands} picked={f.brand} onChange={(b) => set({ brand: b })} w={w} />}
-    {sizes.length > 1 && <Sec title={w("size")}>{sizes.map(([k, n]) => <Toggle key={k} on={f.size.includes(k)} onChange={(v) => set({ size: v ? [...f.size, k] : f.size.filter((x) => x !== k) })} label={w(k)} count={n} testid={`f-size-${k}`} />)}</Sec>}
-  </div>);
+        <input type="number" inputMode="decimal" min={0} value={f.max} onChange={(e) => set({ max: e.target.value })} placeholder={String(maxPrice || "∞")} aria-label="max" className="w-full rounded-lg border border-line px-2 py-1.5" /></div></Sec>,
+    stock: <Sec title={t("filters")} hideTitle><Toggle on={f.stock} onChange={(v) => set({ stock: v })} label={t("inStockOnly")} /></Sec>,
+    sale: <Sec title={t("filters")} hideTitle><Toggle on={f.sale} onChange={(v) => set({ sale: v })} label={t("onSaleOnly")} testid="f-sale" /></Sec>,
+    new: <Sec title={t("filters")} hideTitle><Toggle on={f.fresh} onChange={(v) => set({ fresh: v })} label={w("fresh")} testid="f-new" /></Sec>,
+    brand: brands.length > 1 && <Brands brands={brands} picked={f.brand} onChange={(b) => set({ brand: b })} w={w} />,
+    size: sizes.length > 1 && <Sec title={w("size")}>{sizes.map(([k, n]) => <Toggle key={k} on={f.size.includes(k)} onChange={(v) => set({ size: v ? [...f.size, k] : f.size.filter((x) => x !== k) })} label={w(k)} count={n} testid={`f-size-${k}`} />)}</Sec>,
+  };
+  for (const [ft, vs] of facets) { const picked = f.ft[ft.id] || [];
+    secs["f:" + ft.id] = <Sec title={L(ft.name)}><div className={ft.kind === "color" ? "flex flex-wrap gap-2" : "grid gap-0.5"} data-testid={`facet-${ft.id}`}>{vs.map(([v, n]) => { const on = picked.includes(v.id); const tog = () => setFt(ft.id, on ? picked.filter((x) => x !== v.id) : [...picked, v.id]);
+      return ft.kind === "color"
+        ? <button key={v.id} onClick={tog} aria-pressed={on} title={`${L(v.label)} (${n})`} aria-label={`${L(v.label)} (${n})`} className={cn("size-8 rounded-full border-2 shadow-sm", on ? "border-brand-600 ring-2 ring-brand-600/30" : "border-white")} style={{ background: v.color || "#ccc" }} data-testid={`fv-${v.id}`} />
+        : <Toggle key={v.id} on={on} onChange={tog} label={L(v.label)} count={n} testid={`fv-${v.id}`} />; })}</div></Sec>; }
+  const panel = (<div className="grid gap-1 divide-y divide-line" data-testid="filters">{order.map((k) => secs[k] ? <div key={k}>{secs[k]}</div> : null)}</div>);
 
   return (
     <div className="mx-auto max-w-[1280px] px-4">

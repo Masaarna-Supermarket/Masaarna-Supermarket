@@ -274,7 +274,7 @@ await st("studio-banners").click(); await st("banner-panel").waitFor();
 await st("bt-en").fill("Fresh Friday"); await st("cta-add").click();
 ok((await sp.getByTestId("slide").first().textContent()).includes("Fresh Friday") && await sp.getByTestId("slide").first().getByTestId("ctas").locator("a").count() === 2, "Banner editor: text + 2 buttons preview live");
 await st("banner-type").locator("button").nth(1).click(); await st("grad-theme").locator("button").nth(5).click();
-await st("studio-save").click(); await sp.waitForTimeout(300); await sp.reload(); await sp.waitForSelector('[data-testid="slide"]');
+await st("studio-save").click(); await sp.waitForTimeout(800); await sp.reload(); await sp.waitForSelector('[data-testid="slide"]');
 ok((await sp.getByTestId("slide").first().textContent()).includes("Fresh Friday"), "Banner saved");
 await sp.goto(BASE + "/en/?studio=theme"); await st("studio-panel").waitFor(); await st("seg-button").locator("button").nth(2).click();
 await st("studio-preview").click(); await st("preview-frame").waitFor();
@@ -322,7 +322,9 @@ await page.evaluate(() => scrollTo(0, 1800));
 ok(await waitAttr(page, "cat-row", "aria-hidden", null), "Smart header: comes back when scrolling up");
 
 // D-52 filters, unit price, endless list, collections
-await page.goto(BASE + "/en/c/drinks/"); await page.getByTestId("brands").waitFor();
+// the signed-in admin sees the floating design bar on every shop page: hide it so it never covers what the test taps
+const noBar = () => page.evaluate(() => document.querySelectorAll('[data-testid="studio-bar"]').forEach((e) => { e.style.display = "none"; }));
+await page.goto(BASE + "/en/c/drinks/"); await page.getByTestId("brands").waitFor(); await noBar();
 const c0 = await page.getByTestId("card").count(); const brandName = (await page.getByTestId("brand-opt").first().textContent()).replace(/\d+$/, "").trim();
 await page.getByTestId("brand-opt").first().click(); await page.waitForTimeout(250);
 ok(page.url().includes("brand=") && await page.getByTestId("chips").isVisible() && (await page.getByTestId("card").count()) < c0, `Brand filter (${brandName}): fewer products, chip shown, kept in the link`);
@@ -351,6 +353,49 @@ await page.goto(BASE + "/en/list/?k=best"); await page.waitForSelector('[data-te
 ok(await page.getByTestId("card").first().getAttribute("data-pid") === pinned[0], "Bestsellers page: pinned item first");
 await admin.goto(BASE + "/en/admin/#marketing"); await at("col-best").click(); ok(await at("col-pins").locator("li").count() === 2, "Collections panel lists the pins");
 void pinIds;
+// D-54 Features & filters: defined once → product form dropdown / bulk → shop filter + product page
+await admin.goto(BASE + "/en/admin/#features"); await at("ft-add").click();
+await at("ft-name-en").fill("Pack type"); await at("ft-name-ar").fill("نوع العبوة");
+await at("ft-bulk").fill("Bottle | زجاجة\nCan | علبة | #b0b0b0"); await at("ft-bulk-add").click(); await at("ft-save").click(); await admin.waitForTimeout(300);
+const feats = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_features") || "[]"));
+ok(feats.length >= 5 && feats.some((f) => f.id === "pack-type" && f.values.length === 2 && f.filter), "Features page: new feature with values (defaults kept)");
+await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor();
+await admin.locator("select").filter({ hasText: "All categories" }).first().selectOption("drinks"); await admin.waitForTimeout(200);
+await at("prow").nth(0).locator('input[type="checkbox"]').check(); await at("prow").nth(1).locator('input[type="checkbox"]').check();
+await at("bulkbar").locator("select").first().selectOption("feat:pack-type"); await at("bulk-feat").selectOption("can"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
+const canIds = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_products")).filter((p) => p.feat?.["pack-type"] === "can").map((p) => p.id));
+ok(canIds.length === 2, "Bulk: feature value set on 2 products");
+await page.goto(BASE + "/en/c/drinks/"); await page.getByTestId("facet-pack-type").waitFor({ timeout: 5000 }); await noBar();
+await page.getByTestId("fv-can").check(); await page.waitForTimeout(300);
+ok(/\b2\b/.test(await page.getByTestId("count").textContent()) && page.url().includes("f_pack-type=can"), "Shop: feature filter shows the 2 products, kept in the link");
+await page.goto(BASE + "/en/item/?id=" + canIds[0]); await page.getByTestId("pdp").waitFor();
+ok((await page.getByTestId("pdp-details").textContent()).includes("Can"), "Product page: Details table shows the feature");
+await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor(); await at("p-edit").first().click(); await at("modal").waitFor();
+ok(await at("modal").getByTestId("emoji-pick").count() === 1 && await at("modal").getByTestId("f-emoji").count() === 1 && await at("modal").locator("text=Price-per-unit base").count() === 0,
+  "Product form: picture emoji asked once, no separate unit-base field");
+ok((await at("net-unit").locator("option").allTextContents()).join(",").includes("kg") && await at("pf-soldas").count() === 1 && await at("pf-features").count() === 1,
+  "Product form: units dropdown (g/kg/ml/L/pieces), Sold as, Features section");
+await at("pf-soldas").selectOption("kg"); ok(await at("pf-weights").locator("label").count() >= 3, "Loose by weight: weight choices come from the central list");
+await admin.keyboard.press("Escape");
+await admin.goto(BASE + "/en/admin/#features"); await at("ft-tab-units").click(); await at("per-big").check(); await admin.waitForTimeout(300);
+const small = await page.evaluate(() => JSON.parse(localStorage.getItem("ms_products")).find((p) => p.active && !p.variants.length && /\b(2\d\d|3\d\d) ?ml\b/i.test(p.name.en + " " + p.size))?.id);
+await page.goto(BASE + "/en/item/?id=" + small); await page.getByTestId("pdp").waitFor();
+ok(/\/ ?L\b/.test(await page.getByTestId("pdp").textContent()), "Price-per rule “always per kg / L” applies in the shop");
+await admin.goto(BASE + "/en/admin/#features"); await at("ft-tab-units").click(); await at("per-auto").check(); await admin.waitForTimeout(200);
+await at("ft-tab-brands").click(); const b0 = await at("br-row").first().locator("b").textContent();
+const nB = await admin.evaluate((b) => JSON.parse(localStorage.getItem("ms_products")).filter((p) => p.brand === b).length, b0);
+await at("br-row").first().getByTestId("br-rename").click(); await at("br-to").fill(b0 + " X"); await at("br-save").click(); await admin.waitForTimeout(500);
+ok(await admin.evaluate((b) => JSON.parse(localStorage.getItem("ms_products")).filter((p) => p.brand === b).length, b0 + " X") === nB && nB > 0, "Brands: rename updates every product");
+await at("ft-tab-filters").click(); ok(await at("fo-f:pack-type").count() === 1, "Shop filters list includes the new feature filter");
+// round trip: open + save without changes must not change prices, options or size (loose item and pack item)
+for (const pick of ["loose", "pack"]) {
+  const before = await admin.evaluate((k) => { const ps = JSON.parse(localStorage.getItem("ms_products")); const p = ps.find((x) => x.active && (k === "loose" ? x.variants.length === 3 : !x.variants.length && x.size));
+    return { id: p.id, name: p.name.en, price: p.price, variants: JSON.stringify(p.variants), size: p.size, unit: p.unit.en, net: JSON.stringify(p.net || null) }; }, pick);
+  await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor(); await admin.getByPlaceholder("Search products…").fill(before.id); await admin.waitForTimeout(200);
+  await at("p-edit").first().click(); await at("modal").waitFor(); await at("save").click(); await admin.waitForTimeout(400);
+  const after = await admin.evaluate((id) => { const p = JSON.parse(localStorage.getItem("ms_products")).find((x) => x.id === id); return { price: p.price, variants: JSON.stringify(p.variants), size: p.size, unit: p.unit.en }; }, before.id);
+  ok(after.price === before.price && after.variants === before.variants && after.size === before.size && after.unit === before.unit, `Product form: save without changes keeps everything (${pick}: ${before.name})`);
+}
 // short page near the bottom: the category row must not flicker (layout-shift loop seen 28 Nov)
 await page.goto(BASE + "/en/page/returns/"); await page.waitForTimeout(400);
 const flips = await page.evaluate(async () => { let n = 0, prev = null; const el = document.querySelector('[data-testid="cat-row"]');

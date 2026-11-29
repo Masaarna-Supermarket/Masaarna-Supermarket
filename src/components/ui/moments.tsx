@@ -1,7 +1,7 @@
 "use client";
 // Small "moments" (D-53): native micro-interactions inspired by ideas in the UI Moments gallery.
 // Written fresh for Masaarna — no code copied. Every effect is skipped when the visitor asks for reduced motion.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
@@ -10,8 +10,8 @@ const reduced = () => typeof window !== "undefined" && matchMedia("(prefers-redu
 
 /** Rolling number: each digit slides up (or down) when the value changes. */
 export function RollingNumber({ value, className, testid }: { value: number | string; className?: string; testid?: string }) {
-  const prev = useRef(value), [dir, setDir] = useState(1), rm = useReducedMotion();
-  useEffect(() => { setDir(Number(value) >= Number(prev.current) ? 1 : -1); prev.current = value; }, [value]);
+  const [prev, setPrev] = useState(value), [dir, setDir] = useState(1), rm = useReducedMotion();
+  if (prev !== value) { setDir(Number(value) >= Number(prev) ? 1 : -1); setPrev(value); } // React's "adjust state on prop change" pattern
   const s = String(value);
   return (
     <span className={"relative inline-flex overflow-hidden tabular-nums " + (className || "")} data-testid={testid} aria-live="polite">
@@ -28,8 +28,8 @@ export function RollingNumber({ value, className, testid }: { value: number | st
 
 /** Heart burst: a ring of dots flies out once when something is liked. */
 export function Burst({ on }: { on: boolean }) {
-  const [k, setK] = useState(0), first = useRef(true), rm = useReducedMotion();
-  useEffect(() => { if (first.current) { first.current = false; return; } if (on) setK((x) => x + 1); }, [on]);
+  const [k, setK] = useState(0), [prev, setPrev] = useState(on), rm = useReducedMotion();
+  if (prev !== on) { setPrev(on); if (on) setK(k + 1); }
   if (!k || rm) return null;
   return (
     <span key={k} aria-hidden className="pointer-events-none absolute inset-0">
@@ -87,11 +87,13 @@ export function RingStatus({ busy }: { busy: boolean }) {
   );
 }
 
+const tipListeners = new Set<() => void>();
+const tipSub = (f: () => void) => { tipListeners.add(f); return () => { tipListeners.delete(f); }; };
 /** One-time tip next to a control. Closes on tap and is remembered on this device. */
 export function TeachTip({ id, children, className }: { id: string; children: React.ReactNode; className?: string }) {
-  const key = "ms_tip_" + id, [show, setShow] = useState(false);
-  useEffect(() => { try { if (!localStorage.getItem(key)) setShow(true); } catch {} }, [key]);
-  const close = () => { setShow(false); try { localStorage.setItem(key, "1"); } catch {} };
+  const key = "ms_tip_" + id;
+  const show = useSyncExternalStore(tipSub, () => { try { return !localStorage.getItem(key); } catch { return false; } }, () => false);
+  const close = () => { try { localStorage.setItem(key, "1"); } catch {} tipListeners.forEach((f) => f()); };
   return (
     <AnimatePresence>{show && (
       <motion.div role="note" data-testid={`tip-${id}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }}

@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   basePath,
   images: { unoptimized: true },
+  experimental: { globalNotFound: true }, // branded 404 for unknown addresses (app/global-not-found.tsx)
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
 };
 

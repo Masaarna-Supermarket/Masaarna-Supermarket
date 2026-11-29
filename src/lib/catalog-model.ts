@@ -1,0 +1,124 @@
+// One place for everything that describes products (D-54): features + their values (with colour codes),
+// brands, units, weight choices, price-per rule, pictures without photo and which shop filters show.
+// The product form, the shop filters, the product page and Excel all read from here.
+import type { Bi, Feature, FeatureValue, Product, Settings, CatalogRules } from "./types";
+
+// ---------- units (single source) ----------
+export type UnitId = "g" | "kg" | "ml" | "L" | "pc";
+export const UNIT_DEFS: { id: UnitId; label: Bi; base: "g" | "ml" | "pc"; f: number }[] = [
+  { id: "g", label: { en: "g", ar: "غ" }, base: "g", f: 1 }, { id: "kg", label: { en: "kg", ar: "كغ" }, base: "g", f: 1000 },
+  { id: "ml", label: { en: "ml", ar: "مل" }, base: "ml", f: 1 }, { id: "L", label: { en: "L", ar: "لتر" }, base: "ml", f: 1000 },
+  { id: "pc", label: { en: "pieces", ar: "حبات" }, base: "pc", f: 1 },
+];
+/** stored net (g / ml / pc) → what to show in the form (kg / L when it divides nicely) */
+export function netToInput(n?: { qty: number; unit: "g" | "ml" | "pc" } | null): { qty: string; unit: UnitId } {
+  if (!n?.qty) return { qty: "", unit: "g" };
+  if (n.unit !== "pc" && n.qty >= 1000 && n.qty % 100 === 0) return { qty: String(n.qty / 1000), unit: n.unit === "g" ? "kg" : "L" };
+  return { qty: String(n.qty), unit: n.unit };
+}
+export function inputToNet(qty: string | number, unit: UnitId): { qty: number; unit: "g" | "ml" | "pc" } | undefined {
+  const q = Number(qty); const d = UNIT_DEFS.find((u) => u.id === unit); if (!(q > 0) || !d) return undefined;
+  return { qty: Math.round(q * d.f * 1000) / 1000, unit: d.base };
+}
+export const netLabel = (n: { qty: number; unit: "g" | "ml" | "pc" }, lang: "en" | "ar") => { const i = netToInput(n); const u = UNIT_DEFS.find((x) => x.id === i.unit)!; return `${i.qty} ${u.label[lang]}`; };
+
+/** the pack size text customers see: typed text, else the net content */
+export const sizeText = (p: Pick<Product, "size" | "net" | "unit">, lang: "en" | "ar") => {
+  const sold = soldAsOf(p); if (sold !== "pack") return lang === "ar" ? `لكل ${SOLD_AS[sold].unit.ar}` : `per ${SOLD_AS[sold].unit.en}`; // loose items: never "Per KG" in English on the Arabic shop
+  return p.size?.trim() || (p.net?.qty ? netLabel(p.net, lang) : "");
+};
+
+// ---------- selling ("sold as") ----------
+export const SOLD_AS = {
+  pack: { en: "Pack / piece (fixed price)", ar: "عبوة / حبة (سعر ثابت)", unit: { en: "pc", ar: "حبة" } },
+  kg: { en: "Loose by weight (price per kg)", ar: "بالوزن (السعر لكل كغ)", unit: { en: "kg", ar: "كغ" } },
+  L: { en: "Loose by volume (price per L)", ar: "بالحجم (السعر لكل لتر)", unit: { en: "L", ar: "لتر" } },
+} as const;
+export type SoldAs = keyof typeof SOLD_AS;
+export const soldAsOf = (p: Pick<Product, "unit">): SoldAs => (p.unit?.en === "kg" || p.unit?.en === "100 g" ? "kg" : p.unit?.en === "L" ? "L" : "pack");
+
+// ---------- rules (settings.catalog) ----------
+export const DEFAULT_RULES: Required<CatalogRules> = {
+  perRule: "auto", weights: [250, 500, 1000],
+  filters: ["sub", "brand", "price", "size", "stock", "sale", "new"], filtersOff: [],
+  noPhoto: { color: "#efe7d8", emojis: "" }, brands: [],
+};
+export const rulesOf = (s: Settings): Required<CatalogRules> => ({ ...DEFAULT_RULES, ...(s.catalog || {}), noPhoto: { ...DEFAULT_RULES.noPhoto, ...(s.catalog?.noPhoto || {}) } });
+export const BUILTIN_FILTERS: Record<string, Bi> = {
+  sub: { en: "Sub-categories", ar: "الأقسام الفرعية" }, brand: { en: "Brand", ar: "الماركة" }, price: { en: "Price", ar: "السعر" },
+  size: { en: "Sold by (weight / volume / pieces)", ar: "يباع حسب (وزن / حجم / حبات)" }, stock: { en: "In stock", ar: "متوفر" }, sale: { en: "On sale", ar: "عروض" }, new: { en: "New arrivals", ar: "وصل حديثاً" },
+};
+/** filters in the admin's order: built-ins + features marked "use as filter" (key "f:<id>") */
+export function filterOrder(s: Settings, feats: Feature[]): string[] {
+  const r = rulesOf(s); const fk = feats.filter((f) => f.active && f.filter && f.kind !== "text").map((f) => "f:" + f.id);
+  const all = [...Object.keys(BUILTIN_FILTERS), ...fk];
+  const ord = r.filters.filter((k) => all.includes(k)); for (const k of all) if (!ord.includes(k)) ord.push(k);
+  return ord.filter((k) => !r.filtersOff.includes(k));
+}
+
+// ---------- features ----------
+export const FEATURE_KINDS: Record<Feature["kind"], Bi> = {
+  select: { en: "Dropdown (one choice)", ar: "قائمة (اختيار واحد)" }, multi: { en: "Several choices", ar: "عدة اختيارات" },
+  color: { en: "Colour (with colour code)", ar: "لون (مع رمز اللون)" }, yesno: { en: "Yes / No", ar: "نعم / لا" }, text: { en: "Free text", ar: "نص حر" },
+};
+export const DEFAULT_FEATURES: Feature[] = [
+  { id: "origin", name: { en: "Country of origin", ar: "بلد المنشأ" }, kind: "select", filter: true, onPage: true, cats: [], sort: 1, active: true, values: [
+    ["ae", "UAE", "الإمارات"], ["sy", "Syria", "سوريا"], ["lb", "Lebanon", "لبنان"], ["ps", "Palestine", "فلسطين"], ["jo", "Jordan", "الأردن"], ["sa", "Saudi Arabia", "السعودية"],
+    ["eg", "Egypt", "مصر"], ["tr", "Turkey", "تركيا"], ["in", "India", "الهند"], ["other", "Other", "أخرى"]].map(([id, en, ar]) => ({ id, label: { en, ar } })) },
+  { id: "diet", name: { en: "Dietary", ar: "غذائي" }, kind: "multi", filter: true, onPage: true, cats: [], sort: 2, active: true, values: [
+    ["organic", "Organic", "عضوي"], ["sugarfree", "Sugar free", "بدون سكر"], ["glutenfree", "Gluten free", "خالٍ من الغلوتين"], ["vegan", "Vegan", "نباتي"], ["lowfat", "Low fat", "قليل الدسم"]].map(([id, en, ar]) => ({ id, label: { en, ar } })) },
+  { id: "storage", name: { en: "Storage", ar: "التخزين" }, kind: "select", filter: false, onPage: true, cats: [], sort: 3, active: true, values: [
+    ["ambient", "Room temperature", "حرارة الغرفة"], ["chilled", "Chilled", "مبرد"], ["frozen", "Frozen", "مجمد"]].map(([id, en, ar]) => ({ id, label: { en, ar } })) },
+  { id: "color", name: { en: "Colour", ar: "اللون" }, kind: "color", filter: true, onPage: true, cats: [], sort: 4, active: false, values: [
+    ["white", "White", "أبيض", "#ffffff"], ["black", "Black", "أسود", "#1d1d1b"], ["red", "Red", "أحمر", "#d62828"], ["green", "Green", "أخضر", "#2b8a3e"], ["blue", "Blue", "أزرق", "#1c6dd0"],
+    ["yellow", "Yellow", "أصفر", "#f4c430"], ["pink", "Pink", "وردي", "#f06595"], ["multi", "Multi-colour", "متعدد الألوان", "linear-gradient(135deg,#d62828,#f4c430,#2b8a3e,#1c6dd0)"]].map(([id, en, ar, color]) => ({ id, label: { en, ar }, color })) },
+];
+/** features from the database; the defaults until the shop saves its own list */
+export const featuresOf = (rows: Feature[] | undefined) => (rows && rows.length ? rows : DEFAULT_FEATURES).slice().sort((a, b) => a.sort - b.sort);
+/** active features that apply to a category (empty cats = all; a parent category covers its sub-categories) */
+export function featuresFor(feats: Feature[], cat: string, cats: { id: string; parent: string | null }[]) {
+  const parent = cats.find((c) => c.id === cat)?.parent;
+  return feats.filter((f) => f.active && (!f.cats.length || f.cats.includes(cat) || (!!parent && f.cats.includes(parent))));
+}
+export const valueOf = (f: Feature, id: string): FeatureValue | undefined => f.values.find((v) => v.id === id);
+/** value ids the product has for a feature (always a list) */
+export function featIds(p: Product, f: Feature): string[] {
+  const v = p.feat?.[f.id]; if (v === undefined || v === null || v === "") return [];
+  if (f.kind === "yesno") return v === true || v === "yes" ? ["yes"] : [];
+  return Array.isArray(v) ? v.map(String) : [String(v)];
+}
+/** rows for the product page "Details" table */
+export function detailRows(p: Product, feats: Feature[], lang: "en" | "ar"): { name: string; text: string; colors?: string[] }[] {
+  const out: { name: string; text: string; colors?: string[] }[] = [];
+  for (const f of feats) {
+    if (!f.active || !f.onPage) continue;
+    if (f.kind === "text") { const t = String(p.feat?.[f.id] || "").trim(); if (t) out.push({ name: f.name[lang], text: t }); continue; }
+    const ids = featIds(p, f); if (!ids.length) continue;
+    if (f.kind === "yesno") { out.push({ name: f.name[lang], text: lang === "ar" ? "نعم" : "Yes" }); continue; }
+    const vals = ids.map((i) => valueOf(f, i)).filter(Boolean) as FeatureValue[]; if (!vals.length) continue;
+    out.push({ name: f.name[lang], text: vals.map((v) => v.label[lang]).join(lang === "ar" ? "، " : ", "), colors: f.kind === "color" ? vals.map((v) => v.color || "#ccc") : undefined });
+  }
+  return out;
+}
+
+// ---------- brands ----------
+/** brand list: the saved list + any brand still used by a product, A→Z */
+export function brandList(s: Settings, products: Pick<Product, "brand">[]) {
+  const set = new Set<string>((s.catalog?.brands || []).filter(Boolean));
+  for (const p of products) if (p.brand?.trim()) set.add(p.brand.trim());
+  return [...set].sort((a, b) => a.localeCompare(b));
+}
+
+// ---------- loose items: weight choices → options ----------
+export const weightLabel = (g: number): Bi => (g >= 1000 ? { en: `${g / 1000} kg`, ar: `${g / 1000} كغ` } : { en: `${g} g`, ar: `${g} غ` });
+export function weightVariants(perKg: number, grams: number[]) {
+  return [...new Set(grams)].filter((g) => g > 0).sort((a, b) => a - b).map((g) => ({ id: "w" + g, label: weightLabel(g), price: Math.round(perKg * (g / 1000) * 100) / 100, uq: g / 1000 }));
+}
+/** weights on offer for a loose item, read back from its options (empty = custom options) */
+export function weightsOf(p: Pick<Product, "variants" | "price">): number[] | null {
+  if (!p.variants?.length) return [];
+  const per = p.variants.find((v) => v.uq === 1)?.price ?? (p.variants[0].uq ? p.variants[0].price / p.variants[0].uq : 0);
+  const ok = p.variants.every((v) => v.id === "w" + Math.round((v.uq || 0) * 1000) && Math.abs(v.price - per * (v.uq || 0)) < 0.02);
+  return ok ? p.variants.map((v) => Math.round((v.uq || 0) * 1000)) : null;
+}
+export const perKgOf = (p: Pick<Product, "variants" | "price">) => { const v = p.variants?.find((x) => x.uq === 1) || p.variants?.[0]; return v ? Math.round((v.price / (v.uq || 1)) * 100) / 100 : p.price; };

@@ -6,6 +6,7 @@ import { translate, pick, type Key } from "@/lib/i18n";
 import { useShop } from "@/lib/store";
 import { ThemeStyle } from "./studio/ThemeStyle";
 import { Ripples } from "./ui/moments";
+import { setPriceRule } from "@/lib/catalog-helpers";
 import { MotionConfig } from "motion/react";
 
 const LangCtx = createContext<Lang>("ar");
@@ -16,7 +17,8 @@ export function useT() {
 }
 
 export function Providers({ lang, children }: { lang: Lang; children: React.ReactNode }) {
-  const init = useShop((s) => s.init), run = useShop((s) => s.runAutomation);
+  const init = useShop((s) => s.init), run = useShop((s) => s.runAutomation), perRule = useShop((s) => s.settings.catalog?.perRule);
+  setPriceRule(perRule); // price per kg / per 100 g rule (D-54), before children render
   useEffect(() => {
     try { localStorage.setItem("ms_lang", lang); } catch {}
     init().then(() => run());

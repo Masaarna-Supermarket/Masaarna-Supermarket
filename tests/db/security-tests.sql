@@ -85,3 +85,17 @@ select (restore_backup(current_setting('t.bk')::bigint, array['products']))->>'s
 reset role; select data->>'price' = current_setting('t.p') from products where id = :'pid';
 select count(*)::text = current_setting('t.n') from orders;
 select count(*) >= 1 from backups where kind = 'pre-restore';
+\echo T26 features (D-54): everyone reads, visitors and staff without "Edit categories" cannot write
+reset role; insert into features values ('origin', '{"id":"origin","name":{"en":"Origin","ar":"المنشأ"},"kind":"select","values":[],"filter":true,"onPage":true,"cats":[],"sort":1,"active":true}');
+set role anon; select set_config('request.jwt.claims','{}',false); select count(*) = 1 from features;
+insert into features values ('hack', '{}');
+set role authenticated; select set_config('request.jwt.claims', '{"email":"mgr@test.ae"}', false);
+insert into features values ('hack2', '{}');
+with u as (update features set data = '{}' returning 1) select count(*) = 0 from u;
+\echo T27 owner edits features; backup + restore brings a deleted feature back
+select set_config('request.jwt.claims', '{"email":"owner@test.ae"}', false);
+insert into features values ('diet', '{"id":"diet"}'); select count(*) = 2 from features;
+select set_config('t.bk2', backup_now()::text, false);
+delete from features where id = 'diet'; select count(*) = 1 from features;
+select (restore_backup(current_setting('t.bk2')::bigint, array['features']))->>'safety' is not null;
+select count(*) = 2 from features;

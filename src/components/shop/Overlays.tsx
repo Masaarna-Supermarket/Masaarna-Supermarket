@@ -13,6 +13,7 @@ import { useShop } from "@/lib/store";
 import { cartItems, totals, useCart } from "@/lib/cart";
 import { cn, money, vatOf } from "@/lib/util";
 import { TideBar, RollingNumber } from "@/components/ui/moments";
+import { sizeText } from "@/lib/catalog-model";
 import { AddButton, ProductImage, productHref, socials, useAddToCart } from "./bits";
 import { ProductDetail } from "./ProductDetail";
 import { Empty } from "./ProductCard";
@@ -70,7 +71,7 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
             <Link href={productHref(lang, x.p, BUILT)} onClick={onNavigate}><ProductImage p={x.p} size="sm" className="size-16" /></Link>
             <div className="grid gap-1">
               <Link href={productHref(lang, x.p, BUILT)} onClick={onNavigate} className="line-clamp-2 text-sm font-bold">{L(x.p.name)}</Link>
-              <small className="text-muted">{x.v ? L(x.v.label) : x.p.size} · {money(x.price, lang)}</small>
+              <small className="text-muted">{x.v ? L(x.v.label) : sizeText(x.p, lang)} · {money(x.price, lang)}</small>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="w-28"><AddButton p={x.p} variant={x.v?.id || null} /></div>
                 <button onClick={() => { saveForLater(x.p.id, x.v?.id || null); toast(t("savedLater")); }} className="flex items-center gap-1 text-xs font-bold text-brand-600 hover:underline" data-testid="later"><Heart className="size-3.5" />{t("saveLater")}</button>

@@ -10,6 +10,17 @@ export type Product = {
   popular: number; sold: number; age18: boolean; active: boolean; featured: boolean;
   tags: string[]; createdAt: number; size: string; unit: Bi; uq: number; variants: Variant[];
   net?: { qty: number; unit: "g" | "ml" | "pc" }; // manual net content (else read from size/name) → price per kg / L / 100 g (D-52)
+  feat?: Record<string, string | string[] | boolean>; // feature values by feature id (D-54)
+};
+// Features & filters (D-54): defined once on the Features page, picked from dropdowns in the product form.
+export type FeatureValue = { id: string; label: Bi; color?: string };
+export type Feature = { id: string; name: Bi; kind: "select" | "multi" | "color" | "yesno" | "text"; values: FeatureValue[]; filter: boolean; onPage: boolean; cats: string[]; sort: number; active: boolean };
+export type CatalogRules = {
+  perRule?: "auto" | "big" | "small";   // price per kg/L, per 100 g/ml, or automatic by pack size
+  weights?: number[];                   // weight choices for loose items, grams
+  filters?: string[]; filtersOff?: string[]; // shop filter order / hidden ("f:<feature id>" for features)
+  noPhoto?: { color: string; emojis: string }; // tile colour + extra emoji choices when there is no photo
+  brands?: string[];                    // brand list (products may also add new ones)
 };
 export type Category = { id: string; name: Bi; emoji: string; color: string; parent: string | null; sort: number };
 export type BannerCta = { label: Bi; link: string; kind: "solid" | "outline" };
@@ -86,5 +97,6 @@ export type Settings = {
   collections?: Partial<Record<"popular" | "best" | "new", { mode?: "mix" | "manual" | "auto"; pins?: string[] }>>; // D-52
   autoMode?: "both" | "events"; // events = statuses only move on real events (Phenix invoice, driver, payment); both = timers as backup
   driverPhone?: string;          // WhatsApp number the driver link is sent to
+  catalog?: CatalogRules; // D-54
   shopLat?: number; shopLng?: number; deliveryRadiusKm?: number; // delivery only inside this circle (0 = no limit), D-47
 };

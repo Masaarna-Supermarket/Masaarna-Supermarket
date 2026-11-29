@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Boxes, ClipboardList, Cog, CreditCard, FileText, FolderTree, History, Megaphone, Plug, Truck, Users, UserCog, Zap, Menu, LogOut, Palette, Globe, ExternalLink, Images } from "lucide-react";
+import { BarChart3, Boxes, ClipboardList, Cog, CreditCard, FileText, FolderTree, History, Megaphone, Plug, Truck, Users, UserCog, Zap, Menu, LogOut, Palette, Globe, ExternalLink, Images, SlidersHorizontal } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { useShop, isLive } from "@/lib/store";
 import { PERMS, type Lang, type Perm, type Staff } from "@/lib/types";
@@ -11,6 +11,7 @@ import { Btn, Ctx, inputCls, type AdminCtx } from "./kit";
 import { Dashboard, Orders, Customers, Log } from "./pages-orders";
 import { Products, Categories } from "./pages-catalog";
 import { MediaPage } from "./pages-media";
+import { FeaturesPage } from "./pages-features";
 import { Delivery, Automation, Marketing, Payments, Content, Integrations, StaffPage, SettingsPage } from "./pages-setup";
 
 export const PERM_LABEL: Record<Perm, string> = {
@@ -25,12 +26,12 @@ const LINK_ERR = /error_code=|error=access_denied/.test(LINK);
 const FROM_LINK = !LINK_ERR && /type=(invite|recovery|magiclink|signup)|access_token=/.test(LINK);
 const NAV: [string, string, React.ElementType, Perm | null][] = [
   ["dashboard", "Dashboard", BarChart3, null], ["orders", "Orders", ClipboardList, "orders.view"], ["products", "Products", Boxes, "products.edit"],
-  ["categories", "Categories", FolderTree, "categories.edit"], ["customers", "Customers", Users, "customers.view"], ["delivery", "Delivery", Truck, "delivery.edit"],
+  ["categories", "Categories", FolderTree, "categories.edit"], ["features", "Features & filters", SlidersHorizontal, "categories.edit"], ["customers", "Customers", Users, "customers.view"], ["delivery", "Delivery", Truck, "delivery.edit"],
   ["automation", "Automation", Zap, "settings.edit"], ["marketing", "Marketing", Megaphone, "marketing.edit"], ["media", "Media library", Images, "marketing.edit"], ["payments", "Payments", CreditCard, "payments.edit"],
   ["content", "Pages & content", FileText, "content.edit"], ["integrations", "Integrations", Plug, "settings.edit"], ["staff", "Staff & permissions", UserCog, "staff.manage"],
   ["settings", "Settings", Cog, "settings.edit"], ["log", "Activity log", History, "log.view"],
 ];
-const PAGES: Record<string, React.ComponentType> = { dashboard: Dashboard, orders: Orders, products: Products, categories: Categories, customers: Customers, delivery: Delivery,
+const PAGES: Record<string, React.ComponentType> = { dashboard: Dashboard, orders: Orders, products: Products, categories: Categories, features: FeaturesPage, customers: Customers, delivery: Delivery,
   automation: Automation, marketing: Marketing, media: MediaPage, payments: Payments, content: Content, integrations: Integrations, staff: StaffPage, settings: SettingsPage, log: Log };
 
 type Session = { name: string; perms: Perm[] };

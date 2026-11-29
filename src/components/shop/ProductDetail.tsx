@@ -9,12 +9,15 @@ import type { Product } from "@/lib/types";
 import { cn, discountPct, money, unitPrice, vatOf } from "@/lib/util";
 import { AddButton, ProductImage, WaIcon, WishButton, productHref } from "./bits";
 import { BUILT } from "@/lib/built";
+import { detailRows, featuresOf, sizeText } from "@/lib/catalog-model";
 
 export function ProductDetail({ p, full }: { p: Product; full: boolean }) {
   const settingsVat = useShop((x) => x.settings);
   const { lang, t, L } = useT();
   const s = useShop((x) => x.settings), cat = useShop((x) => x.categories.find((c) => c.id === p.cat));
-  const addRecent = useCart((x) => x.addRecent);
+  const addRecent = useCart((x) => x.addRecent), featRows = useShop((x) => x.features);
+  const rows = [...(p.brand ? [{ name: t("brandL"), text: p.brand }] : []), ...(sizeText(p, lang) && !p.variants.length ? [{ name: t("sizeL"), text: sizeText(p, lang) }] : []),
+    ...detailRows(p, featuresOf(featRows), lang)] as { name: string; text: string; colors?: string[] }[];
   const [vid, setVid] = useState<string | null>(p.variants[0]?.id || null);
   const v = p.variants.find((x) => x.id === vid) || null, pct = discountPct(p);
   useEffect(() => { addRecent(p.id); }, [p.id, addRecent]);
@@ -44,7 +47,7 @@ export function ProductDetail({ p, full }: { p: Product; full: boolean }) {
               ))}
             </div>
           </div>
-        ) : p.size ? <div className="text-muted">{p.size}</div> : null}
+        ) : sizeText(p, lang) ? <div className="text-muted">{sizeText(p, lang)}</div> : null}
         <div className="mt-2 flex items-baseline gap-2.5">
           <b className="text-3xl text-brand-700" data-testid="price">{money(v ? v.price : p.price, lang)}</b>
           {p.oldPrice && <s className="text-muted">{money(p.oldPrice, lang)}</s>}
@@ -61,6 +64,9 @@ export function ProductDetail({ p, full }: { p: Product; full: boolean }) {
         ) : (<Link href={productHref(lang, p, BUILT)} className="mt-1 w-fit rounded-full border border-brand-600 px-4 py-1.5 text-sm font-bold text-brand-700">{t("view")} <Arr /></Link>)}
         {L(p.desc) && <>{full && <h2 className="mt-3 text-lg font-bold">{t("description")}</h2>}
           <p className={cn("whitespace-pre-line leading-relaxed", !full && "line-clamp-4 text-muted")}>{L(p.desc)}</p></>}
+        {full && rows.length > 0 && <><h2 className="mt-3 text-lg font-bold">{t("details")}</h2>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-cream/60 p-3 text-sm" data-testid="pdp-details">{rows.map((r) => (<div key={r.name} className="contents">
+            <dt className="text-muted">{r.name}</dt><dd className="flex flex-wrap items-center gap-1.5 font-bold">{r.colors?.map((c, i) => <i key={i} className="size-4 rounded-full border border-black/15" style={{ background: c }} />)}{r.text}</dd></div>))}</dl></>}
         {p.age18 && <p className="rounded-xl bg-cream p-3">🔞 {t("ageText")}</p>}
       </div>
     </div>
