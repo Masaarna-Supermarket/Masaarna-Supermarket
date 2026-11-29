@@ -38,6 +38,9 @@
 | K-38 | Distance is a straight line, not road distance | A door 2.4 km away by air may be farther by road | Fine for now; road distance needs a paid maps API |
 | K-39 | Payments: N-Genius status endpoint + webhook body shape to confirm in sandbox | Paid status might not update until the return check | Test with sandbox keys first (Saad) |
 | K-40 | Supabase e-mails use the default English templates (custom templates need custom SMTP) | Invite / reset e-mails are in English, links work once and for 24 h | Later: own SMTP (e.g. Gmail/Zoho/Resend) → Arabic + English templates with token links that mail scanners can't use up |
+| K-41 | 33 loose items from Talabat are stored as unit "pc" + size "Per KG" | Shown correctly now (per kg / لكل كغ, display fix) | Saving each one in the form fixes its data; or a one-time SQL fix for all 33 **with Saad's OK** |
+| K-42 | Features (origin, dietary…) are still empty on products | Feature filters appear only once products have values | Fill with bulk "Set <feature>" or the Excel `f_` columns |
+| K-43 | Unknown addresses on GitHub Pages show GitHub's own 404 | Branded 404 only works on Cloudflare later | Known |
 | K-33 | Product photos are linked from an outside image server (akinoncloudcdn.com) | If they remove them, photos disappear (tile fallback shows) | Later: copy photos to Supabase Storage |
 | K-29 | Saved layout/banners load after the first paint (static HTML shows the default for a moment); colours are cached per browser to avoid a flash | Brief flicker of hidden blocks on first visit | Stage 5: bake saved design into the build / serve from Supabase |
 | K-30 | Design studio checks the admin session in the browser (test version) | Not real security | Stage 5: Supabase Auth + RLS on settings/banners |

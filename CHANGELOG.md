@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## [1.9.0] — 2026-11-29 — Features & filters (one place for product data) + full recheck
+### Added
+- **Admin → Features & filters** (D-54), 5 tabs: **Features** (dropdown / several choices / colour with colour code / yes-no / text; values EN+AR; which categories; use as shop filter; show on product page; order), **Brands** (list with counts, rename / merge → every product follows), **Units & prices** (units g · kg · ml · L · pieces; price-per rule: automatic / always per kg·L / always per 100 g·ml; weight choices for loose items), **Pictures without photo** (default tile colour, extra emojis, fill suggested emoji), **Shop filters** (order + show/hide built-in and feature filters).
+- Starter features: Country of origin, Dietary, Storage, Colour (colour codes, off by default).
+- Shop: feature filters with counts (colour swatches for colour features), kept in the link; product page **Details** table (brand, size, features).
+- Products bulk: **Set brand**, **Set <feature>**. Excel: one column per feature, `sold_as`, net unit g/kg/ml/L/pc.
+- Database: table `features` (read by all, edited with "Edit categories"); backups and restore include it. Applied live 29 Nov 04:3x.
+- Branded bilingual 404 page. `tests/crawl.mjs`: every shop + admin page, AR + EN, desktop + phone (156 page views) for JS errors, sideways scroll, empty pages, untranslated keys.
+### Changed
+- **Product form rebuilt** in sections (Basics · Price & stock · Size & unit price · Picture · Features · Visibility & lists). Each thing asked once: picture emoji (one picker, was 2 places), "Sold as" replaces "Price-per-unit base" + "units per pack", net content uses the central units, loose items pick weights from the central list (prices follow price per kg), brand + features are dropdowns from the Features page.
+- Duplicate unit tables removed (3 copies → 1 in `src/lib/catalog-model.ts`). "Set picture emoji" moved from the bulk menu to Features → Pictures without photo.
+- Admin Arabic completed: ~120 texts from v1.5–1.8 were English on the Arabic admin.
+### Fixed
+- 33 loose items from Talabat ("Per KG", unit pc) showed English "Per KG" on the Arabic shop → shown as «لكل كغ» / "per kg", and open as "Loose by weight" in the form.
+- Lint errors in v1.8.0 moments (state set inside effects) fixed; unused code removed.
+- "Skip to content" translated.
+
 ## [1.8.0] — 2026-11-29 — "moments" (micro-interactions)
 ### Added
 - `src/components/ui/moments.tsx` (D-53): RollingNumber, Burst, CopyButton, TideBar, RingStatus, TeachTip, flyToCart/bumpCart, Ripples. Ideas from the UI Moments gallery (MIT), written fresh.

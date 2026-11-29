@@ -4,7 +4,7 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 ---
 
-## ▶ Where we are (updated 29 Nov 2026, 03:40): read this first
+## ▶ Where we are (updated 29 Nov 2026, 04:45): read this first
 
 **Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
 
@@ -40,6 +40,14 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 - Both: every checkbox gets a drawn tick.
 - Not taken (on purpose): heavy 3D/WebGL items, sound effects, effects that slow phones; rating ("pebble") left for later, needs a database function.
 - Tests: ALL PASSED (+3 new checks: rolling stepper, cart bump, order copy button).
+
+**Done 29 Nov 03:23–04:45 (v1.9.0, live): one place for product data + full recheck (D-54)** — Saad: "why emoji in 2 places and unit/price/weight in different places? keep features like filters, colour codes on one page and inherit as dropdowns".
+- New **Admin → Features & filters** (الخصائص والفلاتر): Features (values EN/AR + colour codes, categories, filter on/off, product page on/off, order) · Brands (rename/merge, all products follow) · Units & prices (g/kg/ml/L/pieces, price-per rule, weight choices for loose items) · Pictures without photo · Shop filters (order, show/hide).
+- **Product form rebuilt**: each thing asked once; Sold as (pack / loose per kg / per L), Net content with central units, weights from the central list, brand + features as dropdowns, one picture section.
+- Shop: feature filters (colour swatches), Details table on the product page. Bulk "Set brand / Set <feature>". Excel feature columns.
+- **Live DB**: table `features` + backups include it (md5 of old functions matched our files before replacing; anon read 200, anon write 401, RLS on).
+- **Recheck**: e2e ALL PASSED (+19 checks incl. "save without changes keeps everything"), DB security T1–T27 pass on local Postgres, new `tests/crawl.mjs` 156 page views (all shop + admin pages, AR/EN, desktop/phone) clean, lint 0 errors. Found and fixed during recheck: ~120 English texts in the Arabic admin, "Per KG" in English on the Arabic shop (33 Talabat items, K-41), duplicate unit tables, lint errors from v1.8.0, generic English 404.
+- Next for Saad: fill features on products (bulk or Excel), decide K-41 one-time SQL fix.
 
 **What Claude can do without Saad (pick any next session):**
 1. Draft About / Terms / Privacy / Returns pages (Arabic + English) for Saad to approve.
@@ -258,6 +266,9 @@ Agreed direction (Claude's recommendation, sent 23:40):
 
 ### Request 29 (29 Nov 2026, 02:10): filters, price-per-unit, picture emoji, collections, modern lists; "what can we do tonight"; update handover
 - Built v1.7.0 (see top). Brands were empty for all products → detected from names. Answer to "tonight": the list "What Claude can do without Saad" above.
+
+### Request 31 (29 Nov 2026, 03:23): "you didn't recheck/test the whole project; emoji in 2 places; unit/price/weight in different places; keep features (filters, colour codes) on one page and inherit as dropdowns; give your best; recheck whole website; ready for second phase; handover"
+- Built v1.9.0 (see top, D-54) and a repeatable whole-site check (`node tests/crawl.mjs` after build). Rule from now on: every release = `npm test` + `node tests/crawl.mjs` + `npx eslint src` + DB tests + live check.
 
 ### Request 30 (29 Nov 2026, 02:37): "check UI Moments and use what suits the website, front and back; you choose; update handover"
 - Built v1.8.0 (see top, D-53). Chose only light, useful moments that guide the customer (cart feedback, progress, copy, tips) and skip decorative/heavy ones.
