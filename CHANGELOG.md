@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [1.10.0] — 2026-11-29 — Offers page in admin, coupon at checkout, Excel round trip
+### Added
+- **Admin → Offers (العروض)** (D-55): how the On sale page looks (title, text AR/EN, emoji, colour, picture, live preview); list of products on offer (was / now / %, change offer price, end offer, end all); add a product to offers by search + % off. Products bulk: "Put on offer: % off", "End offer". Shop On sale page shows the new header.
+- **Coupon at checkout**: same coupon box as the cart (apply, see what it saves, remove; "add X more" when below the minimum; a switched-off coupon is dropped).
+- `tests/excel-roundtrip.mjs`: for products, categories, zones, banners, coupons → template, export, re-upload the same file (0 new / 0 errors / no ignored columns), write → data identical; edit in Excel (loose price per kg, brand, features); Talabat CSV, Phenix template, orders + customers exports.
+- DB: settings scope (each ability changes only its part) + marketing staff may save collections/offers. Applied live. DB tests T28.
+### Fixed
+- **Excel price for loose items**: the export showed the 250 g price and re-uploading it cut every weight price by 75 %. Now "price" = price per kg for loose items everywhere (Excel, bulk Set price, supplier CSV, Phenix file); weight options are kept.
+- Bulk "Set price" removed the weight options of loose items.
+- Old price of loose items was compared with the 250 g price (form said per kg): one rule now (per kg), older data converted when shown.
+- Excel re-upload: hidden products with price 0 blocked the whole file; banners gained style fields; "ar-draft" tags were dropped; price re-upload switched off "demo price" marks; temporary net fields were saved.
+- Content / payments staff could change any setting (now only their part).
+- Coupon at checkout would have submitted the order form (box is not a nested form).
+
 ## [1.9.0] — 2026-11-29 — Features & filters (one place for product data) + full recheck
 ### Added
 - **Admin → Features & filters** (D-54), 5 tabs: **Features** (dropdown / several choices / colour with colour code / yes-no / text; values EN+AR; which categories; use as shop filter; show on product page; order), **Brands** (list with counts, rename / merge → every product follows), **Units & prices** (units g · kg · ml · L · pieces; price-per rule: automatic / always per kg·L / always per 100 g·ml; weight choices for loose items), **Pictures without photo** (default tile colour, extra emojis, fill suggested emoji), **Shop filters** (order + show/hide built-in and feature filters).

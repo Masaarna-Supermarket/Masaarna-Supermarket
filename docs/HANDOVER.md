@@ -4,7 +4,7 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 ---
 
-## ▶ Where we are (updated 29 Nov 2026, 04:45): read this first
+## ▶ Where we are (updated 29 Nov 2026, 05:40): read this first
 
 **Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
 
@@ -48,6 +48,16 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 - **Live DB**: table `features` + backups include it (md5 of old functions matched our files before replacing; anon read 200, anon write 401, RLS on).
 - **Recheck**: e2e ALL PASSED (+19 checks incl. "save without changes keeps everything"), DB security T1–T27 pass on local Postgres, new `tests/crawl.mjs` 156 page views (all shop + admin pages, AR/EN, desktop/phone) clean, lint 0 errors. Found and fixed during recheck: ~120 English texts in the Arabic admin, "Per KG" in English on the Arabic shop (33 Talabat items, K-41), duplicate unit tables, lint errors from v1.8.0, generic English 404.
 - Next for Saad: fill features on products (bulk or Excel), decide K-41 one-time SQL fix.
+
+**Done 29 Nov 04:32–05:40 (v1.10.0, live) — Saad: "recheck whole website, Excel export/import; where do I control the On sale page; why no coupon at checkout?"**
+- **Admin → العروض (Offers)**: page look (title, text, emoji, colour, picture + preview), products on offer (change price / end / end all), add by search + % off. Bulk "Put on offer: % off / End offer". Shop On sale page uses it.
+- **Checkout coupon box** (apply / remove / "add X more").
+- **Excel recheck** (new `tests/excel-roundtrip.mjs`): found and fixed a serious bug — re-uploading the products export cut loose-item prices by 75 % (export used the 250 g price). Fixed everywhere (Excel, bulk, supplier CSV, Phenix). Plus 5 smaller round-trip problems. Now every list round-trips with no change.
+- **DB live**: settings scope trigger + policy (marketing staff can save collections/offers; pages/payments staff only their part).
+- Checks: e2e ALL PASSED, Excel round trip ALL PASSED, crawl 160 page views clean, lint 0 errors, DB T1–T28 pass, live check.
+- **Release checklist (every time):** `npm test` · `node tests/excel-roundtrip.mjs` · `node tests/crawl.mjs` · `npx eslint src` · DB tests · live check.
+
+**Ready for the next phase?** Yes for the website + admin (test version). Before real customers: Saad's items below (payment keys, driver number, SMTP, repo privacy, rotate passwords), then Phenix API step 2, Talabat SFTP, real domain (Cloudflare), Supabase Pro (backups/no pause).
 
 **What Claude can do without Saad (pick any next session):**
 1. Draft About / Terms / Privacy / Returns pages (Arabic + English) for Saad to approve.
@@ -266,6 +276,9 @@ Agreed direction (Claude's recommendation, sent 23:40):
 
 ### Request 29 (29 Nov 2026, 02:10): filters, price-per-unit, picture emoji, collections, modern lists; "what can we do tonight"; update handover
 - Built v1.7.0 (see top). Brands were empty for all products → detected from names. Answer to "tonight": the list "What Claude can do without Saad" above.
+
+### Request 32 (29 Nov 2026, 04:32): "recheck whole website, Excel export/import, ready for next phase; where is the On sale control in admin; why checkout has no apply/remove coupon; handover"
+- Built v1.10.0 (see top, D-55).
 
 ### Request 31 (29 Nov 2026, 03:23): "you didn't recheck/test the whole project; emoji in 2 places; unit/price/weight in different places; keep features (filters, colour codes) on one page and inherit as dropdowns; give your best; recheck whole website; ready for second phase; handover"
 - Built v1.9.0 (see top, D-54) and a repeatable whole-site check (`node tests/crawl.mjs` after build). Rule from now on: every release = `npm test` + `node tests/crawl.mjs` + `npx eslint src` + DB tests + live check.
