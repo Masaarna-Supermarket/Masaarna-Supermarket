@@ -20,9 +20,10 @@ import { OffersHero } from "../shop/OffersHero";
 import { ExcelBar } from "./excel";
 import { batchesDef, offersDef } from "./excel-defs";
 import {
-  DEFAULT_PROMOS, EXPIRY_DEFAULT, OFFERS_DEFAULT, PROMO_KINDS, daysLeft, endOffer, expiryRules, mainPrice, offerEndFor, offersOf, oldMainOf,
-  parseUntil, promoItems, promosOf, salePct, setOfferLimits, startOffer, suggestPct, untilText,
+  DEFAULT_PROMOS, OFFERS_DEFAULT, PROMO_KINDS, endOffer, mainPrice, offersOf, oldMainOf,
+  parseUntil, promoItems, promosOf, salePct, setOfferLimits, startOffer, untilText,
 } from "@/lib/catalog-model";
+import { EXPIRY_DEFAULT, daysLeft, expiryRules, offerEndFor, suggestPct } from "./expiry";
 
 Object.assign(AR, {
   "Offers": "العروض", "The “On sale” page: how it looks and which products are on offer.": "صفحة «العروض»: شكلها والمنتجات المعروضة فيها.", "Open the page": "فتح الصفحة",

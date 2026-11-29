@@ -14,7 +14,8 @@ import { advance, applyEvents } from "./automation";
 type Kinds = { products: Product; categories: Category; banners: Banner; zones: Zone; coupons: Coupon; features: Feature; batches: Batch; staff_config: StaffConfig };
 export type Kind = keyof Kinds;
 const KINDS: Kind[] = ["products", "categories", "banners", "zones", "coupons", "features", "batches", "staff_config"];
-const OPTIONAL: Kind[] = ["features", "batches", "staff_config"]; // new tables: a missing table must not drop the shop to demo mode
+const OPTIONAL: Kind[] = ["features", "batches", "staff_config"];
+const STAFF_ONLY: Kind[] = ["batches", "staff_config"]; // never even asked for by customers' browsers (loaded after staff sign-in) // new tables: a missing table must not drop the shop to demo mode
 const keyOf = (k: Kind) => (k === "coupons" ? "code" : "id");
 
 export type OrderDraft = Omit<Order, "id" | "number" | "createdAt" | "status" | "history" | "lines"> & {
@@ -102,7 +103,9 @@ export const useShop = create<State>((set, get) => ({
         const { createClient } = await import("@supabase/supabase-js");
         sb = createClient(url, key);
         const next: Partial<State> = {};
+        const staffIn = !!(await sb.auth.getSession()).data.session;
         for (const k of KINDS) {
+          if (STAFF_ONLY.includes(k) && !staffIn) { (next as Record<string, unknown>)[k] = []; continue; }
           const { data, error } = await sb.from(k).select("*");
           if (error) { if (OPTIONAL.includes(k)) { (next as Record<string, unknown>)[k] = []; continue; } throw error; }
           (next as Record<string, unknown>)[k] = data.map((r: { data: object; id?: string; code?: string }) => ({ ...r.data, [keyOf(k)]: r[keyOf(k) as "id"] }));

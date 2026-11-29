@@ -1,7 +1,7 @@
 // One place for everything that describes products (D-54): features + their values (with colour codes),
 // brands, units, weight choices, price-per rule, pictures without photo and which shop filters show.
 // The product form, the shop filters, the product page and Excel all read from here.
-import type { Bi, Feature, FeatureValue, Product, Promo, Settings, StaffConfig, CatalogRules } from "./types";
+import type { Bi, Feature, FeatureValue, Product, Promo, Settings, CatalogRules } from "./types";
 
 // ---------- units (single source) ----------
 export type UnitId = "g" | "kg" | "ml" | "L" | "pc";
@@ -211,21 +211,6 @@ export function promoItems(pr: Promo, products: Product[]): Product[] {
   if (pr.kind === "price") return on.filter((p) => mainPrice(p) <= (pr.value ?? 0) + 1e-9).sort((a, b) => mainPrice(a) - mainPrice(b));
   return on.filter((p) => salePct(p) >= (pr.value ?? 0)).sort((a, b) => salePct(b) - salePct(a));
 }
-
-// ---------- ADMIN ONLY: batches + expiry (D-56). Nothing here is ever shown in the shop. ----------
-export const EXPIRY_DEFAULT = { warnDays: 5, steps: [{ days: 5, pct: 20 }, { days: 3, pct: 35 }, { days: 1, pct: 50 }], section: "deals" };
-export const expiryRules = (cfg: StaffConfig[]) => { const c = cfg.find((x) => x.id === "expiry"); return { ...EXPIRY_DEFAULT, ...(c || {}), steps: (c?.steps?.length ? c.steps : EXPIRY_DEFAULT.steps).slice().sort((a, b) => b.days - a.days) }; };
-/** whole days from today (UAE) to the expiry date; 0 = expires today, negative = expired */
-export function daysLeft(expires: string, now = Date.now()) {
-  const [a, b, c] = new Date(now + 4 * 3600e3).toISOString().slice(0, 10).split("-").map(Number); const today = Date.UTC(a, b - 1, c);
-  const [y, m, d] = expires.split("-").map(Number); return Math.round((Date.UTC(y, m - 1, d) - today) / 864e5);
-}
-/** suggested % off for days left (the step with the fewest days that still covers it) */
-export function suggestPct(days: number, steps: { days: number; pct: number }[]) {
-  const hit = steps.slice().sort((a, b) => a.days - b.days).find((s) => days <= s.days); return hit?.pct ?? 0;
-}
-/** end of the day before expiry, UAE time: the offer never runs on the expiry day */
-export const offerEndFor = (expires: string) => { const [y, m, d] = expires.split("-").map(Number); return Date.UTC(y, m - 1, d) - 4 * 3600e3 - 1; };
 
 /** how the "On sale" page looks (Admin → Offers) */
 export const OFFERS_DEFAULT = { title: { en: "Offers", ar: "العروض" }, text: { en: "Today's best prices at Masaarna", ar: "أفضل أسعار اليوم في مسارنا" }, emoji: "🏷️", color: "#c0392b", image: "" };
