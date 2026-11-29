@@ -387,6 +387,7 @@ const nB = await admin.evaluate((b) => JSON.parse(localStorage.getItem("ms_produ
 await at("br-row").first().getByTestId("br-rename").click(); await at("br-to").fill(b0 + " X"); await at("br-save").click(); await admin.waitForTimeout(500);
 ok(await admin.evaluate((b) => JSON.parse(localStorage.getItem("ms_products")).filter((p) => p.brand === b).length, b0 + " X") === nB && nB > 0, "Brands: rename updates every product");
 await at("ft-tab-filters").click(); ok(await at("fo-f:pack-type").count() === 1, "Shop filters list includes the new feature filter");
+await page.goto(BASE + "/ar/c/veg/"); await page.waitForSelector('[data-testid="card"]'); ok(!(await page.locator("body").innerText()).includes("Per KG"), "Arabic shop: loose items say «لكل كغ», never “Per KG”");
 // round trip: open + save without changes must not change prices, options or size (loose item and pack item)
 for (const pick of ["loose", "pack"]) {
   const before = await admin.evaluate((k) => { const ps = JSON.parse(localStorage.getItem("ms_products")); const p = ps.find((x) => x.active && (k === "loose" ? x.variants.length === 3 : !x.variants.length && x.size));

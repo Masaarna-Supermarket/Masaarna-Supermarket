@@ -23,7 +23,7 @@ export function inputToNet(qty: string | number, unit: UnitId): { qty: number; u
 export const netLabel = (n: { qty: number; unit: "g" | "ml" | "pc" }, lang: "en" | "ar") => { const i = netToInput(n); const u = UNIT_DEFS.find((x) => x.id === i.unit)!; return `${i.qty} ${u.label[lang]}`; };
 
 /** the pack size text customers see: typed text, else the net content */
-export const sizeText = (p: Pick<Product, "size" | "net" | "unit">, lang: "en" | "ar") => {
+export const sizeText = (p: Pick<Product, "size" | "net" | "unit">, lang: "en" | "ar"): string => {
   const sold = soldAsOf(p); if (sold !== "pack") return lang === "ar" ? `لكل ${SOLD_AS[sold].unit.ar}` : `per ${SOLD_AS[sold].unit.en}`; // loose items: never "Per KG" in English on the Arabic shop
   return p.size?.trim() || (p.net?.qty ? netLabel(p.net, lang) : "");
 };
@@ -35,7 +35,10 @@ export const SOLD_AS = {
   L: { en: "Loose by volume (price per L)", ar: "بالحجم (السعر لكل لتر)", unit: { en: "L", ar: "لتر" } },
 } as const;
 export type SoldAs = keyof typeof SOLD_AS;
-export const soldAsOf = (p: Pick<Product, "unit">): SoldAs => (p.unit?.en === "kg" || p.unit?.en === "100 g" ? "kg" : p.unit?.en === "L" ? "L" : "pack");
+// 33 items came from Talabat as "pc" with the size text "Per KG": they are loose items (D-54 recheck)
+const PER_KG_TEXT = /^\s*(per|\/)\s*(kg|kilo)\s*$|^\s*لكل\s*(كغ|كيلو)\s*$/i, PER_L_TEXT = /^\s*(per|\/)\s*(l|litre|liter)\s*$/i;
+export const soldAsOf = (p: Pick<Product, "unit"> & { size?: string }): SoldAs =>
+  p.unit?.en === "kg" || p.unit?.en === "100 g" || PER_KG_TEXT.test(p.size || "") ? "kg" : p.unit?.en === "L" || PER_L_TEXT.test(p.size || "") ? "L" : "pack";
 
 // ---------- rules (settings.catalog) ----------
 export const DEFAULT_RULES: Required<CatalogRules> = {
