@@ -13,6 +13,7 @@ import { Products, Categories } from "./pages-catalog";
 import { MediaPage } from "./pages-media";
 import { FeaturesPage } from "./pages-features";
 import { SITE_URL, WebsitePage } from "./pages-website";
+import { AlertBell, OrderAlerts } from "./order-alerts";
 import { OffersPage, useExpiring } from "./offers";
 import { Delivery, Automation, Marketing, Payments, Content, Integrations, StaffPage, SettingsPage } from "./pages-setup";
 
@@ -89,8 +90,9 @@ export function AdminApp({ lang }: { lang: Lang }) {
           <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-2.5">
             <button className="grid size-10 place-items-center rounded-full hover:bg-sand lg:hidden" onClick={() => setNav(true)} aria-label="menu"><Menu /></button>
             <span className="text-sm text-muted max-sm:hidden">👤 {sess.name} · {new Date().toLocaleDateString(lang === "ar" ? "ar-AE" : "en-AE", { weekday: "long", day: "numeric", month: "long" })}</span>
-            <span className="flex items-center gap-2">{langBtn}<a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-brand-600 px-3 py-1.5 text-sm font-bold text-brand-700"><ExternalLink className="size-4" />{A("View shop ↗").replace(" ↗", "")}</a></span>
+            <span className="flex items-center gap-2"><AlertBell />{langBtn}<a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-brand-600 px-3 py-1.5 text-sm font-bold text-brand-700"><ExternalLink className="size-4" />{A("View shop ↗").replace(" ↗", "")}</a></span>
           </header>
+          <OrderAlerts />
           <main className="p-3 sm:p-6"><Page /></main>
         </div>
       </div>

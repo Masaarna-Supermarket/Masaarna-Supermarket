@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v1.15.0 (31 Dec 2026)
+- Orders (D-60): search, filters (status, date, delivery or pickup, Phenix invoice), status and Phenix invoice number edited in the list. "Completed" always asks for the invoice number. A cancelled order gives its stock back and stays cancelled.
+- New order alerts: bell, banner and browser notification while the admin is open; phone notifications when it is closed (needs supabase/migrations/2027-01-01-order-alerts.sql and the function order-alert).
+- Offers > Weekly flyer: picture, last day, one line per product. Dearer products go on offer at the flyer price until the last day.
+- Sections use photos. Each photo can be changed.
+- Tests: node tests/orders.mjs (CHROME=path to Chrome if Playwright has none).
+
 ## v1.14.0 (31 Dec 2026)
 - Store update from Excel reads two more columns: "Weights (g)" (for example 250,500,1000) and "Show" (yes / no). A product without a photo and without "Show" is hidden.
 - Website home page: the 9 category banners can be edited (up to 14 banners). A home page saved earlier gets them at the end.

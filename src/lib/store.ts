@@ -18,6 +18,7 @@ const OPTIONAL: Kind[] = ["features", "batches", "staff_config"];
 const STAFF_ONLY: Kind[] = ["batches", "staff_config"]; // never even asked for by customers' browsers (loaded after staff sign-in) // new tables: a missing table must not drop the shop to demo mode
 const keyOf = (k: Kind) => (k === "coupons" ? "code" : "id");
 
+let writing = 0; // order updates on their way to the database
 export type OrderDraft = Omit<Order, "id" | "number" | "createdAt" | "status" | "history" | "lines"> & {
   lines: { id: string; variant: string | null; qty: number }[];
 };
@@ -34,6 +35,7 @@ type State = {
   saveSettings: (patch: Partial<Settings>) => Promise<void>;
   placeOrder: (d: OrderDraft) => Promise<Order>;
   updateOrder: (id: string, patch: Partial<Order>, note?: string) => Promise<void>;
+  refreshOrders: () => Promise<void>;
   runAutomation: () => Promise<number>;
   trackOrder: (number: string, phone: string) => Promise<Order | null>;
   resetDemo: (keepOrders?: boolean) => void;
@@ -221,20 +223,32 @@ export const useShop = create<State>((set, get) => ({
     if (patch.status && patch.status !== o.status) {
       o.history = [...o.history, { status: patch.status as OrderStatus, at: Date.now(), note }];
       if (patch.status === "cancelled") {
-        products = products.map((p) => { const l = o.lines.find((x) => x.id === p.id); return l ? { ...p, stock: p.stock + l.qty } : p; });
+        products = products.map((p) => { const n = o.lines.filter((x) => x.id === p.id && !x.missing).reduce((a, x) => a + x.qty, 0); return n ? { ...p, stock: p.stock + n } : p; });
       }
     }
     Object.assign(o, patch);
     if (!sb) Object.assign(o, applyEvents(o)); // the database trigger does this in live mode (D-49)
     set({ orders, products });
     if (sb) {
-      const { driverToken, ...data } = o; void driverToken;
-      const { data: row, error } = await sb.from("orders").update({ status: o.status, history: o.history, staff_note: o.staffNote || null, data }).eq("id", id).select("status,history").single();
-      if (error) throw error;
+      const { driverToken, ...data } = o; void driverToken; writing++;
+      const { data: row, error } = await sb.from("orders").update({ status: o.status, history: o.history, staff_note: o.staffNote || null, data }).eq("id", id).select("status,history,restocked:data->restocked").single();
+      writing--; if (error) { void get().refreshOrders(); throw error; }
+      // a cancelled order gives its stock back: the database does it (D-60); before that update, do it here
+      if (patch.status === "cancelled" && !row?.restocked) for (const l of o.lines.filter((x) => !x.missing)) { const { data: p } = await sb.from("products").select("data").eq("id", l.id).maybeSingle(); if (p) await sb.from("products").update({ data: { ...p.data, stock: (p.data.stock || 0) + l.qty } }).eq("id", l.id); }
       if (row && row.status !== o.status) { Object.assign(o, { status: row.status, history: row.history }); set({ orders: [...orders] }); }
     }
     else { ls.set("orders", orders); ls.set("products", products); }
     get().addLog("order.update", `${o.number} → ${o.status}`);
+  },
+  async refreshOrders() {
+    // new orders and status changes from other people (D-60): the newest 60 are enough, the rest is loaded at sign-in
+    if (writing) return;
+    if (!sb) { const l = ls.get<Order[]>("orders", []); if (JSON.stringify(l) !== JSON.stringify(get().orders)) set({ orders: l }); return; }
+    const { data } = await sb.from("orders").select("data,status,history,staff_note,driver_token").order("created_at", { ascending: false }).limit(60);
+    if (!data || writing) return;
+    const m = new Map(get().orders.map((o) => [o.id, o])); let ch = false;
+    for (const r of data) { const n = { ...r.data, status: r.status, history: r.history, staffNote: r.staff_note || undefined, driverToken: r.driver_token || undefined } as Order; if (JSON.stringify(m.get(n.id)) !== JSON.stringify(n)) { m.set(n.id, n); ch = true; } }
+    if (ch) set({ orders: [...m.values()].sort((a, b) => b.createdAt - a.createdAt) });
   },
   async runAutomation() {
     if (sb) return 0; // the database does it every minute

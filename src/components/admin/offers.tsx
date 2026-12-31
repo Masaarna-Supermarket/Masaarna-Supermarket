@@ -5,8 +5,9 @@
 //  · Page look: the top of the On sale page.
 //  · Expiring soon: ADMIN ONLY — batches with expiry dates, warnings, suggested discounts, approve with one tap.
 //    Nothing about expiry is ever shown to customers (batches live in a staff-only table).
+import { SITE_URL } from "./pages-website";
+import { WeeklyFlyer } from "./flyer";
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarClock, ExternalLink, Plus, Tag as TagIcon, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useShop } from "@/lib/store";
@@ -51,22 +52,22 @@ Object.assign(AR, {
   "Stock reduced": "تم خصم المخزون", "Pick a product": "اختر منتجاً", "Expiry date is required": "تاريخ الانتهاء مطلوب", "finished": "منتهية", "Show finished": "إظهار المنتهية",
 });
 
-type Tab = "on" | "sections" | "look" | "expiry";
+type Tab = "flyer" | "on" | "sections" | "look" | "expiry";
 export function OffersPage() {
   const { A, lang, can } = useAdmin();
   const warn = useExpiring().filter((r) => !r.b.offered || r.days < 0).length;
   const [tab, setTab] = useState<Tab>(() => { try { const t = sessionStorage.getItem("ms_offers_tab"); sessionStorage.removeItem("ms_offers_tab"); return (t as Tab) || "on"; } catch { return "on"; } });
-  const tabs: [Tab, string, React.ReactNode?][] = [["on", "On offer"], ["sections", "Sections"], ["look", "Page look"],
+  const tabs: [Tab, string, React.ReactNode?][] = [["on", "On offer"], ["flyer", "Weekly flyer"], ["sections", "Sections"], ["look", "Page look"],
     ...(can("products.edit") ? [["expiry", "Expiring soon", warn > 0 && <span className="ms-1 rounded-full bg-bad px-1.5 text-xs text-white" data-testid="exp-badge">{warn}</span>] as [Tab, string, React.ReactNode]] : [])];
   return (<div>
     <div className="mb-1 flex flex-wrap items-center gap-3"><h1 className="me-auto text-2xl font-extrabold">🏷️ {A("Offers")}</h1>
-      <Link href={`/${lang}/sale/`} target="_blank" className="inline-flex items-center gap-1 text-sm font-bold text-brand-700 underline">{A("Open the page")}<ExternalLink className="size-4" /></Link></div>
+      <a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}offers`} rel="noopener" target="_blank" className="inline-flex items-center gap-1 text-sm font-bold text-brand-700 underline">{A("Open the page")}<ExternalLink className="size-4" /></a></div>
     <p className="mb-3 text-sm text-muted">{A("The “On sale” page: how it looks and which products are on offer.")}</p>
     <div className="mb-4 flex gap-1.5 overflow-x-auto" role="tablist">{tabs.map(([k, l, badge]) => (
       <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`off-tab-${k}`}
         className={cn("inline-flex items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-bold", tab === k ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>
         {k === "expiry" && <CalendarClock className="me-1 size-4" />}{A(l)}{badge}</button>))}</div>
-    {tab === "on" && <OnOffer />}{tab === "sections" && <Sections />}{tab === "look" && <PageLook />}{tab === "expiry" && <Expiring />}
+    {tab === "on" && <OnOffer />}{tab === "flyer" && <WeeklyFlyer />}{tab === "sections" && <Sections />}{tab === "look" && <PageLook />}{tab === "expiry" && <Expiring />}
   </div>);
 }
 

@@ -15,6 +15,9 @@ export type Product = {
   // running offer (D-56): ends by itself at `until` (ms) or when stock falls to `floor`; `restore` = prices to go back to
   offer?: { until?: number; floor?: number; restore?: { price: number; oldPrice: number | null; variants: Product["variants"] } };
 };
+/** weekly flyer (D-60): shown on masaarnasupermarket.ae/offers until `until` */
+export type FlyerItem = { id: string; name: Bi; unit: Bi; price: number; product?: string; variant?: string };
+export type Flyer = { on: boolean; title: Bi; until: number; image: string; items: FlyerItem[] };
 /** promotion section on the On sale page, like "1 AED deals" (D-56) */
 export type Promo = { id: string; name: Bi; emoji: string; color: string; kind: "manual" | "price" | "pct"; value?: number; active: boolean; home: boolean; sort: number };
 /** ADMIN ONLY (table batches, staff read only): a batch of a product with its dates (D-56) */
@@ -31,7 +34,7 @@ export type CatalogRules = {
   noPhoto?: { color: string; emojis: string }; // tile colour + extra emoji choices when there is no photo
   brands?: string[];                    // brand list (products may also add new ones)
 };
-export type Category = { id: string; name: Bi; emoji: string; color: string; parent: string | null; sort: number };
+export type Category = { id: string; name: Bi; emoji: string; image?: string; color: string; parent: string | null; sort: number };
 export type BannerCta = { label: Bi; link: string; kind: "solid" | "outline" };
 export type BannerStyle = {
   preset: "emoji" | "text" | "products" | "image" | "video";
@@ -81,6 +84,7 @@ export type Order = {
   paid?: { at: number; by: "cash" | "card" | "ziina" | "network" | "receipt"; ref?: string; amount?: number };
   pickedAt?: number; deliveredAt?: number; // driver link taps (D-49)
   driverToken?: string; // secret for the driver link (staff only; never shown to customers)
+  check?: "location" | "far"; // no map location, or outside the delivery circle: staff confirm with the customer (D-60)
   payRef?: string;      // online payment id (Ziina / Network)
 };
 export type LogItem = { at: number; action: string; detail: string; who: string };
@@ -112,6 +116,6 @@ export type Settings = {
   autoMode?: "both" | "events"; // events = statuses only move on real events (Phenix invoice, driver, payment); both = timers as backup
   driverPhone?: string;          // WhatsApp number the driver link is sent to
   catalog?: CatalogRules; // D-54
-  offers?: { title?: Bi; text?: Bi; emoji?: string; color?: string; image?: string; promos?: Promo[] }; // On sale page look (D-55) + sections (D-56)
+  offers?: { title?: Bi; text?: Bi; emoji?: string; color?: string; image?: string; promos?: Promo[]; flyer?: Flyer }; // On sale page look (D-55) + sections (D-56)
   shopLat?: number; shopLng?: number; deliveryRadiusKm?: number; // delivery only inside this circle (0 = no limit), D-47
 };

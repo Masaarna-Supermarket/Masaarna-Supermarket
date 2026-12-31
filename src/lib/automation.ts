@@ -16,8 +16,9 @@ export function eventTarget(o: Order): OrderStatus {
   const pickup = o.method === "pickup", flow = flowFor(o); let t: OrderStatus = o.status;
   if (o.phenixInvoice || o.inPhenix) t = "preparing";
   if (!pickup && o.pickedAt) t = "out";
-  if (!pickup && o.deliveredAt && o.paid) t = "done";
-  if (pickup && o.paid) t = "done";
+  // Completed always needs the Phenix invoice number (D-60)
+  if (!pickup && o.deliveredAt && o.paid && o.phenixInvoice) t = "done";
+  if (pickup && o.paid && o.phenixInvoice) t = "done";
   return flow.indexOf(t) > flow.indexOf(o.status) ? t : o.status;
 }
 export function applyEvents(o: Order, now = Date.now()): Order {
@@ -39,12 +40,12 @@ export function plan(o: Order, s: Settings): [OrderStatus, number][] {
 export function dueSteps(o: Order, s: Settings, now = Date.now()): [OrderStatus, number][] {
   if (!s.autoStatus || o.status === "cancelled" || o.status === "done") return [];
   const flow = flowFor(o), at = flow.indexOf(o.status);
-  return plan(o, s).filter(([st, t]) => (s.autoMode !== "events" || st === "confirmed") && flow.indexOf(st) > at && t <= now);
+  return plan(o, s).filter(([st, t]) => (st !== "done" || !!o.phenixInvoice) && (s.autoMode !== "events" || st === "confirmed") && flow.indexOf(st) > at && t <= now);
 }
 export function nextStep(o: Order, s: Settings, now = Date.now()): [OrderStatus, number] | null {
   if (!s.autoStatus || o.status === "cancelled" || o.status === "done") return null;
   const flow = flowFor(o), at = flow.indexOf(o.status);
-  return plan(o, s).find(([st, t]) => (s.autoMode !== "events" || st === "confirmed") && flow.indexOf(st) > at && t > now) || null;
+  return plan(o, s).find(([st, t]) => (st !== "done" || !!o.phenixInvoice) && (s.autoMode !== "events" || st === "confirmed") && flow.indexOf(st) > at && t > now) || null;
 }
 export function advance(o: Order, s: Settings, now = Date.now()): Order | null {
   const steps = dueSteps(o, s, now);

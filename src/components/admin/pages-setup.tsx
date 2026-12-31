@@ -1,4 +1,5 @@
 "use client";
+import { AlertSettings } from "./order-alerts";
 import { useEffect, useState } from "react";
 import { Plus, Zap } from "lucide-react";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ export function Delivery() {
     { k: "freeOver", label: "Free delivery over", type: "number", step: "0.01", min: 0 }, { k: "minOrder", label: "Minimum order", type: "number", step: "0.01", min: 0 }, { k: "active", label: "Active", type: "check" }];
   return (<>
     <div className="mb-3 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{A("Delivery")}</h1><Btn onClick={() => setEdit({ id: "", name: { en: "", ar: "" }, fee: 10, freeOver: 100, minOrder: 30, active: true })}><Plus className="size-4" />{A("Add zone")}</Btn></div>
+    <AlertSettings />
     <Panel title="Delivery zones" actions={<ExcelBar def={zonesDef()} rows={shop.zones} testid="xl-zones" />}><Table><thead><tr><th>{A("Area")}</th><th>{A("Fee")}</th><th>{A("Free over")}</th><th>{A("Min order")}</th><th>{A("Active")}</th><th /></tr></thead>
       <tbody>{shop.zones.map((z) => (<tr key={z.id}><td><b>{pickT(lang, z.name)}</b></td><td>{money(z.fee, lang)}</td><td>{money(z.freeOver, lang)}</td><td>{money(z.minOrder, lang)}</td><td>{z.active ? "✓" : "—"}</td>
         <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setEdit(z)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this zone?")) await shop.removeItem("zones", z.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
@@ -56,8 +58,8 @@ export function Automation() {
         <li>{A("Order placed → Confirmed (after the minutes below)")}</li>
         <li>{A("Phenix invoice number saved on the order → Preparing (later filled by the Phenix sync)")}</li>
         <li>{A("Driver taps “Picked up” on his link → Out for delivery")}</li>
-        <li>{A("Driver taps “Delivered” + cash collected, or card paid online → Completed")}</li>
-        <li>{A("Pickup: paid (receipt no. or online) → Completed")}</li></ol>
+        <li>{A("Driver taps “Delivered”, the order is paid and the Phenix invoice number is entered → Completed")}</li>
+        <li>{A("Pickup: paid and the Phenix invoice number is entered → Completed")}</li></ol>
       <p className="text-sm text-muted">{A("The driver link is in each delivery order (Send to driver). It needs no login and only shows that order.")}</p>
     </Panel>
     <SettingsForm title="Event mode" testid="event-form" defs={[{ k: "autoMode", label: "How statuses move", type: "select", options: [["both", "Events + timers as backup (recommended now)"], ["events", "Events only (when Phenix sync + driver links are in use)"]] },

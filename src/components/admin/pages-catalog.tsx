@@ -1,4 +1,5 @@
 "use client";
+import { catPhoto, smallPhoto } from "@/lib/cat-photos";
 import { useMemo, useState } from "react";
 import Papa from "papaparse";
 import { Plus, Upload } from "lucide-react";
@@ -141,9 +142,9 @@ export function Categories() {
   const { lang, A } = useAdmin(); const shop = useShop(); const [ask, confirmUi] = useConfirm();
   const [edit, setEdit] = useState<Category | null>(null);
   const tops = shop.categories.filter((c) => !c.parent).sort((a, b) => a.sort - b.sort);
-  const defs: FieldDef[] = [{ k: "name", label: "Name", type: "bi", req: true }, { k: "emoji", label: "Emoji" }, { k: "color", label: "Tile colour", type: "color" },
+  const defs: FieldDef[] = [{ k: "name", label: "Name", type: "bi", req: true }, { k: "image", label: "Photo", type: "image", help: "Square, white or transparent background, 600 x 600 or larger. Empty = the ready photo." }, { k: "emoji", label: "Emoji (only when there is no photo)" }, { k: "color", label: "Tile colour", type: "color" },
     { k: "parent", label: "Parent category", type: "select", options: [["", "(top level)"], ...tops.filter((c) => c.id !== edit?.id).map((c) => [c.id, c.name.en] as [string, string])] }, { k: "sort", label: "Order", type: "number" }];
-  const Row = ({ c, sub }: { c: Category; sub?: boolean }) => (<tr><td>{sub ? "↳ " : ""}{c.emoji} <b>{pickT(lang, c.name)}</b></td><td>{shop.products.filter((p) => p.cat === c.id).length}</td><td>{c.sort}</td>
+  const Row = ({ c, sub }: { c: Category; sub?: boolean }) => (<tr><td><span className="flex items-center gap-3">{sub ? "↳ " : ""}<button type="button" onClick={() => setEdit(c)} aria-label={A("Photo")} data-testid={`cat-photo-${c.id}`} className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white text-2xl hover:border-brand-500">{catPhoto(c) ? <img src={smallPhoto(catPhoto(c))} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-contain p-1" /> : c.emoji}</button><b>{pickT(lang, c.name)}</b></span></td><td>{shop.products.filter((p) => p.cat === c.id).length}</td><td>{c.sort}</td>
     <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setEdit(c)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => {
       if (shop.products.some((p) => p.cat === c.id) || shop.categories.some((x) => x.parent === c.id)) return toast.error(A("Move its products and sub-categories first"), { duration: 6000 });
       if (await ask("Delete this category?")) await shop.removeItem("categories", c.id); }}>{A("Delete")}</Btn></td></tr>);

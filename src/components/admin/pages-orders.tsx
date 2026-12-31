@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Printer, Zap } from "lucide-react";
+import { BellRing, Printer, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useShop } from "@/lib/store";
 import { nextStep, flowFor } from "@/lib/automation";
@@ -11,6 +11,8 @@ import { Btn, Kpi, Modal, Panel, StatusPill, ST_LABEL, Table, Tag, inputCls, use
 import { ProductImage } from "../shop/bits";
 import { ExcelBar } from "./excel";
 import { useExpiring } from "./offers";
+import { AlertSettings } from "./order-alerts";
+import { OrdersFiltered, useStatusChange } from "./orders-page";
 import { CopyButton } from "@/components/ui/moments";
 import { customersDef, ordersDef } from "./excel-defs";
 
@@ -33,13 +35,9 @@ export function OrdersTable({ list, onOpen }: { list: Order[]; onOpen: (o: Order
 export function OrderModal({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { lang, A, can } = useAdmin(); const shop = useShop(); const s = shop.settings;
   const o = shop.orders.find((x) => x.id === id) || null;
-  const [note, setNote] = useState<string | null>(null); const [ask, confirmUi] = useConfirm();
+  const [note, setNote] = useState<string | null>(null); const [ask, confirmUi] = useConfirm(); const [change, changeUi] = useStatusChange();
   if (!o) return null;
   const n = nextStep(o, s);
-  const setStatus = async (st: OrderStatus) => {
-    if (st === "cancelled" && !(await ask("Cancel this order? Stock will be put back."))) return;
-    await shop.updateOrder(o.id, { status: st }, "manual"); toast.success(A("Status updated"));
-  };
   return (<Modal open={!!o} onClose={() => { setNote(null); onClose(); }} title={`${A("Order")} ${o.number}`}
     footer={<><Btn variant="ghost" onClick={() => printInvoice(o, s, lang)}><Printer className="size-4" />{A(s.trn ? "Print VAT invoice" : "Print invoice")}</Btn>
       <Btn onClick={async () => { await shop.updateOrder(o.id, { staffNote: note ?? o.staffNote ?? "" }); toast.success(A("Saved")); }}>{A("Save note")}</Btn></>}>
@@ -66,16 +64,16 @@ export function OrderModal({ id, onClose }: { id: string | null; onClose: () => 
       <input type="checkbox" className="size-[18px] accent-brand-600" disabled={!can("orders.status") || o.status === "cancelled"} checked={!!o.inPhenix}
         onChange={async (e) => { await shop.updateOrder(o.id, { inPhenix: e.target.checked }, e.target.checked ? "entered in Phenix" : "not in Phenix"); toast.success(A("Saved")); }} />
       {A("Entered in Phenix (stock taken from the POS)")}</label>
-    <AutoPanel o={o} />
+    <AutoPanel key={o.phenixInvoice || ""} o={o} />
     <h4 className="font-bold">{A("Status")}</h4>
     <div className="my-2 flex flex-wrap gap-1.5">{[...flowFor(o), "cancelled" as OrderStatus].map((st) => (
-      <button key={st} disabled={!can("orders.status")} onClick={() => setStatus(st)} data-testid={`set-${st}`}
+      <button key={st} disabled={!can("orders.status") || o.status === "cancelled"} onClick={() => void change(o, st)} data-testid={`set-${st}`}
         className={cn("rounded-full border px-3 py-1 text-sm font-bold disabled:opacity-50", o.status === st ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>{A(ST_LABEL[st])}</button>))}</div>
     {n && <p className="flex items-center gap-1.5 text-sm text-muted"><Zap className="size-4 text-accent" />{A("Next automatic step")}: <b>{A(ST_LABEL[n[0]])}</b> · {fmtDate(n[1], lang)}</p>}
     <label className="mt-3 grid gap-1"><span className="text-sm font-semibold">{A("Staff note")}</span><textarea rows={2} className={inputCls} value={note ?? o.staffNote ?? ""} onChange={(e) => setNote(e.target.value)} /></label>
     <h4 className="mt-3 font-bold">{A("History")}</h4>
     <ul className="list-disc ps-5 text-sm text-muted" data-testid="history">{o.history.map((h, i) => <li key={i}>{fmtDate(h.at, lang)}: <b>{A(ST_LABEL[h.status])}</b>{h.note && <Tag>{A(h.note)}</Tag>}</li>)}</ul>
-    {confirmUi}
+    {confirmUi}{changeUi}
   </Modal>);
 }
 
@@ -133,18 +131,12 @@ export function Dashboard() {
 }
 
 export function Orders() {
-  const { lang, A } = useAdmin(); const orders = useShop((s) => s.orders);
-  const [f, setF] = useState<"all" | OrderStatus>("all"), [q, setQ] = useState(""), [open, setOpen] = useState<string | null>(null);
-  const list = orders.filter((o) => (f === "all" || o.status === f) && (!q || [o.number, o.customer.name, o.customer.phone].join(" ").toLowerCase().includes(q.toLowerCase())));
-  const STS: OrderStatus[] = ["new", "confirmed", "preparing", "out", "ready", "done", "cancelled"];
+  const { lang, A } = useAdmin(); const orders = useShop((s) => s.orders); const [open, setOpen] = useState<string | null>(null), [al, setAl] = useState(false);
   return (<>
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{A("Orders")}</h1>
-      <ExcelBar def={ordersDef(lang)} rows={orders} testid="xl-orders" /></div>
-    <div className="mb-3 flex flex-wrap gap-1.5">{(["all", ...STS] as const).map((st) => (
-      <button key={st} onClick={() => setF(st)} className={cn("rounded-full border px-3 py-1 text-sm font-semibold", f === st ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>
-        {st === "all" ? A("All") : A(ST_LABEL[st])} <i className="not-italic opacity-70">{st === "all" ? orders.length : orders.filter((o) => o.status === st).length}</i></button>))}</div>
-    <input className={cn(inputCls, "mb-3 max-w-md")} placeholder={A("Search number, name, mobile…")} value={q} onChange={(e) => setQ(e.target.value)} />
-    <Panel><OrdersTable list={list} onOpen={(o) => setOpen(o.id)} /></Panel>
+    <div className="mb-3 flex flex-wrap items-center gap-2"><h1 className="me-auto text-2xl font-extrabold">{A("Orders")}</h1>
+      <Btn variant="ghost" aria-expanded={al} onClick={() => setAl(!al)} data-testid="alerts-toggle"><BellRing className="size-4" />{A("New order alerts")}</Btn><ExcelBar def={ordersDef(lang)} rows={orders} testid="xl-orders" /></div>
+    {al && <AlertSettings />}
+    <OrdersFiltered onOpen={setOpen} />
     <OrderModal id={open} onClose={() => setOpen(null)} />
   </>);
 }
@@ -185,15 +177,15 @@ function AutoPanel({ o }: { o: Order }) {
   return (<div className="mb-3 grid gap-2 rounded-xl border border-line bg-cream/60 p-3" data-testid="auto-panel">
     <b className="flex items-center gap-1.5 text-sm"><Zap className="size-4 text-accent" />{A("Automatic flow (no clicks)")}</b>
     <div className="flex flex-wrap items-center gap-2"><span className="w-40 text-sm">{A("Phenix invoice no.")}</span>
-      <input className={cn(inputCls, "max-w-[180px]")} value={inv} onChange={(e) => setInv(e.target.value)} disabled={!edit} data-testid="phenix-invoice" dir="ltr" />
-      <Btn variant="ghost" disabled={!edit || !inv.trim() || inv.trim() === o.phenixInvoice} data-testid="save-invoice"
+      <input className={cn(inputCls, "max-w-[180px]")} value={inv} onChange={(e) => setInv(e.target.value)} disabled={!can("orders.status") || o.status === "cancelled"} data-testid="phenix-invoice" dir="ltr" />
+      <Btn variant="ghost" disabled={!can("orders.status") || o.status === "cancelled" || !inv.trim() || inv.trim() === o.phenixInvoice} data-testid="save-invoice"
         onClick={async () => { await shop.updateOrder(o.id, { phenixInvoice: inv.trim(), inPhenix: true }, "Phenix #" + inv.trim()); toast.success(A("Saved")); }}>{A("Save")}</Btn>
       <small className="text-muted">{A("→ Preparing")}</small></div>
     <div className="flex flex-wrap items-center gap-2"><span className="w-40 text-sm">{A("Payment")}</span>
       {o.paid ? <Tag tone="good" >✓ {A("Paid")} · {o.paid.by}{o.paid.ref ? ` #${o.paid.ref}` : ""}{o.paid.amount != null ? ` · ${money(o.paid.amount, lang)}` : ""}</Tag>
         : <><input className={cn(inputCls, "max-w-[180px]")} placeholder={A("Receipt no.")} value={rec} onChange={(e) => setRec(e.target.value)} disabled={!edit} data-testid="receipt-no" dir="ltr" />
           <Btn variant="ghost" disabled={!edit || !rec.trim()} data-testid="mark-paid" onClick={async () => { await shop.updateOrder(o.id, { paid: { at: Date.now(), by: "receipt", ref: rec.trim(), amount: o.total } }, "paid #" + rec.trim()); toast.success(A("Saved")); }}>{A("Mark paid")}</Btn>
-          <small className="text-muted">{A(o.method === "pickup" ? "→ Completed" : "→ Completed after delivery")}</small></>}</div>
+          <small className="text-muted">{A(o.method === "pickup" ? "→ Completed, once the invoice number is entered" : "→ Completed after delivery and the invoice number")}</small></>}</div>
     {o.method === "delivery" && link && <div className="flex flex-wrap items-center gap-2"><span className="w-40 text-sm">{A("Driver link")}</span>
       <a className="inline-flex rounded-full bg-[#1f9d55] px-3 py-1.5 text-sm font-bold text-white" target="_blank" rel="noopener" data-testid="driver-wa"
         href={s.driverPhone ? waLink(s.driverPhone, msg) : `https://wa.me/?text=${encodeURIComponent(msg)}`}>{A("Send to driver (WhatsApp)")}</a>
