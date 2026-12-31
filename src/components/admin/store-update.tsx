@@ -17,7 +17,7 @@ const NEW_CATS: Category[] = [
   { id: "ice", name: { en: "Ice cream", ar: "آيس كريم" }, emoji: "🍦", color: "#f6dbe6", parent: null, sort: 22 },
   { id: "occasion", name: { en: "Flowers & occasion trays", ar: "ورد وضيافة المناسبات" }, emoji: "💐", color: "#fbe4ea", parent: null, sort: 23 },
 ];
-const COLS: Record<string, string[]> = { id: ["product id"], barcode: ["barcode", "الباركود"], en: ["name (english)"], ar: ["name (arabic)"], cat: ["category"], brand: ["brand"], price: ["shop price", "sale price"], tprice: ["talabat price"], sold: ["sold as"], size: ["size"], qty: ["quantity", "current balance", "stock"], qfrom: ["quantity from"], photo: ["photo link"], emoji: ["emoji"], item: ["item name"], den: ["description english"], dar: ["description arabic"], code: ["item code"] };
+const COLS: Record<string, string[]> = { id: ["product id"], barcode: ["barcode", "الباركود"], en: ["name (english)"], ar: ["name (arabic)"], cat: ["category"], brand: ["brand"], price: ["shop price", "sale price"], tprice: ["talabat price"], sold: ["sold as"], size: ["size"], qty: ["quantity", "current balance", "stock"], qfrom: ["quantity from"], photo: ["photo link"], emoji: ["emoji"], item: ["item name"], den: ["description english"], dar: ["description arabic"], code: ["item code"], opts: ["weights (g)"], show: ["show"] };
 const bare = (s: string) => s.trim().replace(/\.0+$/, "").replace(/^0+/, "");
 const title = (d: string) => d.split("—")[0].replace(/^[^\p{L}\p{N}]+/u, "").replace(/\s+/g, " ").trim();
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "item";
@@ -25,8 +25,9 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).filter(([, y]) => y !== undefined).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 const r2 = (n: number) => Math.round(n * 100) / 100;
 /** weight choices of a loose item: watermelon and pumpkin are never sold by 250 g */
-export function weights(kg: number, name: string): Product["variants"] {
-  const w = /watermelon|pumpkin|cabbage/i.test(name) ? [1000, 2000, 3000, 5000] : [250, 500, 800, 1000, 2000, 3000];
+export function weights(kg: number, name: string, opts = ""): Product["variants"] {
+  const own = opts.split(/[,;]/).map((x) => parseInt(x)).filter((x) => x > 0); // the "Weights (g)" column wins
+  const w = own.length ? own : /watermelon|pumpkin|cabbage/i.test(name) ? [1000, 2000, 3000, 5000] : [250, 500, 800, 1000, 2000, 3000];
   return w.map((g) => ({ id: "w" + g, label: g < 1000 ? { en: `${g} g`, ar: `${g} غ` } : { en: `${g / 1000} kg`, ar: `${g / 1000} كغ` }, price: r2((kg * g) / 1000), uq: g / 1000 }));
 }
 type Plan = { add: Product[]; upd: Product[]; same: number; hide: Product[]; cats: Category[]; price: { p: Product; was: number }[]; skip: string[] };
@@ -47,12 +48,13 @@ export function buildPlan(rows: string[][], products: Product[], cats: Category[
     if (!en || !(price > 0) || seen.has(old?.id || bare(bar))) { out.skip.push(`${bar} ${en}`); continue; }
     const p: Product = old ? structuredClone(old) : { id: "r" + bar, slug: "", code: bar, name: { en: "", ar: "" }, desc: { en: "", ar: "" }, cat: "pantry", brand: "", price: 0, oldPrice: null, stock: 0, size: "", unit: SOLD_AS.pack.unit, uq: 1, emoji: "🛒", color: "#efe7d8", image: "", tags: [], variants: [], active: true, featured: false, age18: false, popular: 20, sold: 0, createdAt: Date.now() };
     seen.add(old?.id || bare(bar)); if (!old && byId.has(p.id)) p.id += "n";
-    p.barcode = bar; p.name = { en, ar }; if (den) p.desc = { en: den, ar: dar || p.desc.ar }; p.active = true;
+    p.barcode = bar; p.name = { en, ar }; if (den) p.desc = { en: den, ar: dar || p.desc.ar };
     if (known.has(g("cat"))) p.cat = g("cat"); if (g("brand")) p.brand = g("brand"); if (g("emoji")) p.emoji = g("emoji"); if (/^https:\/\//.test(g("photo"))) p.image = g("photo");
+    p.active = g("show") ? !/^(no|0|false|لا)$/i.test(g("show")) : !!p.image; // rule of 31 Dec 2026: a product without a photo is not shown
     const sold = g("sold") || (old ? (old.variants.length ? "kg" : "pack") : kgText ? "kg" : "pack"), was = mainPrice(p);
-    if (sold === "kg") { p.unit = SOLD_AS.kg.unit; p.uq = 1; p.size = "1 kg"; delete p.net; const w = weights(price, en); const same = p.variants.length === w.length && p.variants.every((v, i) => v.id === w[i].id && v.uq === w[i].uq && Math.abs(v.price - w[i].price) < 0.006); if (!same) p.variants = w; p.price = p.variants[0].price; }
+    if (sold === "kg") { p.unit = SOLD_AS.kg.unit; p.uq = 1; p.size = "1 kg"; delete p.net; const w = weights(price, en, g("opts")); const same = p.variants.length === w.length && p.variants.every((v, i) => v.id === w[i].id && v.uq === w[i].uq && Math.abs(v.price - w[i].price) < 0.006); if (!same) p.variants = w; p.price = p.variants[0].price; }
     else { if (p.variants.length || old?.size === "Per KG") p.size = ""; p.unit = SOLD_AS.pack.unit; p.uq = 1; p.variants = []; p.price = price; if (at.size >= 0 && g("size")) p.size = g("size"); }
-    if (Math.abs(was - price) > 0.02 || (p.oldPrice && p.oldPrice <= price)) { p.oldPrice = null; delete p.offer; if (old) out.price.push({ p, was }); }
+    if (Math.abs(was - price) > 0.06 || (p.oldPrice && p.oldPrice <= price)) { p.oldPrice = null; delete p.offer; if (old) out.price.push({ p, was }); }
     p.demoPrice = false;
     const q = parseFloat(g("qty")); if (Number.isFinite(q)) p.stock = Math.max(0, Math.floor(q)); else if (!old) p.stock = 0;
     p.tags = (p.tags || []).filter((t) => t !== "check-quantity"); if (/check/i.test(g("qfrom"))) p.tags.push("check-quantity"); if (!old && g("code")) p.tags.push("item:" + g("code"));

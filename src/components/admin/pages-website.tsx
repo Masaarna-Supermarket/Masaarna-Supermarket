@@ -19,9 +19,9 @@ const blank = (): Bi => ({ en: "", ar: "" });
 const clean = (b?: Bi): Bi => ({ en: (b?.en || "").replace(/\s*\{[01]\}\s*/g, " ").trim(), ar: (b?.ar || "").replace(/\s*\{[01]\}\s*/g, " ").trim() });
 const COLORS: [string, string, string][] = [["pistachio", "#D5E2A8", "Green"], ["lemon", "#F6DE82", "Yellow"], ["pink", "#F4C6D6", "Pink"], ["blue", "#D9E8EC", "Light blue"], ["coffee", "#E3D3C0", "Coffee"], ["dark", "#2C361F", "Dark olive"]];
 const STYLES: [string, string, string][] = [["mezze", "#F4DCE6", "Pink tablecloth"], ["breakfast", "#F6DE82", "Morning sun"], ["lunch", "#C9DB92", "Green picnic"], ["dinner", "#35432A", "Candle light"], ["event", "#B01A5E", "Party"], ["gift", "#FBE4EA", "Flowers"], ["nuts", "#1E2547", "Night sky"]];
-const ARR: [string, string[]][] = [["jars", ["jar-olive", "jar-makdous"]], ["kibbeh", ["sambousek2", "kibbeh"]], ["nuts", ["walnut", "pistachio"]], ["gift", ["mosaic", "pot"]]];
+const ARR: [string, string[]][] = [["jars", ["jar-olive", "jar-makdous"]], ["kibbeh", ["sambousek2", "kibbeh"]], ["nuts", ["walnut", "pistachio"]], ["gift", ["mosaic", "pot"]], ["dairy", ["jar-herbs", "halloumi"]], ["sweets", ["choc", "maamoul"]], ["spices", ["paprika", "zaatar"]]];
 const PICS = ["jar-olive", "jar-herbs", "jar-makdous", "jar-chilli", "jar-black", "jar-labneh", "labnehballs", "halloumi", "hummus", "olives", "turnip", "cucumber", "kibbeh", "sambousek2", "chops", "tawook", "walnut", "pistachio", "coffee", "pot", "mosaic", "burner", "choc", "maamoul", "molasses", "paprika", "zaatar"];
-const LINKS: [string, string][] = [["shop", "All products"], ["shop?c=sale", "Offers"], ["shop?c=fruits", "Fruit"], ["shop?c=veg", "Vegetables and herbs"], ["shop?c=dairy", "Dairy and cheese"], ["shop?c=meat", "Meat and ready to cook"], ["shop?c=mezze", "Pickles and olives"], ["shop?c=sweets", "Sweets and bakery"], ["shop?c=snacks", "Nuts and snacks"], ["shop?c=pantry", "Pantry"], ["shop?c=spices", "Spices and zaatar"], ["shop?c=drinks", "Drinks and coffee"], ["shop?c=home", "Home and gifts"], ["delivery", "Delivery and payment"], ["contact", "Visit us"]];
+const LINKS: [string, string][] = [["shop", "All products"], ["shop?c=sale", "Offers"], ["shop?c=fruits", "Fruit"], ["shop?c=veg", "Vegetables and herbs"], ["shop?c=dairy", "Dairy and cheese"], ["shop?c=meat", "Meat and ready to cook"], ["shop?c=mezze", "Pickles and olives"], ["shop?c=sweets", "Sweets and bakery"], ["shop?c=snacks", "Nuts and snacks"], ["shop?c=pantry", "Pantry"], ["shop?c=spices", "Spices and zaatar"], ["shop?c=drinks", "Drinks and coffee"], ["shop?c=home", "Home and gifts"], ["shop?c=ice", "Ice cream"], ["shop?c=care", "Care and cleaning"], ["shop?c=new", "New arrivals"], ["delivery", "Delivery and payment"], ["contact", "Visit us"]];
 const PLATE = ["Middle plate", "Top left", "Top right", "Bottom left", "Bottom right", "Bottom middle"];
 const img = (n: string) => `${SITE_URL}/img/h/${n}.webp`;
 type Show = { slide?: string; table?: string; jump?: boolean };
@@ -82,6 +82,7 @@ function SlideForm({ s, set }: { s: SiteSlide; set: (p: Partial<SiteSlide>) => v
     <div className="grid gap-1.5"><span className="text-sm font-semibold">{A("Your own picture")}</span><MediaInput value={s.image || ""} onChange={(image) => set({ image })} kind="image" lang={lang} testid="sl-image" />
       {s.image ? <label className="mt-1 flex items-center gap-2.5"><Switch checked={!!s.full} onChange={(full) => set({ full })} label={A("Picture fills the whole banner")} />{A("Picture fills the whole banner")}</label>
         : <><small className="text-muted">{A("Or choose one of the ready pictures:")}</small><div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
+          {!!s.imgs?.length && <button type="button" aria-pressed={!s.pic && !s.arr} aria-label={A("Three product photos")} onClick={() => set({ arr: "", pic: "" })} data-testid="sl-pic-photos" className={cn("flex h-16 items-center gap-1 rounded-xl border-2 bg-white p-1", !s.pic && !s.arr ? "border-brand-600 ring-2 ring-brand-100" : "border-line")}>{s.imgs.map((x) => { const u = Array.isArray(x) ? x[0] : x; return <img key={u} src={/dhmedia\.io|deliveryhero\.io/.test(u) ? `${u}?width=160` : u} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-12 object-contain" />; })}</button>}
           {ARR.map(([k, n]) => thumb(!s.pic && s.arr === k, k, n, () => set({ arr: k, pic: "" })))}{PICS.map((n) => thumb(s.pic === n, `one-${n}`, [n], () => set({ pic: n })))}</div></>}</div>
   </div>);
 }
@@ -164,9 +165,11 @@ export function WebsitePage() {
   if (!ready) return <p className="text-muted">{A("Loading…")}</p>;
   return <Editor key="ed" lang={lang} />;
 }
+/** a home page saved before the category banners existed gets them at the end (same rule as the website) */
+const withNew = (h: SiteHome) => ((h.base || 1) < 2 ? [...h.slides, ...ORIGINAL.slides.filter((s) => s.v === 2 && !h.slides.some((x) => x.id === s.id))] : h.slides);
 function Editor({ lang }: { lang: "ar" | "en" }) {
   const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
-  const saved = useMemo<SiteHome>(() => { const h = shop.settings.home; return clone(h?.slides?.length ? { slides: h.slides, tables: h.tables || ORIGINAL.tables } : ORIGINAL); }, [shop.settings.home]);
+  const saved = useMemo<SiteHome>(() => { const h = shop.settings.home; return clone(h?.slides?.length ? { slides: withNew(h), tables: h.tables || ORIGINAL.tables, base: 2 } : ORIGINAL); }, [shop.settings.home]);
   const [plate, setPlate] = useState<{ t: string; i: number } | null>(null);
   const [h, setH] = useState<SiteHome>(saved), [open, setOpen] = useState(""), [part, setPart] = useState<"slides" | "tables">("slides"), [busy, setBusy] = useState(false);
   const [device, setDevice] = useState<"phone" | "desktop">("phone"), [plang, setPlang] = useState(lang), [seen, setSeen] = useState(false), [pv, setPv] = useState(false);
@@ -200,11 +203,11 @@ function Editor({ lang }: { lang: "ar" | "en" }) {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
       <Panel className="mb-0">
         <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist">{(["slides", "tables"] as const).map((k) => (<button key={k} role="tab" aria-selected={part === k} onClick={() => { setPart(k); setOpen(""); }} data-testid={`hp-${k}`} className={cn("min-h-10 rounded-full px-4 font-bold", part === k ? "bg-brand-600 text-white" : "bg-cream")}>{A(k === "slides" ? "Banners" : "Tables")} <small>({h[k].filter((x) => x.on).length})</small></button>))}
-          <Btn type="button" variant="ghost" className="ms-auto" onClick={addNew} disabled={list.length >= (part === "slides" ? 8 : 10)} data-testid="hp-add"><Plus className="size-4" />{A(part === "slides" ? "Add banner" : "Add table")}</Btn></div>
+          <Btn type="button" variant="ghost" className="ms-auto" onClick={addNew} disabled={list.length >= (part === "slides" ? 14 : 10)} data-testid="hp-add"><Plus className="size-4" />{A(part === "slides" ? "Add banner" : "Add table")}</Btn></div>
         <div className="grid gap-2.5">{list.map((x, i) => { const s = x as SiteSlide, t = x as SiteTable, sl = part === "slides", o = orig(x.id), n = sl ? 0 : inStock(t);
           return (<Row key={x.id} testid={`hp-${x.id}`} title={pickT(lang, clean(sl ? s.title : t.tab)) || A(sl ? "New banner" : "New table")} color={sl ? COLORS.find((c) => c[0] === s.tint)?.[1] || "#eee" : STYLES.find((c) => c[0] === t.style)?.[1] || "#eee"}
             sub={sl ? pickT(lang, s.text || blank()).slice(0, 60) : <span className={cn(n < 6 && "font-bold text-bad")}>{n}/6 {A("plates in stock")}</span>} on={x.on} open={open === x.id} first={!i} last={i === list.length - 1}
-            onOpen={() => setOpen(open === x.id ? "" : x.id)} onOn={(on) => patch(x.id, { on })} onMove={(d) => move(i, d)} onCopy={() => { const c = { ...clone(x), id: part[0] + Date.now().toString(36) }; const a = [...list]; a.splice(i + 1, 0, c); if (a.length <= (part === "slides" ? 8 : 10)) { setList(a); setOpen(c.id); } }}
+            onOpen={() => setOpen(open === x.id ? "" : x.id)} onOn={(on) => patch(x.id, { on })} onMove={(d) => move(i, d)} onCopy={() => { const c = { ...clone(x), id: part[0] + Date.now().toString(36) }; const a = [...list]; a.splice(i + 1, 0, c); if (a.length <= (part === "slides" ? 14 : 10)) { setList(a); setOpen(c.id); } }}
             onReset={o ? async () => { if (await ask("Replace your changes with the original?")) setList(list.map((y) => (y.id === x.id ? clone(o) : y))); } : undefined}
             onDelete={o ? undefined : async () => { if (await ask("Delete this from the home page?")) { setList(list.filter((y) => y.id !== x.id)); setOpen(""); } }}>
             {sl ? <SlideForm s={s} set={(p) => patch(x.id, p)} /> : <TableForm t={t} set={(p) => patch(x.id, p)} pick={(n) => setPlate({ t: x.id, i: n })} />}</Row>); })}</div>

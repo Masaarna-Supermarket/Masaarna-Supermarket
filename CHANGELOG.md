@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## v1.14.0 (31 Dec 2026)
+- Store update from Excel reads two more columns: "Weights (g)" (for example 250,500,1000) and "Show" (yes / no). A product without a photo and without "Show" is hidden.
+- Website home page: the 9 category banners can be edited (up to 14 banners). A home page saved earlier gets them at the end.
+- New original tables, made only of products that stay on sale.
+
 ## v1.13.0 (31 Dec 2026)
 - Products > "Update the whole store from Excel" (D-59): matched by barcode, summary first, restore point first, adds / updates / hides, never deletes. Reads our own sheet or the Talabat sheet (shop price = Talabat price - 17%). Loose items: 250, 500, 800 g, 1, 2, 3 kg.
 - Website home page editor: plate cards with photo and big buttons, product picker, presses inside the preview are real edits, Save bar always visible, warning when a word was changed in one language only.
