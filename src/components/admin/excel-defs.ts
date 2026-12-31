@@ -164,7 +164,7 @@ export function ordersDef(lang: "ar" | "en"): XDef<Order> {
     name: "Orders", file: "masaarna-orders", keyOf: (o) => o.id, findKey: () => "", blank: () => ({}) as Order,
     cols: ([
       ["number", (o) => o.number], ["date", (o) => new Date(o.createdAt).toISOString().slice(0, 16).replace("T", " ")], ["customer", (o) => o.customer.name], ["mobile", (o) => o.customer.phone],
-      ["method", (o) => o.method], ["area", (o) => o.address?.zoneName.en || ""], ["building", (o) => o.address?.building || ""], ["km", (o) => o.address?.km ?? ""],
+      ["method", (o) => o.method], ["area", (o) => o.address?.zoneName.en || ""], ["building", (o) => o.address?.building || ""], ["street", (o) => o.address?.street || ""], ["villa", (o) => o.address?.house || ""], ["building_name", (o) => o.address?.bldg || ""], ["floor", (o) => o.address?.floor || ""], ["flat", (o) => o.address?.flat || ""], ["near", (o) => o.address?.landmark || ""], ["phone2", (o) => o.customer.phone2 || ""], ["km", (o) => o.address?.km ?? ""],
       ["map", (o) => (o.address?.lat != null ? `https://www.google.com/maps?q=${o.address.lat},${o.address.lng}` : "")], ["slot", (o) => fmtSlot(o.slot, lang)], ["payment", (o) => o.payment],
       ["items", (o) => o.lines.map((l) => `${l.qty}× ${l.name.en}`).join("; ")], ["subtotal", (o) => o.subtotal], ["discount", (o) => o.discount], ["delivery", (o) => o.delivery], ["vat", (o) => o.vat], ["total", (o) => o.total], ["status", (o) => o.status],
     ] as [string, (o: Order) => unknown][]).map(([key, get]) => ({ key, en: key, ar: key, get, width: key === "items" ? 50 : 14 })),

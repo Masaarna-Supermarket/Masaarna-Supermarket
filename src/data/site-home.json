@@ -812,12 +812,12 @@
      "id": "f1",
      "icon": "scooter",
      "title": {
-      "ar": "توصيل مجاني من 50 درهماً",
-      "en": "Free delivery from AED 50"
+      "ar": "توصيل مجاني من {free}",
+      "en": "Free delivery from {free}"
      },
      "text": {
-      "ar": "داخل مدينة تلال، وتحتها 5 دراهم فقط",
-      "en": "In Tilal City, only AED 5 below that"
+      "ar": "داخل {area}، ورسم {fee} فقط للطلب الأقل",
+      "en": "In {area}, only {fee} below that"
      }
     },
     {

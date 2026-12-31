@@ -9,6 +9,7 @@ import type { Order, OrderStatus } from "@/lib/types";
 import { cn, fmtDate, money, pickT, waLink } from "./util";
 import { Btn, Modal, ST_LABEL, Tag, inputCls, useAdmin, useConfirm } from "./kit";
 import { useAlerts } from "./order-alerts";
+import { addressLine } from "@/lib/util";
 
 const STS: OrderStatus[] = ["new", "confirmed", "preparing", "out", "ready", "done", "cancelled"];
 const TONE: Record<OrderStatus, string> = { new: "border-blue-300 bg-blue-50 text-blue-800", confirmed: "border-brand-500 bg-brand-50 text-brand-700", preparing: "border-amber-300 bg-amber-50 text-amber-800", out: "border-orange-300 bg-orange-50 text-orange-800", ready: "border-orange-300 bg-orange-50 text-orange-800", done: "border-green-300 bg-green-50 text-green-800", cancelled: "border-red-200 bg-red-50 text-red-700" };
@@ -18,12 +19,14 @@ export const needsInvoice = (o: Order) => o.status !== "cancelled" && !o.phenixI
 
 /** change a status the safe way: cancel asks first, completed asks for the Phenix invoice number */
 export function useStatusChange() {
-  const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
+  const { lang, A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
   const [fin, setFin] = useState<Order | null>(null), [inv, setInv] = useState(""), [busy, setBusy] = useState(false);
-  const run = async (o: Order, patch: Partial<Order>, note: string) => { try { await shop.updateOrder(o.id, patch, note); useAlerts.getState().ack([o.id]); toast.success(A("Status updated")); return true; } catch (e) { toast.error(String((e as Error).message || e), { duration: 8000 }); return false; } };
+  const run = async (o: Order, patch: Partial<Order>, note: string) => { try { await shop.updateOrder(o.id, patch, note); useAlerts.getState().ack([o.id]); toast.success(A("Status updated")); return true; } catch (e) { const m = String((e as Error).message || e), g = m.match(/NO_STOCK:(\S+)/), p = g && shop.products.find((x) => x.id === g[1]);
+    toast.error(p ? `${A("Not enough stock to open it again:")} ${pickT(lang, p.name)} (${p.stock}). ${A("Raise its quantity first.")}` : /ORDER_CANCELLED/.test(m) ? A("The database still locks cancelled orders. The update 2027-01-02-reopen-orders.sql must be run first.") : m, { duration: 9000 }); return false; } };
   const change = async (o: Order, st: OrderStatus) => {
     if (st === o.status) return;
-    if (o.status === "cancelled") return void toast.error(A("A cancelled order stays cancelled: its stock was put back. Make a new order instead."), { duration: 7000 });
+    if (o.status === "cancelled" && !(await ask("Open this cancelled order again? Its items are taken from the stock again."))) return;
+    if (o.status === "done" && st !== "cancelled" && !(await ask("This order is completed. Change it back?"))) return;
     if (st === "cancelled") { if (await ask("Cancel this order? Stock will be put back.")) await run(o, { status: st }, "manual"); return; }
     if (st === "done") { setInv(o.phenixInvoice || ""); setFin(o); return; }
     await run(o, { status: st }, "manual");
@@ -58,9 +61,9 @@ export function OrderList({ list, onOpen }: { list: Order[]; onOpen: (o: Order) 
       className={cn("grid cursor-pointer gap-x-4 gap-y-2.5 rounded-2xl border bg-white p-3.5 hover:border-brand-500 md:grid-cols-[1.1fr_1.5fr_.9fr_1fr_1.2fr] md:items-center", o.status === "new" ? "border-blue-300" : "border-line", o.status === "new" && !seen.includes(o.id) && "ring-2 ring-blue-200")}>
       <div className="max-md:flex max-md:items-baseline max-md:justify-between"><button className="text-lg font-extrabold text-brand-700 underline-offset-4 hover:underline" dir="ltr" onClick={() => onOpen(o)} data-testid="row-open">{o.number}</button><small className="block text-muted">{fmtDate(o.createdAt, lang)}</small></div>
       <div className="min-w-0"><b className="block truncate">{o.customer.name}</b><span className="flex flex-wrap items-center gap-x-3 text-sm"><a href={`tel:${o.customer.phone}`} className="inline-flex items-center gap-1 text-brand-700 underline" dir="ltr"><Phone className="size-3.5" />{o.customer.phone}</a><a className="font-bold text-[#1f9d55] underline" target="_blank" rel="noopener" href={waLink(o.customer.phone, `${o.lang === "ar" ? "مسارنا سوبرماركت، طلبك رقم" : "Masaarna Supermarket, your order"} ${o.number}: `)}>{A("WhatsApp")}</a></span>
-        <small className="flex items-center gap-1 truncate text-muted">{o.method === "pickup" ? A("Pickup") : <><MapPin className="size-3.5 shrink-0" />{o.address ? `${pickT(lang, o.address.zoneName)} · ${o.address.building}` : A("Delivery")}</>}</small>{o.check && <Tag tone="warn">{A(o.check === "far" ? "Outside the delivery area: confirm" : "No map location: confirm")}</Tag>}</div>
+        <small className="flex items-center gap-1 truncate text-muted">{o.method === "pickup" ? A("Pickup") : <><MapPin className="size-3.5 shrink-0" />{o.address ? `${pickT(lang, o.address.zoneName)} · ${addressLine(o.address, lang)}` : A("Delivery")}</>}</small>{o.check && <Tag tone="warn">{A(o.check === "far" ? "Outside the delivery area: confirm" : "No map location: confirm")}</Tag>}</div>
       <div className="max-md:flex max-md:items-baseline max-md:gap-3"><b className="text-lg">{money(o.total, lang)}</b><small className="block text-muted">{o.lines.length} {A(o.lines.length === 1 ? "item" : "items")}{o.paid ? ` · ${A("Paid")}` : ""}</small></div>
-      <label className="grid"><span className="sr-only">{A("Status")}</span><select disabled={!can("orders.status") || o.status === "cancelled"} value={o.status} onChange={(e) => void change(o, e.target.value as OrderStatus)} data-testid="row-status"
+      <label className="grid"><span className="sr-only">{A("Status")}</span><select disabled={!can("orders.status")} value={o.status} onChange={(e) => void change(o, e.target.value as OrderStatus)} data-testid="row-status"
         className={cn("h-11 w-full rounded-xl border-[1.5px] px-2.5 font-bold outline-none focus:border-brand-600", TONE[o.status])}>{[...flowFor(o), "cancelled" as OrderStatus].map((s) => <option key={s} value={s}>{A(ST_LABEL[s])}</option>)}</select></label>
       <div data-testid="phenix-cell"><small className="mb-0.5 block text-muted md:hidden">{A("Phenix invoice no.")}</small><InvoiceCell o={o} /></div>
     </article>))}</div>{ui}</>);

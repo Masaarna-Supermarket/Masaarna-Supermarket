@@ -222,12 +222,17 @@ export const useShop = create<State>((set, get) => ({
     let products = get().products;
     if (patch.status && patch.status !== o.status) {
       o.history = [...o.history, { status: patch.status as OrderStatus, at: Date.now(), note }];
+      if (!sb && patch.status !== "cancelled" && o.history.some((h) => h.status === "cancelled") && o.status === "cancelled") { // opened again: the items leave the stock again (the database does the same, D-64)
+        const need = new Map<string, number>(); for (const x of o.lines) if (!x.missing) need.set(x.id, (need.get(x.id) || 0) + x.qty);
+        const short = products.find((p) => need.has(p.id) && p.stock < need.get(p.id)!); if (short) { o.history.pop(); throw new Error("NO_STOCK:" + short.id); }
+        products = products.map((p) => (need.has(p.id) ? { ...p, stock: p.stock - need.get(p.id)! } : p));
+      }
       if (patch.status === "cancelled") {
         products = products.map((p) => { const n = o.lines.filter((x) => x.id === p.id && !x.missing).reduce((a, x) => a + x.qty, 0); return n ? { ...p, stock: p.stock + n } : p; });
       }
     }
     Object.assign(o, patch);
-    if (!sb) Object.assign(o, applyEvents(o)); // the database trigger does this in live mode (D-49)
+    if (!sb && ["phenixInvoice", "inPhenix", "paid", "pickedAt", "deliveredAt"].some((k) => k in patch)) Object.assign(o, applyEvents(o)); // the database trigger does this in live mode (D-49)
     set({ orders, products });
     if (sb) {
       const { driverToken, ...data } = o; void driverToken; writing++;
@@ -235,6 +240,7 @@ export const useShop = create<State>((set, get) => ({
       writing--; if (error) { void get().refreshOrders(); throw error; }
       // a cancelled order gives its stock back: the database does it (D-60); before that update, do it here
       if (patch.status === "cancelled" && !row?.restocked) for (const l of o.lines.filter((x) => !x.missing)) { const { data: p } = await sb.from("products").select("data").eq("id", l.id).maybeSingle(); if (p) await sb.from("products").update({ data: { ...p.data, stock: (p.data.stock || 0) + l.qty } }).eq("id", l.id); }
+      if (["cancelled"].includes(String(patch.status)) || o.history.at(-2)?.status === "cancelled") void get().refreshProducts(o.lines.map((l) => l.id));
       if (row && row.status !== o.status) { Object.assign(o, { status: row.status, history: row.history }); set({ orders: [...orders] }); }
     }
     else { ls.set("orders", orders); ls.set("products", products); }

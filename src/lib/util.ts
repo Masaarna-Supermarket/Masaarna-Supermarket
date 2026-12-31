@@ -2,7 +2,7 @@ import { salePct } from "./catalog-model";
 import { basePrice, PER_LABEL } from "./catalog-helpers";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { Lang, Product, Variant, Settings, Slot, Category } from "./types";
+import type { Lang, Product, Variant, Settings, Slot, Category, OrderAddress } from "./types";
 import { pick, translate } from "./i18n";
 
 export const cn = (...c: ClassValue[]) => twMerge(clsx(c));
@@ -30,7 +30,7 @@ export const COUNTRIES: [string, string, string, string][] = [
   ["+973", "🇧🇭", "Bahrain", "البحرين"], ["+965", "🇰🇼", "Kuwait", "الكويت"], ["+962", "🇯🇴", "Jordan", "الأردن"], ["+961", "🇱🇧", "Lebanon", "لبنان"],
   ["+963", "🇸🇾", "Syria", "سوريا"], ["+970", "🇵🇸", "Palestine", "فلسطين"], ["+20", "🇪🇬", "Egypt", "مصر"], ["+964", "🇮🇶", "Iraq", "العراق"],
   ["+212", "🇲🇦", "Morocco", "المغرب"], ["+216", "🇹🇳", "Tunisia", "تونس"], ["+90", "🇹🇷", "Türkiye", "تركيا"], ["+91", "🇮🇳", "India", "الهند"],
-  ["+92", "🇵🇰", "Pakistan", "باكستان"], ["+63", "🇵🇭", "Philippines", "الفلبين"], ["+880", "🇧🇩", "Bangladesh", "بنغلاديش"], ["+44", "🇬🇧", "UK", "بريطانيا"], ["+1", "🇺🇸", "USA / Canada", "أمريكا / كندا"],
+  ["+92", "🇵🇰", "Pakistan", "باكستان"], ["+63", "🇵🇭", "Philippines", "الفلبين"], ["+880", "🇧🇩", "Bangladesh", "بنغلاديش"], ["+249", "🇸🇩", "Sudan", "السودان"], ["+49", "🇩🇪", "Germany", "ألمانيا"], ["+33", "🇫🇷", "France", "فرنسا"], ["+7", "🇷🇺", "Russia", "روسيا"], ["+44", "🇬🇧", "UK", "بريطانيا"], ["+1", "🇺🇸", "USA / Canada", "أمريكا / كندا"],
 ];
 export function normPhone(cc: string, num: string) {
   let d = String(num || "").replace(/\D/g, "");
@@ -44,6 +44,12 @@ export function validPhone(cc: string, num: string) {
   const local = normPhone(cc, num).slice(cc.length);
   return cc === "+971" ? /^5[0-9]{8}$/.test(local) : /^[0-9]{6,12}$/.test(local);
 }
+/** the address in parts, in the order a driver needs them. Older orders have only one line. */
+export function addressRows(a: OrderAddress): { ar: string; en: string; v: string }[] {
+  const p: [string, string, string | undefined][] = [["الشارع", "Street", a.street], ["الفيلا", "Villa / house", a.house], ["البناية", "Building", a.bldg], ["الطابق", "Floor", a.floor], ["الشقة", "Flat", a.flat], ["علامة قريبة", "Near", a.landmark]];
+  const r = p.filter((x) => x[2]?.trim()).map(([ar, en, v]) => ({ ar, en, v: v!.trim() })); return r.length ? r : a.building ? [{ ar: "العنوان", en: "Address", v: a.building }] : [];
+}
+export const addressLine = (a: OrderAddress, lang: Lang) => { const r = addressRows(a); return r.length === 1 && r[0].en === "Address" ? r[0].v : r.map((x) => `${lang === "ar" ? x.ar : x.en.split(" /")[0]} ${x.v}`).join(lang === "ar" ? "، " : ", "); };
 export const waLink = (num: string, text = "") => {
   let d = String(num || "").replace(/\D/g, "");
   if (d.startsWith("0")) d = "971" + d.slice(1);

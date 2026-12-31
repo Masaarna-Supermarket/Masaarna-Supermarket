@@ -6,7 +6,7 @@ import { CheckCircle2, MapPin, Navigation, Phone, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "../Providers";
 import { useShop, type DriverView } from "@/lib/store";
-import { cn, mapsLink, money } from "@/lib/util";
+import { addressRows, cn, mapsLink, money } from "@/lib/util";
 
 const W = {
   title: ["Delivery", "التوصيل"], bad: ["This link is not valid or the order was removed.", "هذا الرابط غير صالح أو تم حذف الطلب."], loading: ["Loading…", "جارٍ التحميل…"],
@@ -39,7 +39,7 @@ export function DriverPage({ id, token }: { id: string; token: string }) {
       <a href={`tel:${o.customer.phone}`} className="mt-1 inline-flex w-fit items-center gap-2 rounded-full bg-brand-600 px-4 py-2 font-bold text-white"><Phone className="size-4" /><bdi>{o.customer.phone}</bdi></a>
     </div>
     <div className="grid gap-1 rounded-2xl bg-white p-4 shadow-card">
-      {o.address ? <><b className="flex items-center gap-1.5"><MapPin className="size-4" />{L(o.address.zoneName)}</b><span>{o.address.building}</span>{o.address.notes && <i className="text-muted">{o.address.notes}</i>}
+      {o.address ? <><b className="flex items-center gap-1.5"><MapPin className="size-4" />{L(o.address.zoneName)}</b>{addressRows(o.address).map((r) => <span key={r.en}><small className="text-muted">{lang === "ar" ? r.ar : r.en}</small> <b>{r.v}</b></span>)}{o.address.notes && <i className="text-muted">{o.address.notes}</i>}
         {o.address.lat != null && o.address.lng != null && <a href={mapsLink(o.address.lat, o.address.lng)} target="_blank" rel="noopener" className="mt-1 inline-flex w-fit items-center gap-2 rounded-full border-2 border-brand-600 px-4 py-2 font-bold text-brand-700" data-testid="driver-map"><Navigation className="size-4" />{w("map")}{o.address.km != null && <small>· {o.address.km} km</small>}</a>}</>
         : <b>{w("pickup")}</b>}
     </div>

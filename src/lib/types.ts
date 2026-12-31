@@ -70,11 +70,13 @@ export type OrderStatus = "new" | "confirmed" | "preparing" | "out" | "ready" | 
 export type Slot = { key: string; label: string; start: number; end: number };
 export type OrderLine = { id: string; variant: string | null; name: Bi; vlabel: Bi | null; qty: number; price: number; missing?: boolean };
 export type HistoryItem = { status: OrderStatus; at: number; note?: string };
+/** building = the whole address in one line (always filled); the parts are filled by the website since 1 Jan 2027 */
+export type OrderAddress = { zone: string; zoneName: Bi; building: string; notes: string; lat?: number; lng?: number; km?: number; kind?: "villa" | "flat"; street?: string; house?: string; bldg?: string; floor?: string; flat?: string; landmark?: string };
 export type Order = {
   id: string; number: string; createdAt: number; status: OrderStatus; history: HistoryItem[];
-  customer: { name: string; phone: string; country: string; email: string };
+  customer: { name: string; phone: string; country: string; email: string; phone2?: string }; // phone2 = UAE number for the driver when phone is from abroad
   method: "delivery" | "pickup";
-  address: { zone: string; zoneName: Bi; building: string; notes: string; lat?: number; lng?: number; km?: number } | null;
+  address: OrderAddress | null;
   slot: Slot; payment: string; lines: OrderLine[];
   subtotal: number; discount: number; delivery: number; total: number; vat: number; coupon: string | null; lang: Lang;
   staffNote?: string;

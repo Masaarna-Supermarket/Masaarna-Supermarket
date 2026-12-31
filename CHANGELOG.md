@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## v1.19.0 (1 Jan 2027)
+- Invoice redesigned (D-64): one A4 page for a normal order, address one part per line, both languages, no map link; also an 80 mm receipt. Items marked "Not available" no longer print.
+- A cancelled order can be opened again (its items leave the stock again), and a status chosen by staff is never changed back by the automatic steps. Needs supabase/migrations/2027-01-02-reopen-orders.sql.
+- Order window: item names open the product, an arrow opens it on the website; customer, phone (any country) and address can be corrected.
+- Orders hold the address in parts and a second UAE number for the driver.
+
 ## v1.18.0 (1 Jan 2027)
 - Website home page > Page blocks (D-63): every block can be moved, hidden, edited, copied; new blocks can be added (products row, picture banner, boxes, tabs with products). The same buttons are on the blocks inside the preview.
 - "Start your basket here": number of products, button, tabs and their products. New arrivals, category row, quick facts, featured boxes, steps, Instagram photos, community and review: all editable.
