@@ -13,9 +13,9 @@ import { Btn, Panel, Switch, Tag, useAdmin } from "./kit";
 
 const LS = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } } };
 const DAY = 864e5;
-type S = { seen: string[]; sound: boolean; awake: boolean; blocked: boolean; push: "unknown" | "setup" | "off" | "on" | "no"; set: (p: Partial<S>) => void; ack: (ids: string[]) => void };
+type S = { seen: string[]; sound: boolean; awake: boolean; blocked: boolean; push: "unknown" | "setup" | "off" | "on" | "no"; want: string; set: (p: Partial<S>) => void; ack: (ids: string[]) => void };
 export const useAlerts = create<S>((set, get) => ({
-  seen: JSON.parse(LS.get("ms_seen_orders") || "[]"), sound: LS.get("ms_order_sound") !== "0", awake: LS.get("ms_order_awake") === "1", blocked: false, push: "unknown",
+  seen: JSON.parse(LS.get("ms_seen_orders") || "[]"), sound: LS.get("ms_order_sound") !== "0", awake: LS.get("ms_order_awake") === "1", blocked: false, push: "unknown", want: "",
   set: (p) => { set(p); if (p.sound !== undefined) LS.set("ms_order_sound", p.sound ? "1" : "0"); if (p.awake !== undefined) LS.set("ms_order_awake", p.awake ? "1" : "0"); },
   ack: (ids) => { const seen = [...new Set([...ids, ...get().seen])].slice(0, 400); set({ seen }); LS.set("ms_seen_orders", JSON.stringify(seen)); },
 }));
@@ -55,7 +55,7 @@ export function OrderAlerts() {
   if (!ok || !n) return null; const o = waiting[0];
   return (<div role="alert" data-testid="order-alert" className="sticky top-[58px] z-20 flex flex-wrap items-center gap-3 bg-[#f6de82] px-4 py-3 text-ink shadow-lg">
     <BellRing className="size-6 shrink-0 animate-bounce" /><b className="min-w-40 flex-1 text-lg leading-snug">{n > 1 ? `${n} ${A("new orders waiting")}` : `${A("New order")} ${o.number}`}<small className="block text-sm font-semibold">{o.customer.name} · {money(o.total, lang)}{blocked && sound ? ` · ${A("Press anywhere to turn the sound on")}` : ""}</small></b>
-    <Btn className="min-h-11 px-6 text-base" data-testid="alert-open" onClick={() => { ack([o.id]); location.hash = "orders"; dispatchEvent(new CustomEvent("ms-open-order", { detail: o.id })); }}>{A("Open the order")}</Btn>
+    <Btn className="min-h-11 px-6 text-base" data-testid="alert-open" onClick={() => { set({ want: o.id }); location.hash = "orders"; }}>{A("Open the order")}</Btn>
     <Btn variant="ghost" className="min-h-11" data-testid="alert-stop" onClick={() => ack(waiting.map((x) => x.id))}><BellOff className="size-4" />{A("Stop the bell")}</Btn></div>);
 }
 

@@ -10,7 +10,7 @@ import { ProductModal } from "./product-form";
 import { SITE_URL } from "./pages-website";
 import { WeeklyFlyer } from "./flyer";
 import { useMemo, useState } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, CalendarClock, ExternalLink, Plus, Tag as TagIcon, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, X, ArrowUp, CalendarClock, ExternalLink, Plus, Tag as TagIcon, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useShop } from "@/lib/store";
 import type { Batch, Bi, Product, Promo } from "@/lib/types";
@@ -19,12 +19,11 @@ import { Btn, Modal, Panel, Switch, Table, Tag, inputCls, useAdmin, useConfirm }
 import { AR } from "./i18n";
 import { MediaInput } from "../media/MediaLibrary";
 import { ProductImage } from "../shop/bits";
-import { OffersHero } from "../shop/OffersHero";
 import { ExcelBar } from "./excel";
 import { batchesDef, offersDef } from "./excel-defs";
 import {
-  DEFAULT_PROMOS, OFFERS_DEFAULT, PROMO_KINDS, endOffer, mainPrice, setMainPrice, offersOf, oldMainOf,
-  parseUntil, promoItems, promosOf, salePct, setOfferLimits, startOffer, untilText,
+  DEFAULT_PROMOS, PROMO_KINDS, endOffer, mainPrice, setMainPrice, offersOf, oldMainOf,
+  parseUntil, promoItems, promoRule, promosOf, salePct, setOfferLimits, startOffer, untilText,
 } from "@/lib/catalog-model";
 import { EXPIRY_DEFAULT, daysLeft, expiryRules, offerEndFor, suggestPct } from "./expiry";
 
@@ -51,7 +50,12 @@ Object.assign(AR, {
   "Remove from stock": "خصم من المخزون", "Mark done": "تم", "All batches": "كل الدفعات", "Add batch": "إضافة دفعة", "Product": "المنتج", "Batch / lot no.": "رقم الدفعة",
   "Quantity": "الكمية", "Production date": "تاريخ الإنتاج", "Expiry date": "تاريخ الانتهاء", "Note": "ملاحظة", "Delete batch?": "حذف الدفعة؟", "Nothing is close to expiry.": "لا يوجد شيء قريب من الانتهاء.",
   "Approved: the offer ends by itself the day before expiry or when this quantity is sold.": "تم الاعتماد: ينتهي العرض تلقائياً قبل يوم من الانتهاء أو عند بيع هذه الكمية.",
-  "Stock reduced": "تم خصم المخزون", "Pick a product": "اختر منتجاً", "Expiry date is required": "تاريخ الانتهاء مطلوب", "finished": "منتهية", "Show finished": "إظهار المنتهية",
+  "Stock reduced": "تم خصم المخزون", "Pick a product": "اختر منتجاً", "Expiry date is required": "تاريخ الانتهاء مطلوب", "finished": "منتهية", "Products and add": "المنتجات والإضافة", "Close": "إغلاق", "sold out": "نفدت", "Added by the rule": "أضيف بالقاعدة", "Added by hand": "أضيف يدوياً", "Remove it from this section": "أزله من هذا القسم",
+  "This section is empty. Customers see its name with 0 products.": "هذا القسم فارغ. يرى العملاء اسمه وعدد المنتجات 0.", "This section is empty and hidden from customers.": "هذا القسم فارغ ومخفي عن العملاء.",
+  "Hide it while it is empty": "أخفه عندما يكون فارغاً", "Days": "الأيام", "Choose a category": "اختر قسماً", "Write a number above 0": "اكتب رقماً أكبر من 0", "Write the name": "اكتب الاسم",
+  "Picture (optional, shown to customers)": "صورة (اختياري، تظهر للعملاء)", "Products can also be added to any section by hand.": "يمكن أيضاً إضافة منتجات يدوياً إلى أي قسم.", "Add to this section": "أضف إلى هذا القسم", "In this section": "في هذا القسم",
+  "Sections of the offers page. Each one fills by its rule, and you can add products by hand. Empty sections are not shown on the home page.": "أقسام صفحة العروض. كل قسم يمتلئ حسب قاعدته، ويمكنك إضافة منتجات يدوياً. القسم الفارغ لا يظهر في الصفحة الرئيسية.",
+  "Title and text at the top of the offers page. The flyer always comes first under them.": "العنوان والنص أعلى صفحة العروض. تأتي النشرة دائماً أولاً تحتهما.", "Show finished": "إظهار المنتهية",
 });
 
 type Tab = "coupons" | "flyer" | "on" | "sections" | "look" | "expiry";
@@ -77,7 +81,7 @@ export function OffersPage() {
 function OnOffer() {
   const { A, lang, can } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
   const ok = can("marketing.edit") && can("products.edit");
-  const promos = promosOf(shop.settings); const manual = promos.filter((p) => p.kind === "manual");
+  const promos = promosOf(shop.settings); const manual = promos;
   const [q, setQ] = useState(""); const [sec, setSec] = useState("");
   const on = useMemo(() => shop.products.filter((p) => salePct(p) > 0).sort((a, b) => salePct(b) - salePct(a)), [shop.products]);
   const list = on.filter((p) => (!sec || promoItems(promos.find((x) => x.id === sec)!, [p]).length) && (!q || [p.name.en, p.name.ar, p.code, p.barcode].join(" ").toLowerCase().includes(q.toLowerCase())));
@@ -111,7 +115,7 @@ function OnOffer() {
     {ok && <AddOffer onAdd={async (p, price, o) => { const x = startOffer(structuredClone(p), price, o); if (o.section) x.promos = [...new Set([...(x.promos || []), o.section])]; await save(x); toast.success(A("Offer saved")); }} />}
     <div className="mb-2 flex flex-wrap gap-2"><input className={cn(inputCls, "w-56")} placeholder={A("Search…")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="off-search" />
       <select className={cn(inputCls, "w-48")} value={sec} onChange={(e) => setSec(e.target.value)} data-testid="off-sec-filter"><option value="">{A("All sections")}</option>
-        {promos.map((p) => <option key={p.id} value={p.id}>{p.emoji} {pickT(lang, p.name)}</option>)}</select></div>
+        {promos.map((p) => <option key={p.id} value={p.id}>{pickT(lang, p.name)}</option>)}</select></div>
     {sel.size > 0 && ok && (<div className="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-brand-700 p-2.5 text-white" data-testid="off-bulkbar">
       <b>{sel.size} {A("selected")}</b>
       <select className="rounded-lg px-2 py-1 text-ink" value={act} onChange={(e) => { setAct(e.target.value); setVal(""); }} data-testid="off-bulk-act">
@@ -120,7 +124,7 @@ function OnOffer() {
       {["days", "units", "price"].includes(act) && <input className="w-24 rounded-lg px-2 py-1 text-ink" type="number" min={0} step="any" value={val} onChange={(e) => setVal(e.target.value)} data-testid="off-bulk-val" />}
       {act === "until" && <input className="rounded-lg px-2 py-1 text-ink" type="date" value={val} onChange={(e) => setVal(e.target.value)} data-testid="off-bulk-val" />}
       {(act === "addsec" || act === "rmsec") && <select className="rounded-lg px-2 py-1 text-ink" value={val} onChange={(e) => setVal(e.target.value)} data-testid="off-bulk-val"><option value="">—</option>
-        {manual.map((p) => <option key={p.id} value={p.id}>{p.emoji} {pickT(lang, p.name)}</option>)}</select>}
+        {manual.map((p) => <option key={p.id} value={p.id}>{pickT(lang, p.name)}</option>)}</select>}
       <Btn variant="ghost" className="bg-white text-ink" onClick={bulk} data-testid="off-bulk-apply">{A("Apply")}</Btn></div>)}
     {!list.length ? <p className="py-6 text-center text-muted">{A("No products on offer yet.")}</p> :
       <><label className="mb-2 flex w-fit items-center gap-2 text-sm font-bold">{ok && <><input type="checkbox" className="size-5 accent-brand-600" checked={all} onChange={(e) => setSel(e.target.checked ? new Set(list.map((p) => p.id)) : new Set())} aria-label={A("Select all")} data-testid="off-all" />{A("Select all")}</>} <span className="font-normal text-muted">{list.length}</span></label>
@@ -159,65 +163,85 @@ function OfferRow({ p, ok, promos, checked, onCheck, onEnd }: { p: Product; ok: 
       <label className={lab}>{A("Units at this price")}<input className={cn(box, "w-28")} type="number" min={1} placeholder={A("No limit")} value={v.left} onChange={(e) => setV({ ...v, left: e.target.value })} data-testid="off-row-left" dir="ltr" /></label>
       <label className={lab}>{A("Stock")}<input className={cn(box, "w-24")} type="number" min={0} value={v.stock} onChange={(e) => setV({ ...v, stock: e.target.value })} data-testid="off-row-stock" dir="ltr" /></label>
       <span className="flex gap-1.5">{([[1, "+1 day"], [7, "+7 days"]] as const).map(([d, l]) => <button key={d} type="button" className="h-10 rounded-lg border-[1.5px] border-line px-3 text-sm font-bold" onClick={() => addDays(d)}>{A(l)}</button>)}{v.day && <button type="button" className="h-10 rounded-lg border-[1.5px] border-line px-3 text-sm font-bold" onClick={() => setV({ ...v, day: "" })}>{A("No end")}</button>}</span>
-      <fieldset className="flex flex-wrap items-center gap-3 text-sm"><legend className="mb-1 text-xs font-bold text-muted">{A("Sections")}</legend>{promos.filter((x) => x.kind === "manual").map((x) => <label key={x.id} className="flex items-center gap-1.5 font-semibold"><input type="checkbox" className="size-5 accent-brand-600" checked={v.promos.includes(x.id)} onChange={(e) => setV({ ...v, promos: e.target.checked ? [...v.promos, x.id] : v.promos.filter((y) => y !== x.id) })} />{pickT(lang, x.name)}</label>)}</fieldset>
+      <fieldset className="flex flex-wrap items-center gap-3 text-sm"><legend className="mb-1 text-xs font-bold text-muted">{A("Sections")}</legend>{promos.map((x) => <label key={x.id} className="flex items-center gap-1.5 font-semibold"><input type="checkbox" className="size-5 accent-brand-600" checked={v.promos.includes(x.id)} onChange={(e) => setV({ ...v, promos: e.target.checked ? [...v.promos, x.id] : v.promos.filter((y) => y !== x.id) })} />{pickT(lang, x.name)}</label>)}</fieldset>
       <Btn variant="ghost" className="min-h-10" onClick={() => setEdit(true)}>{A("Photos, name and sizes")}</Btn></div>}
     {edit && <ProductModal p={p} onClose={() => setEdit(false)} />}</article>);
 }
 
-function AddOffer({ onAdd }: { onAdd: (p: Product, price: number, o: { until?: number; qty?: number; section?: string }) => Promise<void> }) {
-  const { A, lang } = useAdmin(); const shop = useShop(); const manual = promosOf(shop.settings).filter((p) => p.kind === "manual");
+function AddOffer({ onAdd, fixed, onPut }: { fixed?: Promo; onPut?: (p: Product) => Promise<void>; onAdd: (p: Product, price: number, o: { until?: number; qty?: number; section?: string }) => Promise<void> }) {
+  const { A, lang } = useAdmin(); const shop = useShop(); const manual = promosOf(shop.settings);
   const [q, setQ] = useState(""); const [pct, setPct] = useState("10"); const [until, setUntil] = useState(""); const [qty, setQty] = useState(""); const [sec, setSec] = useState("");
-  const hits = q.trim().length < 2 ? [] : shop.products.filter((p) => p.active && !salePct(p) && [p.name.en, p.name.ar, p.code, p.barcode, p.brand].join(" ").toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8);
+  const hits = q.trim().length < 2 ? [] : shop.products.filter((p) => p.active && (!salePct(p) || (!!onPut && !promoItems(fixed!, [p]).length)) && [p.name.en, p.name.ar, p.code, p.barcode, p.brand].join(" ").toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8);
   return (<div className="mb-4 rounded-xl border border-line bg-cream/50 p-3"><b className="mb-2 flex items-center gap-1.5 text-sm"><TagIcon className="size-4" />{A("Put a product on offer")}</b>
     <div className="flex flex-wrap gap-2"><input className={cn(inputCls, "min-w-56 flex-1")} placeholder={A("Type a name, code or barcode…")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="off-q" />
       <label className="flex items-center gap-1"><input className={cn(inputCls, "w-20")} type="number" min={1} max={90} value={pct} onChange={(e) => setPct(e.target.value)} data-testid="off-pct" dir="ltr" /><span className="text-sm font-bold">{A("% off")}</span></label>
       <label className="flex items-center gap-1 text-sm font-bold">{A("Ends")}<input className={cn(inputCls, "w-40")} type="date" value={until} onChange={(e) => setUntil(e.target.value)} data-testid="off-until" /></label>
       <label className="flex items-center gap-1 text-sm font-bold">{A("Units")}<input className={cn(inputCls, "w-24")} type="number" min={1} value={qty} onChange={(e) => setQty(e.target.value)} placeholder={A("Optional")} data-testid="off-qty" /></label>
-      <select className={cn(inputCls, "w-44")} value={sec} onChange={(e) => setSec(e.target.value)} data-testid="off-sec"><option value="">{A("Section")}: —</option>
-        {manual.map((p) => <option key={p.id} value={p.id}>{p.emoji} {pickT(lang, p.name)}</option>)}</select></div>
+      {!fixed && <select className={cn(inputCls, "w-44")} value={sec} onChange={(e) => setSec(e.target.value)} data-testid="off-sec"><option value="">{A("Section")}: —</option>
+        {manual.map((p) => <option key={p.id} value={p.id}>{pickT(lang, p.name)}</option>)}</select>}</div>
     {hits.length > 0 && <ul className="mt-2 grid gap-1">{hits.map((p) => { const now = Math.round(mainPrice(p) * (1 - Number(pct) / 100) * 100) / 100; return (
       <li key={p.id} className="flex items-center gap-2 rounded-lg bg-white px-2 py-1.5" data-testid="off-hit"><ProductImage p={p} size="xs" className="size-8" /><span className="flex-1 truncate text-sm">{pickT(lang, p.name)}</span>
-        <small className="text-muted">{money(mainPrice(p), lang)} → <b className="text-brand-700">{money(now, lang)}</b></small>
+        {salePct(p) > 0 ? <><small className="font-bold text-brand-700">{money(mainPrice(p), lang)}</small><Btn variant="ghost" data-testid="sec-put" onClick={async () => { await onPut!(p); setQ(""); }}><Plus className="size-4" />{A("Add to this section")}</Btn></> : <><small className="text-muted">{money(mainPrice(p), lang)} → <b className="text-brand-700">{money(now, lang)}</b></small>
         <Btn variant="ghost" disabled={!(Number(pct) > 0 && Number(pct) < 100)} data-testid="off-add" onClick={async () => {
-          await onAdd(p, now, { ...(until ? { until: parseUntil(until) } : {}), ...(Number(qty) > 0 ? { qty: Number(qty) } : {}), ...(sec ? { section: sec } : {}) }); setQ(""); }}><Plus className="size-4" />{A("Put on offer")}</Btn></li>); })}</ul>}
+          await onAdd(p, now, { ...(until ? { until: parseUntil(until) } : {}), ...(Number(qty) > 0 ? { qty: Number(qty) } : {}), ...(sec ? { section: sec } : {}) }); setQ(""); }}><Plus className="size-4" />{A("Put on offer")}</Btn></>}</li>); })}</ul>}
   </div>);
 }
 
 /* ---------------- Sections ---------------- */
 function Sections() {
   const { A, lang, can } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm(); const ok = can("marketing.edit");
-  const list = promosOf(shop.settings); const [edit, setEdit] = useState<Promo | null>(null);
+  const list = promosOf(shop.settings); const [edit, setEdit] = useState<Promo | null>(null), [openId, setOpenId] = useState("");
   const saveAll = async (l: Promo[]) => { try { await shop.saveSettings({ offers: { ...(shop.settings.offers || {}), promos: l.map((x, i) => ({ ...x, sort: i + 1 })) } }); toast.success(A("Saved")); } catch (e) { toast.error(String((e as Error).message), { duration: 6000 }); } };
   const move = (i: number, d: number) => { const l = [...list]; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; saveAll(l); };
   return (<Panel title="Sections" actions={ok && <Btn onClick={() => setEdit({ id: "", name: { en: "", ar: "" }, emoji: "⭐", color: "#2b8a3e", kind: "manual", active: true, home: false, sort: list.length + 1 })} data-testid="sec-add"><Plus className="size-4" />{A("Add section")}</Btn>}>
-    <p className="mb-3 text-sm text-muted">{A("Promotion sections customers see on the On sale page (and on the home page if you choose).")}</p>
-    <div className="grid gap-2">{list.map((x, i) => { const n = promoItems(x, shop.products).length; return (
-      <div key={x.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-white p-3" data-testid={`sec-${x.id}`}>
-        <span className="grid size-11 place-items-center rounded-xl text-2xl" style={{ background: x.color }}>{x.emoji}</span>
-        <div className="min-w-40 flex-1"><b>{pickT(lang, x.name)}</b><small className="block text-muted">{PROMO_KINDS[x.kind][lang]}{x.kind !== "manual" ? ` · ${x.value}` : ""} · {n} {A("Products")}</small></div>
+    <p className="mb-3 text-sm text-muted">{A("Sections of the offers page. Each one fills by its rule, and you can add products by hand. Empty sections are not shown on the home page.")}</p>
+    <div className="grid gap-2">{list.map((x, i) => { const its = promoItems(x, shop.products), n = its.length, out = its.filter((p) => p.stock <= 0).length; return (
+      <div key={x.id} className="rounded-xl border border-line bg-white p-3" data-testid={`sec-${x.id}`}><div className="flex flex-wrap items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {x.image ? <img src={x.image} alt="" className="size-11 rounded-xl object-cover" /> : its[0]?.image ? <ProductImage p={its[0]} size="xs" className="size-11 rounded-xl" /> : <span className="size-11 rounded-xl" style={{ background: x.color }} />}
+        <div className="min-w-40 flex-1"><b>{pickT(lang, x.name)}</b><small className="block text-muted">{PROMO_KINDS[x.kind][lang]}{x.kind === "cat" ? ` · ${pickT(lang, shop.categories.find((k) => k.id === x.cat)?.name || { en: "", ar: "" })}` : x.value && x.kind !== "manual" && x.kind !== "all" ? ` · ${x.value}` : ""} · {n} {A("Products")}{out > 0 && ` (${out} ${A("sold out")})`}</small>
+          {x.active && n - out === 0 && <small className="block font-bold text-[#8a5a00]" data-testid={`sec-empty-${x.id}`}>{A(x.hideEmpty ? "This section is empty and hidden from customers." : "This section is empty. Customers see its name with 0 products.")}</small>}</div>
         {x.home && <Tag tone="good">{A("Show on home page")}</Tag>}{!x.active && <Tag tone="warn">✕ {A("Active")}</Tag>}
         {ok && <><button className="p-1" title="↑" onClick={() => move(i, -1)}><ArrowUp className="size-4" /></button><button className="p-1" title="↓" onClick={() => move(i, 1)}><ArrowDown className="size-4" /></button>
+          <Btn variant="ghost" aria-expanded={openId === x.id} onClick={() => setOpenId(openId === x.id ? "" : x.id)} data-testid={`sec-open-${x.id}`}>{A(openId === x.id ? "Close" : "Products and add")}</Btn>
           <Btn variant="link" onClick={() => setEdit(structuredClone(x))} data-testid={`sec-edit-${x.id}`}>{A("Edit")}</Btn>
-          <button className="p-1 text-bad" title="✕" onClick={async () => { if (await ask("Delete section?")) saveAll(list.filter((y) => y.id !== x.id)); }}><Trash2 className="size-4" /></button></>}
+          <button className="p-1 text-bad" title="✕" onClick={async () => { if (await ask("Delete section?")) saveAll(list.filter((y) => y.id !== x.id)); }}><Trash2 className="size-4" /></button></>}</div>
+        {openId === x.id && <SectionProducts x={x} items={its} />}
       </div>); })}</div>
     {ok && <Btn variant="link" className="mt-2" onClick={() => saveAll(DEFAULT_PROMOS)}>↺ {A("Back to the starter sections")}</Btn>}
     {edit && <SectionModal p={edit} onClose={() => setEdit(null)} onSave={(x) => { const id = x.id || (x.name.en || "s").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "s" + Date.now().toString(36);
       const l = list.some((y) => y.id === x.id && x.id) ? list.map((y) => (y.id === x.id ? x : y)) : [...list, { ...x, id: list.some((y) => y.id === id) ? id + "-2" : id }]; saveAll(l); setEdit(null); }} />}
     {cUi}</Panel>);
 }
+/** what is inside one section: remove a product added by hand, add one that is already on offer, or put a new one on offer straight into it */
+function SectionProducts({ x, items }: { x: Promo; items: Product[] }) {
+  const { A, lang, can } = useAdmin(); const shop = useShop(); const ok = can("products.edit"); const [now] = useState(() => Date.now());
+  const put = async (p: Product, on: boolean) => { const y = structuredClone(p); y.promos = on ? [...new Set([...(y.promos || []), x.id])] : (y.promos || []).filter((i) => i !== x.id);
+    try { await shop.saveItem("products", y); toast.success(A("Saved")); } catch (e) { toast.error(String((e as Error).message), { duration: 6000 }); } };
+  return (<div className="mt-3 border-t border-line pt-3" data-testid="sec-products">
+    <ul className="mb-3 grid gap-1.5 md:grid-cols-2">{items.map((p) => { const rule = promoRule(x, p, now), hand = p.promos?.includes(x.id); return (
+      <li key={p.id} className="flex items-center gap-2.5 rounded-lg bg-cream/60 px-2 py-1.5" data-testid="sec-item"><ProductImage p={p} size="xs" className="size-10 rounded-lg" />
+        <span className="min-w-0 flex-1"><b className="block truncate text-sm">{pickT(lang, p.name)}</b><small className="text-muted"><b className="text-brand-700">{money(mainPrice(p), lang)}</b> <s>{money(oldMainOf(p) ?? 0, lang)}</s> · {A(rule ? "Added by the rule" : "Added by hand")}{p.stock <= 0 && <span className="font-bold text-bad"> · {A("Out of stock")}</span>}</small></span>
+        {ok && hand && !rule && <button className="grid size-10 place-items-center text-bad" title={A("Remove it from this section")} aria-label={A("Remove it from this section")} onClick={() => void put(p, false)} data-testid="sec-item-x"><X className="size-5" /></button>}</li>); })}</ul>
+    {ok && <AddOffer fixed={x} onPut={(p) => put(p, true)} onAdd={async (p, price, o) => { const y = startOffer(structuredClone(p), price, o); y.promos = [...new Set([...(y.promos || []), x.id])]; await shop.saveItem("products", y); toast.success(A("Offer saved")); }} />}
+  </div>);
+}
 function SectionModal({ p, onClose, onSave }: { p: Promo; onClose: () => void; onSave: (p: Promo) => void }) {
-  const { A, lang } = useAdmin(); const [v, setV] = useState(p); const set = <K extends keyof Promo>(k: K, x: Promo[K]) => setV((o) => ({ ...o, [k]: x }));
-  return (<Modal open onClose={onClose} wide={false} title={p.id ? "Edit section" : "Add section"} footer={<><Btn variant="ghost" onClick={onClose}>{A("Cancel")}</Btn><Btn onClick={() => (v.name.en || v.name.ar) && onSave({ ...v, name: { en: v.name.en || v.name.ar, ar: v.name.ar || v.name.en } })} data-testid="sec-save">{A("Save")}</Btn></>}>
+  const { A, lang } = useAdmin(); const shop = useShop(); const [v, setV] = useState(p); const set = <K extends keyof Promo>(k: K, x: Promo[K]) => setV((o) => ({ ...o, [k]: x }));
+  return (<Modal open onClose={onClose} wide={false} title={p.id ? "Edit section" : "Add section"} footer={<><Btn variant="ghost" onClick={onClose}>{A("Cancel")}</Btn><Btn onClick={() => { if (!(v.name.en.trim() || v.name.ar.trim())) return void toast.error(A("Write the name")); if (["price", "pct", "ends"].includes(v.kind) && !(Number(v.value) > 0)) return void toast.error(A("Write a number above 0")); if (v.kind === "cat" && !v.cat) return void toast.error(A("Choose a category")); onSave({ ...v, name: { en: v.name.en || v.name.ar, ar: v.name.ar || v.name.en } }); }} data-testid="sec-save">{A("Save")}</Btn></>}>
     <div className="grid gap-3">
       <div className="grid gap-2 sm:grid-cols-2">{(["en", "ar"] as const).map((l) => <label key={l} className="grid gap-1 text-sm font-bold">{A("Name")} ({l === "en" ? "English" : "عربي"})
         <input className={inputCls} dir={l === "ar" ? "rtl" : "ltr"} value={v.name[l]} onChange={(e) => set("name", { ...v.name, [l]: e.target.value } as Bi)} data-testid={`sec-name-${l}`} /></label>)}</div>
-      <div className="flex flex-wrap gap-3"><label className="grid gap-1 text-sm font-bold">{A("Emoji")}<input className={cn(inputCls, "w-20 text-center text-xl")} value={v.emoji} onChange={(e) => set("emoji", e.target.value)} /></label>
-        <label className="grid gap-1 text-sm font-bold">{A("Colour")}<input type="color" className="h-11 w-16 rounded-lg border border-line" value={v.color} onChange={(e) => set("color", e.target.value)} /></label></div>
+      <div className="grid gap-1 text-sm font-bold">{A("Picture (optional, shown to customers)")}<MediaInput value={v.image} onChange={(u) => set("image", u)} lang={lang} testid="sec-image" /></div>
+      <div className="flex flex-wrap gap-3"><label className="grid gap-1 text-sm font-bold">{A("Colour")}<input type="color" className="h-11 w-16 rounded-lg border border-line" value={v.color} onChange={(e) => set("color", e.target.value)} /></label></div>
       <label className="grid gap-1 text-sm font-bold">{A("What goes in")}<select className={inputCls} value={v.kind} onChange={(e) => set("kind", e.target.value as Promo["kind"])} data-testid="sec-kind">
         {(Object.keys(PROMO_KINDS) as Promo["kind"][]).map((k) => <option key={k} value={k}>{PROMO_KINDS[k][lang]}</option>)}</select></label>
-      {v.kind !== "manual" && <label className="grid gap-1 text-sm font-bold">{A(v.kind === "price" ? "Price (AED)" : "Min % off")}<input className={cn(inputCls, "w-32")} type="number" min={0} step="0.01" value={v.value ?? ""} onChange={(e) => set("value", Number(e.target.value))} data-testid="sec-value" dir="ltr" /></label>}
+      <small className="-mt-1 text-muted">{A("Products can also be added to any section by hand.")}</small>
+      {v.kind === "cat" && <select className={inputCls} value={v.cat || ""} onChange={(e) => set("cat", e.target.value)} aria-label={A("Choose a category")} data-testid="sec-cat"><option value="">{A("Choose a category")}</option>{shop.categories.map((x) => <option key={x.id} value={x.id}>{pickT(lang, x.name)}</option>)}</select>}
+      {["price", "pct", "ends"].includes(v.kind) && <label className="grid gap-1 text-sm font-bold">{A(v.kind === "price" ? "Price (AED)" : v.kind === "ends" ? "Days" : "Min % off")}<input className={cn(inputCls, "w-32")} type="number" min={0} step="0.01" value={v.value ?? ""} onChange={(e) => set("value", Number(e.target.value))} data-testid="sec-value" dir="ltr" /></label>}
       <div className="flex flex-wrap gap-5"><label className="flex items-center gap-2"><Switch checked={v.home} onChange={(c) => set("home", c)} />{A("Show on home page")}</label>
-        <label className="flex items-center gap-2"><Switch checked={v.active} onChange={(c) => set("active", c)} />{A("Active")}</label></div>
+        <label className="flex items-center gap-2"><Switch checked={v.active} onChange={(c) => set("active", c)} />{A("Active")}</label>
+        <label className="flex items-center gap-2"><Switch checked={!!v.hideEmpty} onChange={(c) => set("hideEmpty", c)} />{A("Hide it while it is empty")}</label></div>
     </div></Modal>);
 }
 
@@ -227,20 +251,17 @@ function PageLook() {
   const [v, setV] = useState(cur); const set = (k: keyof typeof v, x: unknown) => setV((o) => ({ ...o, [k]: x }));
   const bi = (k: "title" | "text", l: "en" | "ar", x: string) => set(k, { ...(v[k] as Bi), [l]: x });
   const ok = can("marketing.edit");
-  return (<Panel title="Page look" actions={ok && <Btn onClick={async () => { try { const { promos: _p, ...look } = v; void _p; await shop.saveSettings({ offers: { ...(shop.settings.offers || {}), ...look } }); toast.success(A("Saved")); } catch (e) { toast.error(String((e as Error).message), { duration: 6000 }); } }} data-testid="off-look-save">{A("Save")}</Btn>}>
+  return (<Panel title="Page look" actions={ok && <Btn onClick={async () => { try { const look = { title: v.title, text: v.text, image: v.image }; await shop.saveSettings({ offers: { ...(shop.settings.offers || {}), ...look } }); toast.success(A("Saved")); } catch (e) { toast.error(String((e as Error).message), { duration: 6000 }); } }} data-testid="off-look-save">{A("Save")}</Btn>}>
+    <p className="mb-3 text-sm text-muted">{A("Title and text at the top of the offers page. The flyer always comes first under them.")}</p>
     <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
       <div className="grid gap-3">
         <div className="grid gap-2 sm:grid-cols-2">{(["en", "ar"] as const).map((l) => <label key={l} className="grid gap-1 text-sm font-bold">{A("Title")} ({l === "en" ? "English" : "عربي"})
           <input className={inputCls} dir={l === "ar" ? "rtl" : "ltr"} value={v.title[l]} onChange={(e) => bi("title", l, e.target.value)} data-testid={`off-title-${l}`} /></label>)}</div>
         <div className="grid gap-2 sm:grid-cols-2">{(["en", "ar"] as const).map((l) => <label key={l} className="grid gap-1 text-sm font-bold">{A("Text under the title")} ({l === "en" ? "English" : "عربي"})
           <textarea className={inputCls} rows={2} dir={l === "ar" ? "rtl" : "ltr"} value={v.text[l]} onChange={(e) => bi("text", l, e.target.value)} /></label>)}</div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-sm font-bold">{A("Emoji")}<input className={cn(inputCls, "w-20 text-center text-xl")} value={v.emoji} onChange={(e) => set("emoji", e.target.value)} /></label>
-          <label className="grid gap-1 text-sm font-bold">{A("Background colour")}<input type="color" className="h-11 w-16 rounded-lg border border-line" value={v.color} onChange={(e) => set("color", e.target.value)} /></label>
-          <Btn variant="link" onClick={() => setV({ ...OFFERS_DEFAULT, promos: v.promos })}>↺</Btn></div>
         <div className="grid gap-1 text-sm font-bold">{A("Picture (optional)")}<MediaInput value={v.image} onChange={(u) => set("image", u)} lang={lang} testid="off-image" /></div>
       </div>
-      <div><b className="mb-1 block text-xs text-muted">{A("Preview")}</b><OffersHero o={v} lang={lang} /></div>
+      <div><b className="mb-1 block text-xs text-muted">{A("Preview")}</b><div className="rounded-2xl border border-line bg-[#FBFBF6] bg-cover bg-center p-6" style={v.image ? { backgroundImage: `linear-gradient(#2c361fb8,#2c361fb8),url("${v.image}")`, color: "#fff" } : undefined} data-testid="off-preview"><b className="block text-3xl">{v.title[lang]}</b><p className="mt-1">{v.text[lang]}</p></div></div>
     </div></Panel>);
 }
 
@@ -296,7 +317,7 @@ function ApproveRow({ r, rules, promos, onApprove, onSkip }: { r: { b: Batch; p:
     <input className="w-16 rounded-lg border border-line px-2 py-1" type="number" min={1} max={95} value={pct} onChange={(e) => setPct(e.target.value)} aria-label="%" data-testid="exp-pct" dir="ltr" /><span>%</span>
     <small>{money(base, lang)} → <b className="text-brand-700">{money(now, lang)}</b></small>
     <select className="rounded-lg border border-line px-2 py-1" value={sec} onChange={(e) => setSec(e.target.value)} aria-label={A("Section")}><option value="">—</option>
-      {promos.map((p) => <option key={p.id} value={p.id}>{p.emoji} {pickT(lang, p.name)}</option>)}</select>
+      {promos.map((p) => <option key={p.id} value={p.id}>{pickT(lang, p.name)}</option>)}</select>
     {!r.b.offered && <><Btn onClick={() => onApprove(r, Number(pct), sec)} disabled={!(Number(pct) > 0 && Number(pct) < 100)} data-testid="exp-approve">{A("Approve offer")}</Btn>
       <Btn variant="link" onClick={onSkip}>{A("Not now")}</Btn></>}
   </div>);
@@ -315,7 +336,7 @@ function RulesPanel() {
         <button className="p-1 text-bad" title="✕" onClick={() => setV({ ...v, steps: v.steps.filter((_, n) => n !== i) })}><Trash2 className="size-4" /></button></div>))}
       <Btn variant="ghost" className="w-fit" onClick={() => setV({ ...v, steps: [...v.steps, { days: 2, pct: 40 }] })}><Plus className="size-4" />{A("Add step")}</Btn>
       <label className="flex flex-wrap items-center gap-2 text-sm font-bold">{A("Put approved items in section")}<select className={cn(inputCls, "w-48")} value={v.section} onChange={(e) => setV({ ...v, section: e.target.value })}><option value="">—</option>
-        {promos.map((p) => <option key={p.id} value={p.id}>{p.emoji} {pickT(lang, p.name)}</option>)}</select></label>
+        {promos.map((p) => <option key={p.id} value={p.id}>{pickT(lang, p.name)}</option>)}</select></label>
       <Btn variant="link" className="w-fit" onClick={() => setV(EXPIRY_DEFAULT)}>↺</Btn>
     </div></Panel>);
 }

@@ -233,7 +233,7 @@ export function offersDef(): XDef<Product> {
       ["Each row = one product. Find it by id, Phenix code or barcode (products are never created here).", "كل صف = منتج واحد. يُعرف بالرقم أو كود فينكس أو الباركود (لا تُنشأ منتجات هنا)."],
       ["Fill offer_price OR pct_off. Loose items: prices per kg / L.", "املأ offer_price أو pct_off. المنتجات بالوزن: الأسعار لكل كغ / لتر."],
       ["ends: 2026-12-05 or 2026-12-05 18:00 (UAE time). Empty = no end. qty: how many units at the offer price.", "ends: 2026-12-05 أو 2026-12-05 18:00 (بتوقيت الإمارات). فارغ = بلا نهاية. qty: عدد الوحدات بسعر العرض."],
-      [`sections (separate with ;): ${promos.filter((x) => x.kind === "manual").map((x) => x.id).join(", ")}. end = 1 → stop the offer, price goes back.`, `sections (افصل بـ ;): ${promos.filter((x) => x.kind === "manual").map((x) => x.id).join("، ")}. end = 1 → إيقاف العرض ورجوع السعر.`],
+      [`sections (separate with ;): ${promos.map((x) => x.id).join(", ")}. end = 1 → stop the offer, price goes back.`, `sections (افصل بـ ;): ${promos.map((x) => x.id).join("، ")}. end = 1 → إيقاف العرض ورجوع السعر.`],
     ],
     cols: [
       { key: "id", en: "Product id", ar: "رقم المنتج", get: (p) => p.id, width: 14 },
@@ -250,7 +250,7 @@ export function offersDef(): XDef<Product> {
       { key: "qty", en: "Units at offer price (optional)", ar: "عدد الوحدات بسعر العرض (اختياري)", get: (p) => (p.offer?.floor !== undefined ? Math.max(0, (p.stock || 0) - p.offer.floor) : ""),
         set: (p, v) => { const n = num(1)(v); if (n === null) return "1 or more"; (p as OfferRow)._qty = Math.round(n); } },
       { key: "sections", en: "Sections (ids, separated by ;)", ar: "الأقسام (أرقام مفصولة بـ ;)", get: (p) => (p.promos || []).join("; "), width: 18,
-        set: (p, v) => { const ids = v.split(/[;؛,]/).map((x) => x.trim()).filter(Boolean); const bad = ids.find((i) => !promos.some((x) => x.id === i && x.kind === "manual"));
+        set: (p, v) => { const ids = v.split(/[;؛,]/).map((x) => x.trim()).filter(Boolean); const bad = ids.find((i) => !promos.some((x) => x.id === i));
           if (bad) return `unknown section "${bad}"`; p.promos = ids; } },
       { key: "end", en: "End offer (1 = yes)", ar: "إنهاء العرض (1 = نعم)", get: () => "", set: (p, v) => { (p as OfferRow)._end = xbool(v); } },
     ],

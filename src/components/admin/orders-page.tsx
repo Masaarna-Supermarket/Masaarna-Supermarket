@@ -83,7 +83,9 @@ export function OrdersFiltered({ onOpen }: { onOpen: (id: string) => void }) {
   const { lang, A } = useAdmin(); const orders = useShop((s) => s.orders); const [more, setMore] = useState(40);
   const [f, setF] = useState<F>(() => { try { return { ...F0, ...JSON.parse(sessionStorage.getItem("ms_orders_f") || "{}"), q: "" }; } catch { return F0; } });
   const set = (p: Partial<F>) => { const n = { ...f, ...p }; setF(n); setMore(40); try { sessionStorage.setItem("ms_orders_f", JSON.stringify(n)); } catch { /* blocked */ } };
-  useEffect(() => { const h = (e: Event) => onOpen((e as CustomEvent).detail); addEventListener("ms-open-order", h); return () => removeEventListener("ms-open-order", h); }, [onOpen]);
+  // "Open the order" in the alert, pressed on any page: this page opens it once it is on the screen; only then the bell stops
+  const want = useAlerts((s) => s.want);
+  useEffect(() => { if (!want || !orders.some((o) => o.id === want)) return; useAlerts.getState().set({ want: "" }); useAlerts.getState().ack([want]); onOpen(want); }, [want, orders, onOpen]);
   const base = useMemo(() => filterOrders(orders, f, true), [orders, f]), list = f.st === "all" ? base : base.filter((o) => o.status === f.st);
   const on = JSON.stringify({ ...f, sort: "new" }) !== JSON.stringify(F0), sum = list.filter((o) => o.status !== "cancelled").reduce((a, o) => a + o.total, 0), miss = orders.filter((o) => o.status === "done" && !o.phenixInvoice).length;
   const sel = (k: "when" | "how" | "inv" | "sort", label: string, opts: [string, string][]) => (<label className="grid gap-1 text-xs font-bold text-muted">{A(label)}<select className={cn(inputCls, "h-11 min-w-36 text-sm font-semibold text-ink")} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} data-testid={`of-${k}`}>{opts.map(([v, l]) => <option key={v} value={v}>{A(l)}</option>)}</select></label>);

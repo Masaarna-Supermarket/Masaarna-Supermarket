@@ -195,7 +195,7 @@ export const dateOnly = (v: string) => { const m = v.trim().match(/^(\d{4})-(\d{
 
 // ---------- promotion sections (D-56): like "1 AED deals" ----------
 export const DEFAULT_PROMOS: Promo[] = [
-  { id: "deals", name: { en: "Today's deals", ar: "عروض اليوم" }, emoji: "🔥", color: "#e8590c", kind: "manual", active: true, home: true, sort: 1 },
+  { id: "deals", name: { en: "Today's deals", ar: "عروض اليوم" }, emoji: "🔥", color: "#e8590c", kind: "ends", value: 1, active: true, home: true, sort: 1 },
   { id: "aed1", name: { en: "1 AED deals", ar: "عروض بدرهم" }, emoji: "🪙", color: "#f08c00", kind: "price", value: 1, active: true, home: true, sort: 2 },
   { id: "under5", name: { en: "Under 5 AED", ar: "أقل من 5 دراهم" }, emoji: "💸", color: "#2b8a3e", kind: "price", value: 5, active: true, home: false, sort: 3 },
   { id: "big", name: { en: "Big discounts", ar: "خصومات كبيرة" }, emoji: "🎯", color: "#c2255c", kind: "pct", value: 30, active: true, home: false, sort: 4 },
@@ -203,13 +203,26 @@ export const DEFAULT_PROMOS: Promo[] = [
 export const promosOf = (s: Settings): Promo[] => (s.offers?.promos?.length ? s.offers.promos : DEFAULT_PROMOS).slice().sort((a, b) => a.sort - b.sort);
 export const PROMO_KINDS: Record<Promo["kind"], Bi> = {
   manual: { en: "Products I choose", ar: "منتجات أختارها" }, price: { en: "Offers at or under a price (AED)", ar: "عروض بسعر أو أقل (درهم)" }, pct: { en: "Offers with at least % off", ar: "عروض بخصم لا يقل عن %" },
+  ends: { en: "Offers that end within this many days", ar: "عروض تنتهي خلال هذا العدد من الأيام" }, cat: { en: "Offers of one category", ar: "عروض قسم واحد من المتجر" }, all: { en: "Every offer", ar: "كل العروض" },
 };
-/** products in a section (only active products on offer; manual sections keep the order they were added) */
+/** products in a section: active products on offer that match its rule, plus the ones added by hand (p.promos). The website does the same in src/app.js (inSec). */
 export function promoItems(pr: Promo, products: Product[]): Product[] {
-  const on = products.filter((p) => p.active && salePct(p) > 0);
-  if (pr.kind === "manual") return on.filter((p) => p.promos?.includes(pr.id));
-  if (pr.kind === "price") return on.filter((p) => mainPrice(p) <= (pr.value ?? 0) + 1e-9).sort((a, b) => mainPrice(a) - mainPrice(b));
-  return on.filter((p) => salePct(p) >= (pr.value ?? 0)).sort((a, b) => salePct(b) - salePct(a));
+  const now = Date.now();
+  const l = products.filter((p) => p.active && salePct(p) > 0 && (p.promos?.includes(pr.id) || promoRule(pr, p, now)));
+  if (pr.kind === "price") return l.sort((a, b) => mainPrice(a) - mainPrice(b));
+  return pr.kind === "pct" ? l.sort((a, b) => salePct(b) - salePct(a)) : l;
+}
+/** does the rule of the section match this product on offer (without looking at products added by hand) */
+export function promoRule(pr: Promo, p: Product, now: number): boolean {
+  const n = pr.value ?? 0, u = p.offer?.until || 0;
+  switch (pr.kind) {
+    case "price": return mainPrice(p) <= n + 1e-9;
+    case "pct": return salePct(p) >= n;
+    case "ends": return u > now && u - now <= (n || 1) * 864e5;
+    case "cat": return p.cat === pr.cat;
+    case "all": return true;
+    default: return false;
+  }
 }
 
 /** how the "On sale" page looks (Admin → Offers) */

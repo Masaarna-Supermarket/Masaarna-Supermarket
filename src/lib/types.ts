@@ -19,7 +19,7 @@ export type Product = {
 export type FlyerItem = { id: string; name: Bi; unit: Bi; price: number; was?: number; product?: string; image?: string };
 export type Flyer = { on: boolean; title: Bi; until: number; image: string; items: FlyerItem[] };
 /** promotion section on the On sale page, like "1 AED deals" (D-56) */
-export type Promo = { id: string; name: Bi; emoji: string; color: string; kind: "manual" | "price" | "pct"; value?: number; active: boolean; home: boolean; sort: number };
+export type Promo = { id: string; name: Bi; emoji: string; color: string; kind: "manual" | "price" | "pct" | "ends" | "cat" | "all"; value?: number; cat?: string; image?: string; hideEmpty?: boolean; active: boolean; home: boolean; sort: number };
 /** ADMIN ONLY (table batches, staff read only): a batch of a product with its dates (D-56) */
 export type Batch = { id: string; product: string; batch?: string; qty: number; made?: string; expires: string; offered?: boolean; done?: boolean; note?: string; at?: number };
 /** ADMIN ONLY (table staff_config) */

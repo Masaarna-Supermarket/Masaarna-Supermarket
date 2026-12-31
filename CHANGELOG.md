@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## v1.17.0 (1 Jan 2027)
+- Offers > Sections now drives the offers page of masaarnasupermarket.ae and the home page (D-62): "Today's deals", "1 AED deals", "Under 5 AED", "Big discounts" and any section you add. New rules: ends within N days, one category, every offer. Any section also takes products by hand. Section picture, "hide it while it is empty", and a product list inside each section.
+- Page look: title, text and picture of the offers page. Saving it can no longer overwrite a newer flyer.
+- Fixed: "Open the order" in the new order alert did not open the order when pressed on another page.
+
 ## v1.16.0 (31 Dec 2026)
 - Products page rebuilt: search by name, barcode or code; filters with counts (no photo, stock 0, low stock, hidden, on sale, on offer, Arabic name to check, no barcode, price range); sort; price, stock, section and show/hide edited in the list; bulk edit of a page or of everything that matches.
 - Several photos per product (gallery, choose the main one).
