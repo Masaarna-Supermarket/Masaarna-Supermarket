@@ -5,6 +5,8 @@
 //  · Page look: the top of the On sale page.
 //  · Expiring soon: ADMIN ONLY — batches with expiry dates, warnings, suggested discounts, approve with one tap.
 //    Nothing about expiry is ever shown to customers (batches live in a staff-only table).
+import { CouponsPanel } from "./pages-setup";
+import { ProductModal } from "./product-form";
 import { SITE_URL } from "./pages-website";
 import { WeeklyFlyer } from "./flyer";
 import { useMemo, useState } from "react";
@@ -21,7 +23,7 @@ import { OffersHero } from "../shop/OffersHero";
 import { ExcelBar } from "./excel";
 import { batchesDef, offersDef } from "./excel-defs";
 import {
-  DEFAULT_PROMOS, OFFERS_DEFAULT, PROMO_KINDS, endOffer, mainPrice, offersOf, oldMainOf,
+  DEFAULT_PROMOS, OFFERS_DEFAULT, PROMO_KINDS, endOffer, mainPrice, setMainPrice, offersOf, oldMainOf,
   parseUntil, promoItems, promosOf, salePct, setOfferLimits, startOffer, untilText,
 } from "@/lib/catalog-model";
 import { EXPIRY_DEFAULT, daysLeft, expiryRules, offerEndFor, suggestPct } from "./expiry";
@@ -52,12 +54,12 @@ Object.assign(AR, {
   "Stock reduced": "تم خصم المخزون", "Pick a product": "اختر منتجاً", "Expiry date is required": "تاريخ الانتهاء مطلوب", "finished": "منتهية", "Show finished": "إظهار المنتهية",
 });
 
-type Tab = "flyer" | "on" | "sections" | "look" | "expiry";
+type Tab = "coupons" | "flyer" | "on" | "sections" | "look" | "expiry";
 export function OffersPage() {
   const { A, lang, can } = useAdmin();
   const warn = useExpiring().filter((r) => !r.b.offered || r.days < 0).length;
   const [tab, setTab] = useState<Tab>(() => { try { const t = sessionStorage.getItem("ms_offers_tab"); sessionStorage.removeItem("ms_offers_tab"); return (t as Tab) || "on"; } catch { return "on"; } });
-  const tabs: [Tab, string, React.ReactNode?][] = [["on", "On offer"], ["flyer", "Weekly flyer"], ["sections", "Sections"], ["look", "Page look"],
+  const tabs: [Tab, string, React.ReactNode?][] = [["on", "On offer"], ["flyer", "Weekly flyer"], ["coupons", "Coupons"], ["sections", "Sections"], ["look", "Page look"],
     ...(can("products.edit") ? [["expiry", "Expiring soon", warn > 0 && <span className="ms-1 rounded-full bg-bad px-1.5 text-xs text-white" data-testid="exp-badge">{warn}</span>] as [Tab, string, React.ReactNode]] : [])];
   return (<div>
     <div className="mb-1 flex flex-wrap items-center gap-3"><h1 className="me-auto text-2xl font-extrabold">🏷️ {A("Offers")}</h1>
@@ -67,7 +69,7 @@ export function OffersPage() {
       <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`off-tab-${k}`}
         className={cn("inline-flex items-center whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-bold", tab === k ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>
         {k === "expiry" && <CalendarClock className="me-1 size-4" />}{A(l)}{badge}</button>))}</div>
-    {tab === "on" && <OnOffer />}{tab === "flyer" && <WeeklyFlyer />}{tab === "sections" && <Sections />}{tab === "look" && <PageLook />}{tab === "expiry" && <Expiring />}
+    {tab === "on" && <OnOffer />}{tab === "flyer" && <WeeklyFlyer />}{tab === "coupons" && <CouponsPanel />}{tab === "sections" && <Sections />}{tab === "look" && <PageLook />}{tab === "expiry" && <Expiring />}
   </div>);
 }
 
@@ -91,6 +93,9 @@ function OnOffer() {
       if (act === "pct") { const base = oldMainOf(p) ?? mainPrice(p); startOffer(p, Math.round(base * (1 - n / 100) * 100) / 100); }
       if (act === "until") setOfferLimits(p, until);
       if (act === "nountil") setOfferLimits(p, null);
+      if (act === "days" && n > 0) setOfferLimits(p, Math.max(Date.now(), p.offer?.until || 0) + n * 864e5);
+      if (act === "units" && n > 0) setOfferLimits(p, undefined, n);
+      if (act === "price" && n > 0 && n < (oldMainOf(p) ?? 0)) startOffer(p, n);
       if (act === "addsec") p.promos = [...new Set([...(p.promos || []), val])];
       if (act === "rmsec") p.promos = (p.promos || []).filter((x) => x !== val);
       if (act === "end") endOffer(p);
@@ -102,7 +107,7 @@ function OnOffer() {
   return (<Panel title="Products on offer" actions={<div className="flex flex-wrap gap-2">{ok && <ExcelBar def={offersDef()} rows={shop.products} exportRows={on} testid="xl-offers" />}
     {ok && on.length > 0 && <Btn variant="ghost" data-testid="off-end-all" onClick={async () => {
       if (!(await ask("End all offers? Prices go back to the old prices."))) return; for (const p of on) await save(endOffer(structuredClone(p))); toast.success(A("Offer ended")); }}>{A("End all offers")}</Btn>}</div>}>
-    <p className="mb-2 text-xs text-muted">{A("Loose items: prices per kg / L.")}</p>
+    <p className="mb-2 text-xs text-muted">{A("Loose items: prices per kg / L.")} {A("Products on offer never count for a discount code.")}</p>
     {ok && <AddOffer onAdd={async (p, price, o) => { const x = startOffer(structuredClone(p), price, o); if (o.section) x.promos = [...new Set([...(x.promos || []), o.section])]; await save(x); toast.success(A("Offer saved")); }} />}
     <div className="mb-2 flex flex-wrap gap-2"><input className={cn(inputCls, "w-56")} placeholder={A("Search…")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="off-search" />
       <select className={cn(inputCls, "w-48")} value={sec} onChange={(e) => setSec(e.target.value)} data-testid="off-sec-filter"><option value="">{A("All sections")}</option>
@@ -110,37 +115,53 @@ function OnOffer() {
     {sel.size > 0 && ok && (<div className="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-brand-700 p-2.5 text-white" data-testid="off-bulkbar">
       <b>{sel.size} {A("selected")}</b>
       <select className="rounded-lg px-2 py-1 text-ink" value={act} onChange={(e) => { setAct(e.target.value); setVal(""); }} data-testid="off-bulk-act">
-        {[["pct", "Set % off"], ["until", "Set end date"], ["nountil", "Remove end date"], ["addsec", "Add to section"], ["rmsec", "Remove from section"], ["end", "End offers"]].map(([k, l]) => <option key={k} value={k}>{A(l)}</option>)}</select>
+        {[["pct", "Set % off"], ["until", "Set end date"], ["nountil", "Remove end date"], ["days", "Add days to the end date"], ["units", "Limit the units"], ["price", "Set offer price"], ["addsec", "Add to section"], ["rmsec", "Remove from section"], ["end", "End offers"]].map(([k, l]) => <option key={k} value={k}>{A(l)}</option>)}</select>
       {act === "pct" && <input className="w-20 rounded-lg px-2 py-1 text-ink" type="number" min={1} max={99} value={val} onChange={(e) => setVal(e.target.value)} placeholder="%" data-testid="off-bulk-val" />}
+      {["days", "units", "price"].includes(act) && <input className="w-24 rounded-lg px-2 py-1 text-ink" type="number" min={0} step="any" value={val} onChange={(e) => setVal(e.target.value)} data-testid="off-bulk-val" />}
       {act === "until" && <input className="rounded-lg px-2 py-1 text-ink" type="date" value={val} onChange={(e) => setVal(e.target.value)} data-testid="off-bulk-val" />}
       {(act === "addsec" || act === "rmsec") && <select className="rounded-lg px-2 py-1 text-ink" value={val} onChange={(e) => setVal(e.target.value)} data-testid="off-bulk-val"><option value="">—</option>
         {manual.map((p) => <option key={p.id} value={p.id}>{p.emoji} {pickT(lang, p.name)}</option>)}</select>}
       <Btn variant="ghost" className="bg-white text-ink" onClick={bulk} data-testid="off-bulk-apply">{A("Apply")}</Btn></div>)}
     {!list.length ? <p className="py-6 text-center text-muted">{A("No products on offer yet.")}</p> :
-      <Table><thead><tr>{ok && <th className="w-8"><input type="checkbox" checked={all} onChange={(e) => setSel(e.target.checked ? new Set(list.map((p) => p.id)) : new Set())} aria-label="all" data-testid="off-all" /></th>}
-        <th /><th>{A("Product")}</th><th>{A("Was")}</th><th>{A("Now")}</th><th>%</th><th>{A("Offer price")}</th><th>{A("Ends")}</th><th>{A("Sections")}</th><th /></tr></thead>
-        <tbody>{list.map((p) => <OfferRow key={p.id} p={p} ok={ok} promos={promos} checked={sel.has(p.id)} onCheck={(c) => setSel((s) => { const n = new Set(s); if (c) n.add(p.id); else n.delete(p.id); return n; })}
-          onSave={async (price) => { const o = oldMainOf(p)!; if (!(price > 0 && price < o)) return toast.error(A("New offer price must be lower than the old price"), { duration: 6000 });
-            await save(startOffer(structuredClone(p), price)); toast.success(A("Offer saved")); }}
-          onEnd={async () => { await save(endOffer(structuredClone(p))); toast.success(A("Offer ended")); }} />)}</tbody></Table>}
+      <><label className="mb-2 flex w-fit items-center gap-2 text-sm font-bold">{ok && <><input type="checkbox" className="size-5 accent-brand-600" checked={all} onChange={(e) => setSel(e.target.checked ? new Set(list.map((p) => p.id)) : new Set())} aria-label={A("Select all")} data-testid="off-all" />{A("Select all")}</>} <span className="font-normal text-muted">{list.length}</span></label>
+        <div className="grid gap-2">{list.map((p) => <OfferRow key={p.id} p={p} ok={ok} promos={promos} checked={sel.has(p.id)} onCheck={(c) => setSel((s) => { const n = new Set(s); if (c) n.add(p.id); else n.delete(p.id); return n; })}
+          onEnd={async () => { if (!(await ask("End this offer? The normal price returns now."))) return; await save(endOffer(structuredClone(p))); toast.success(A("Offer ended")); }} />)}</div></>}
     {cUi}</Panel>);
 }
 
-function OfferRow({ p, ok, promos, checked, onCheck, onSave, onEnd }: { p: Product; ok: boolean; promos: Promo[]; checked: boolean; onCheck: (c: boolean) => void; onSave: (n: number) => void; onEnd: () => void }) {
-  const { A, lang } = useAdmin(); const [v, setV] = useState(String(mainPrice(p)));
-  const secs = promos.filter((x) => promoItems(x, [p]).length);
-  const left = p.offer?.floor !== undefined ? Math.max(0, (p.stock || 0) - p.offer.floor) : null;
-  return (<tr data-testid="off-row">
-    {ok && <td><input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)} aria-label={pickT(lang, p.name)} data-testid="off-check" /></td>}
-    <td className="w-12"><ProductImage p={p} size="xs" className="size-10" /></td>
-    <td><b>{pickT(lang, p.name)}</b>{left !== null && <small className="block text-muted">{left} {A("left")}</small>}</td>
-    <td><s className="text-muted">{money(oldMainOf(p)!, lang)}</s></td><td><b className="text-brand-700">{money(mainPrice(p), lang)}</b></td>
-    <td><span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">-{salePct(p)}%</span></td>
-    <td>{ok ? <span className="flex gap-1"><input className="w-24 rounded-lg border border-line px-2 py-1" type="number" step="0.01" min={0} value={v} onChange={(e) => setV(e.target.value)} aria-label={A("Offer price")} data-testid="off-price" dir="ltr" />
-      <Btn variant="ghost" onClick={() => onSave(Number(v))} data-testid="off-save">{A("Save")}</Btn></span> : money(mainPrice(p), lang)}</td>
-    <td className="whitespace-nowrap text-sm" data-testid="off-ends">{p.offer?.until ? untilText(p.offer.until) : <span className="text-muted">{A("No end")}</span>}</td>
-    <td>{secs.map((x) => <span key={x.id} className="me-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold text-white" style={{ background: x.color }}>{x.emoji} {pickT(lang, x.name)}</span>)}</td>
-    <td>{ok && <Btn variant="link" className="text-bad" onClick={onEnd} data-testid="off-end">{A("End offer")}</Btn>}</td></tr>);
+/** one product on offer: price, %, last day, units and sections are edited in place; Save writes them together */
+function OfferRow({ p, ok, promos, checked, onCheck, onEnd }: { p: Product; ok: boolean; promos: Promo[]; checked: boolean; onCheck: (c: boolean) => void; onEnd: () => void }) {
+  const { A, lang } = useAdmin(); const shop = useShop(); const old = oldMainOf(p)!, left0 = p.offer?.floor !== undefined ? String(Math.max(0, (p.stock || 0) - p.offer.floor)) : "", day0 = p.offer?.until ? untilText(p.offer.until).slice(0, 10) : "";
+  const key = [mainPrice(p), old, day0, left0, (p.promos || []).join()].join("|"); const init = () => ({ price: String(mainPrice(p)), old: String(old), day: day0, left: left0, promos: p.promos || [] as string[], stock: String(p.stock) });
+  const [v, setV] = useState(init), [was, setWas] = useState(key), [edit, setEdit] = useState(false), [more, setMore] = useState(false), [busy, setBusy] = useState(false); if (was !== key) { setWas(key); setV(init()); }
+  const n = Number(v.price), o = Number(v.old), pct = o > 0 && n > 0 ? Math.round((1 - n / o) * 1000) / 10 : 0, dirty = JSON.stringify(v) !== JSON.stringify(init()), secs = promos.filter((x) => promoItems(x, [p]).length), loose = p.variants.length > 0;
+  const [now] = useState(() => Date.now()); const addDays = (d: number) => setV({ ...v, day: untilText(Math.max(now, v.day ? parseUntil(v.day) : 0) + d * 864e5).slice(0, 10) });
+  const save = async () => {
+    if (!(n > 0 && n < o)) return void toast.error(A("New offer price must be lower than the old price"), { duration: 6000 });
+    const until = v.day ? parseUntil(v.day) : null; if (until && until < Date.now()) return void toast.error(A("The last day has already passed"), { duration: 6000 });
+    const x = structuredClone(shop.products.find((y) => y.id === p.id)!); x.stock = Math.max(0, parseInt(v.stock, 10) || 0);
+    if (Math.abs(o - old) > 0.004) { endOffer(x); setMainPrice(x, o); } // a new normal price: this is what returns after the offer
+    startOffer(x, n, { until, qty: v.left ? Number(v.left) : null }); x.promos = v.promos; if (p.offer?.src && x.offer && until === p.offer.until && Math.abs(n - mainPrice(p)) < 0.004) x.offer.src = p.offer.src;
+    setBusy(true); try { await shop.saveItem("products", x); toast.success(A("Offer saved")); } catch (e) { toast.error(String((e as Error).message || e), { duration: 8000 }); } setBusy(false);
+  };
+  const box = "h-10 rounded-lg border-[1.5px] border-line bg-white px-2 text-ink outline-none focus:border-brand-600", lab = "grid gap-1 text-xs font-bold text-muted";
+  return (<article data-testid="off-row" className={cn("rounded-2xl border bg-white p-3", checked ? "border-brand-600" : "border-line")}>
+    <div className="flex flex-wrap items-end gap-x-3.5 gap-y-2.5">
+      {ok && <input type="checkbox" className="size-5 self-center accent-brand-600" checked={checked} onChange={(e) => onCheck(e.target.checked)} aria-label={pickT(lang, p.name)} data-testid="off-check" />}
+      <ProductImage p={p} size="xs" className="size-14 self-center rounded-lg" />
+      <div className="min-w-44 flex-1 self-center"><b className="block">{pickT(lang, p.name)}</b><small className="flex flex-wrap items-center gap-1 text-muted">{loose ? A("per kg") : p.size}{p.stock <= 0 && <span className="font-bold text-bad">{A("Out of stock")}</span>}{!p.active && <span className="font-bold text-bad">{A("Hidden")}</span>}{p.offer?.src === "flyer" && <span className="rounded-full bg-[#f6de82] px-2 font-bold text-ink">{A("Weekly flyer")}</span>}{secs.map((x) => <span key={x.id} className="rounded-full px-2 font-bold text-white" style={{ background: x.color }}>{pickT(lang, x.name)}</span>)}</small></div>
+      <label className={lab}>{A("Offer price")}<input className={cn(box, "w-24 font-bold")} type="number" step="0.01" min={0} disabled={!ok} value={v.price} onChange={(e) => setV({ ...v, price: e.target.value })} data-testid="off-price" dir="ltr" /></label>
+      <label className={lab}>{A("% off")}<input className={cn(box, "w-20")} type="number" step="1" min={1} max={95} disabled={!ok} value={pct} onChange={(e) => { const q = Number(e.target.value); if (q > 0 && q < 100) setV({ ...v, price: String(Math.round(o * (1 - q / 100) * 100) / 100) }); }} data-testid="off-row-pct" dir="ltr" /></label>
+      <label className={lab}>{A("Last day")}<input className={cn(box, "w-40")} type="date" disabled={!ok} value={v.day} onChange={(e) => setV({ ...v, day: e.target.value })} data-testid="off-row-day" /><span className="sr-only" data-testid="off-ends">{p.offer?.until ? untilText(p.offer.until) : A("No end")}</span></label>
+      {ok && <span className="flex items-center gap-1"><Btn className="min-h-10 px-5" disabled={!dirty || busy} onClick={() => void save()} data-testid="off-save">{A("Save")}</Btn><Btn variant="ghost" className="min-h-10" aria-expanded={more} onClick={() => setMore(!more)} data-testid="off-more">{A(more ? "Less" : "More")}</Btn><Btn variant="link" className="px-2 text-bad" onClick={onEnd} data-testid="off-end">{A("End offer")}</Btn></span>}</div>
+    {more && ok && <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-3 border-t border-line pt-3" data-testid="off-details">
+      <label className={lab}>{A("Normal price (returns after the offer)")}<input className={cn(box, "w-28")} type="number" step="0.01" min={0} value={v.old} onChange={(e) => setV({ ...v, old: e.target.value })} data-testid="off-row-old" dir="ltr" /></label>
+      <label className={lab}>{A("Units at this price")}<input className={cn(box, "w-28")} type="number" min={1} placeholder={A("No limit")} value={v.left} onChange={(e) => setV({ ...v, left: e.target.value })} data-testid="off-row-left" dir="ltr" /></label>
+      <label className={lab}>{A("Stock")}<input className={cn(box, "w-24")} type="number" min={0} value={v.stock} onChange={(e) => setV({ ...v, stock: e.target.value })} data-testid="off-row-stock" dir="ltr" /></label>
+      <span className="flex gap-1.5">{([[1, "+1 day"], [7, "+7 days"]] as const).map(([d, l]) => <button key={d} type="button" className="h-10 rounded-lg border-[1.5px] border-line px-3 text-sm font-bold" onClick={() => addDays(d)}>{A(l)}</button>)}{v.day && <button type="button" className="h-10 rounded-lg border-[1.5px] border-line px-3 text-sm font-bold" onClick={() => setV({ ...v, day: "" })}>{A("No end")}</button>}</span>
+      <fieldset className="flex flex-wrap items-center gap-3 text-sm"><legend className="mb-1 text-xs font-bold text-muted">{A("Sections")}</legend>{promos.filter((x) => x.kind === "manual").map((x) => <label key={x.id} className="flex items-center gap-1.5 font-semibold"><input type="checkbox" className="size-5 accent-brand-600" checked={v.promos.includes(x.id)} onChange={(e) => setV({ ...v, promos: e.target.checked ? [...v.promos, x.id] : v.promos.filter((y) => y !== x.id) })} />{pickT(lang, x.name)}</label>)}</fieldset>
+      <Btn variant="ghost" className="min-h-10" onClick={() => setEdit(true)}>{A("Photos, name and sizes")}</Btn></div>}
+    {edit && <ProductModal p={p} onClose={() => setEdit(false)} />}</article>);
 }
 
 function AddOffer({ onAdd }: { onAdd: (p: Product, price: number, o: { until?: number; qty?: number; section?: string }) => Promise<void> }) {

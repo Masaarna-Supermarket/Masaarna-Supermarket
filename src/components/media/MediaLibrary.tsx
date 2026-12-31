@@ -25,17 +25,19 @@ const W = {
 /** Turn storage errors into plain words. */
 const friendly = (m: string) => /bucket not found/i.test(m) ? "NOT_READY" : /row-level security|unauthori[sz]ed|403/i.test(m) ? "NO_RIGHTS" : m;
 
-export function MediaGrid({ lang, kind = "any", onPick, manage = false }: { lang: "ar" | "en"; kind?: Kind; onPick?: (url: string) => void; manage?: boolean }) {
+export function MediaGrid({ lang, kind = "any", onPick, manage = false, hq, multi }: { hq?: boolean; multi?: { value: string[]; max: number; onChange: (v: string[]) => void }; lang: "ar" | "en"; kind?: Kind; onPick?: (url: string) => void; manage?: boolean }) {
   const w = (k: keyof typeof W) => W[k][lang === "ar" ? 1 : 0];
   const [items, setItems] = useState<MediaItem[] | null>(null), [busy, setBusy] = useState(0), [filter, setFilter] = useState<Kind>(kind), [link, setLink] = useState(""), [drag, setDrag] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const picked = useRef<string[]>([]); useEffect(() => { picked.current = multi?.value || []; }, [multi]);
+  const toggle = (u: string) => { if (!multi) return onPick?.(u); const has = multi.value.includes(u); if (!has && multi.value.length >= multi.max) return void toast.error(`${multi.max} max`); multi.onChange(has ? multi.value.filter((x) => x !== u) : [...multi.value, u]); };
   const [notReady, setNotReady] = useState(false);
   const load = () => listMedia().then(setItems).catch((e) => { setItems([]); const m = friendly(String(e.message || e)); if (m === "NOT_READY") setNotReady(true); else toast.error(m in W ? w(m as keyof typeof W) : m, { duration: 6000, id: "media-err" }); });
   useEffect(() => { void load(); }, []);
   const up = async (files: FileList | File[]) => {
     const list = [...files]; setBusy(list.length);
     for (const f of list) {
-      try { await uploadMedia(f); toast.success(`${w("uploaded")}: ${f.name}`); }
+      try { const m = await uploadMedia(f, hq); if (multi && picked.current.length < multi.max) { picked.current = [...picked.current, m.url]; multi.onChange(picked.current); } toast.success(`${w("uploaded")}: ${f.name}`); }
       catch (e) { const m = friendly(String((e as Error).message || e)); toast.error(m in W ? w(m as keyof typeof W) : m, { duration: 6000, id: "media-err" }); }
       setBusy((n) => n - 1);
     }
@@ -53,7 +55,7 @@ export function MediaGrid({ lang, kind = "any", onPick, manage = false }: { lang
     </div>
     {onPick && <div className="flex gap-2"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-black/5"><Link2 className="size-4" /></span>
       <input dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder={`${w("link")} https://…`} className="min-w-0 flex-1 rounded-xl border-[1.5px] border-black/10 bg-white px-3" data-testid="media-link" />
-      <button type="button" disabled={!/^https?:\/\//.test(link)} onClick={() => onPick(link.trim())} className="rounded-xl bg-ink px-4 font-bold text-white disabled:opacity-30">{w("use")}</button></div>}
+      <button type="button" disabled={!/^https?:\/\//.test(link)} onClick={() => { if (multi) { toggle(link.trim()); setLink(""); } else onPick(link.trim()); }} className="rounded-xl bg-ink px-4 font-bold text-white disabled:opacity-30">{w("use")}</button></div>}
     {kind === "any" && <div className="flex gap-1">{(["any", "image", "video"] as Kind[]).map((k) => (
       <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={cn("rounded-full px-3 py-1 text-sm font-bold", filter === k ? "bg-ink text-white" : "bg-black/5")}>{w(k === "any" ? "all" : k === "image" ? "pics" : "vids")}</button>))}</div>}
     {items === null ? <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton aspect-square rounded-xl" />)}</div>
@@ -61,8 +63,9 @@ export function MediaGrid({ lang, kind = "any", onPick, manage = false }: { lang
       : <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">{shown.map((m) => {
         const vid = isVideo(m.url) || m.type.startsWith("video");
         return (<div key={m.path} className="group relative overflow-hidden rounded-xl border border-black/10 bg-white" data-testid="media-item">
-          <button type="button" onClick={() => onPick?.(m.url)} disabled={!onPick} className="block aspect-square w-full">
+          <button type="button" onClick={() => toggle(m.url)} disabled={!onPick && !multi} aria-pressed={multi ? multi.value.includes(m.url) : undefined} className="block aspect-square w-full">
             {vid ? <video src={m.url} muted preload="metadata" className="size-full object-cover" /> : <img src={m.url} alt="" loading="lazy" className="size-full object-cover" />}
+            {multi?.value.includes(m.url) && <span className="absolute end-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white ring-2 ring-white">{multi.value.indexOf(m.url) + 1}</span>}
             {vid && <Film className="absolute start-1.5 top-1.5 size-5 rounded bg-black/60 p-0.5 text-white" />}
             {onPick && <span className="absolute inset-0 grid place-items-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100"><Check className="size-8" /></span>}
           </button>
@@ -75,7 +78,7 @@ export function MediaGrid({ lang, kind = "any", onPick, manage = false }: { lang
 }
 
 /** Pop-up picker: returns the chosen file's link. */
-export function MediaPicker({ open, onClose, onPick, kind = "image", lang }: { open: boolean; onClose: () => void; onPick: (url: string) => void; kind?: Kind; lang: "ar" | "en" }) {
+export function MediaPicker({ open, onClose, onPick, kind = "image", lang, hq, multi }: { hq?: boolean; multi?: { value: string[]; max: number; onChange: (v: string[]) => void }; open: boolean; onClose: () => void; onPick: (url: string) => void; kind?: Kind; lang: "ar" | "en" }) {
   const w = (k: keyof typeof W) => W[k][lang === "ar" ? 1 : 0];
   return (<Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
     <Dialog.Portal>
@@ -84,14 +87,15 @@ export function MediaPicker({ open, onClose, onPick, kind = "image", lang }: { o
         <div className="mb-3 flex items-center gap-2"><ImagePlus className="size-5" /><Dialog.Title className="flex-1 text-lg font-extrabold">{w("title")}</Dialog.Title>
           <Dialog.Close className="grid size-9 place-items-center rounded-full hover:bg-black/5" aria-label={w("close")}><X className="size-4" /></Dialog.Close></div>
         <Dialog.Description className="sr-only">{w("tip")}</Dialog.Description>
-        <MediaGrid lang={lang} kind={kind} onPick={(u) => { onPick(u); onClose(); }} />
+        <MediaGrid lang={lang} kind={kind} hq={hq} multi={multi} onPick={(u) => { onPick(u); onClose(); }} />
+        {multi && <div className="sticky bottom-0 -mx-4 -mb-4 mt-3 border-t border-black/10 bg-cream p-3 text-center"><button type="button" onClick={onClose} data-testid="media-done" className="min-h-11 rounded-full bg-brand-600 px-8 font-bold text-white">{lang === "ar" ? `تم (${multi.value.length})` : `Done (${multi.value.length})`}</button></div>}
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>);
 }
 
 /** One field for any picture/video: preview + paste a link + "Upload / library". Used in every edit form. */
-export function MediaInput({ value, onChange, kind = "image", lang, testid }: { value?: string; onChange: (url: string) => void; kind?: "image" | "video"; lang: "ar" | "en"; testid?: string }) {
+export function MediaInput({ value, onChange, kind = "image", lang, testid, hq }: { hq?: boolean; value?: string; onChange: (url: string) => void; kind?: "image" | "video"; lang: "ar" | "en"; testid?: string }) {
   const w = (k: keyof typeof W) => W[k][lang === "ar" ? 1 : 0];
   const [open, setOpen] = useState(false);
   const v = value || "";
@@ -107,6 +111,6 @@ export function MediaInput({ value, onChange, kind = "image", lang, testid }: { 
         {kind === "video" ? <Film className="size-4" /> : <ImagePlus className="size-4" />}{w("pickUpload")}</button>
       {v && <button type="button" onClick={() => onChange("")} className="rounded-xl bg-black/5 px-3 text-sm font-bold">{w("clear")}</button>}
     </div>
-    <MediaPicker open={open} onClose={() => setOpen(false)} onPick={onChange} kind={kind} lang={lang} />
+    <MediaPicker open={open} onClose={() => setOpen(false)} onPick={onChange} kind={kind} lang={lang} hq={hq} />
   </div>);
 }

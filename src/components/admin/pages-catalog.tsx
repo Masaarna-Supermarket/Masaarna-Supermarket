@@ -1,21 +1,17 @@
 "use client";
+import { Products as ProductsPage } from "./products-page";
 import { catPhoto, smallPhoto } from "@/lib/cat-photos";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Papa from "papaparse";
-import { Plus, Upload } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useShop } from "@/lib/store";
 import type { Category, Product } from "@/lib/types";
-import { cn, money, pickT } from "./util";
-import { Btn, Fields, Modal, Panel, Switch, Table, Tag, inputCls, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
-import { ProductImage } from "../shop/bits";
+import { pickT } from "./util";
+import { Btn, Fields, Modal, Panel, Table, inputCls, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
 import { ExcelBar } from "./excel";
-import { categoriesDef, phenixDef, productsDef, talabatDef } from "./excel-defs";
-import { LIST_KEYS, type ListKey } from "@/lib/catalog-helpers";
-import { SOLD_AS, endOffer, mainPrice, oldFor, setMainPrice, startOffer, brandList, featIds, featuresOf, type SoldAs } from "@/lib/catalog-model";
-import { setPins } from "./collections";
-import { StoreUpdate } from "./store-update";
-import { ProductModal } from "./product-form";
+import { categoriesDef } from "./excel-defs";
+import { SOLD_AS, setMainPrice, type SoldAs } from "@/lib/catalog-model";
 
 const slugify = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, "-").replace(/(^-|-$)/g, "") || "item";
 
@@ -65,78 +61,7 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
   </Modal>);
 }
 
-export function Products() {
-  const { lang, A, can } = useAdmin(); const shop = useShop(); const s = shop.settings;
-  const [q, setQ] = useState(""), [c, setC] = useState(""), [edit, setEdit] = useState<Product | "new" | null>(null), [imp, setImp] = useState(false);
-  const [sel, setSel] = useState<Set<string>>(new Set()), [act, setAct] = useState("price"), [val, setVal] = useState(""); const [ask, confirmUi] = useConfirm();
-  const feats = featuresOf(shop.features).filter((f) => f.active && f.kind !== "text");
-  const curFeat = feats.find((x) => "feat:" + x.id === act);
-  const list = useMemo(() => shop.products.filter((p) => (!q || [p.name.en, p.name.ar, p.brand, p.code, p.barcode, p.id, ...(p.tags || [])].join(" ").toLowerCase().includes(q.toLowerCase())) && (!c || p.cat === c)), [shop.products, q, c]);
-  const shown = list.slice(0, 200);
-  const bulk = async () => {
-    const n = Number(val);
-    for (const id of sel) { const p = structuredClone(shop.products.find((x) => x.id === id)!);
-      if (act === "price" && n > 0) { setMainPrice(p, n); p.demoPrice = false; } // loose items: n = price per kg, weight options kept
-      if (act === "pct" && n) { const f = 1 + n / 100; p.price = Math.round(p.price * f * 100) / 100; p.variants = p.variants.map((x) => ({ ...x, price: Math.round(x.price * f * 100) / 100 })); }
-      if (act === "stock") p.stock = Math.max(0, n || 0); if (act === "addstock") p.stock = Math.max(0, p.stock + (n || 0));
-      if (act === "cat" && val) p.cat = val; if (act === "show") p.active = true; if (act === "hide") p.active = false;
-      if (act === "offer" && n > 0 && n < 100) startOffer(p, Math.round(mainPrice(p) * (1 - n / 100) * 100) / 100);
-      if (act === "endoffer") endOffer(p);
-      if (act === "brand") p.brand = val.trim();
-      if (act.startsWith("feat:")) { const f = feats.find((x) => "feat:" + x.id === act)!; const cur = featIds(p, f);
-        p.feat = { ...(p.feat || {}) }; if (!val) delete p.feat[f.id]; else p.feat[f.id] = f.kind === "multi" || f.kind === "color" ? [...new Set([...cur, val])] : f.kind === "yesno" ? val === "yes" : val; }
-      if (act.startsWith("pin:") || act.startsWith("unpin:")) continue; // collections are saved once below
-      await shop.saveItem("products", p); }
-    if (act.startsWith("pin:") || act.startsWith("unpin:")) { const [mode, k] = act.split(":") as ["pin" | "unpin", ListKey]; let cols = shop.settings.collections || {};
-      for (const id of sel) { const cur = LIST_KEYS.filter((x) => (cols[x]?.pins || []).includes(id)); cols = setPins({ ...shop.settings, collections: cols }, id, mode === "pin" ? [...new Set([...cur, k])] : cur.filter((x) => x !== k)); }
-      await shop.saveSettings({ collections: cols }); }
-    toast.success(`${A("Done")}: ${sel.size}`); setSel(new Set());
-  };
-  return (<>
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{A("Products")} <small className="text-muted">{list.length}</small></h1>
-      <div className="flex flex-wrap gap-2">
-        {can("products.bulk") && <><Btn variant="ghost" onClick={() => setImp(true)} data-testid="import"><Upload className="size-4" />{A("Other supplier file (match columns)")}</Btn>
-          <StoreUpdate />
-          <ExcelBar def={productsDef()} rows={shop.products} testid="xl-products" />
-          <span className="flex flex-wrap items-center gap-1.5 rounded-xl bg-sand/60 px-2 py-1" data-testid="sync-files"><b className="text-xs text-muted">Phenix / Talabat</b>
-            <ExcelBar def={phenixDef()} rows={shop.products} only={["template", "import"]} labels={{ template: "Phenix template", import: "Upload Phenix file" }} testid="xl-phenix" />
-            <ExcelBar def={talabatDef()} rows={shop.products.filter((p) => p.code || p.barcode)} only={["csv", "export"]} labels={{ csv: "Talabat file (CSV)", export: "Talabat (Excel)" }} testid="xl-talabat" /></span></>}
-        <Btn onClick={() => setEdit("new")} data-testid="add-product"><Plus className="size-4" />{A("Add product")}</Btn></div></div>
-    {shop.products.some((p) => p.demoPrice) && <p className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-sm"><b>{A("Demo prices")}</b><br />{A("Products imported from the Talabat Excel have no prices yet: prices shown are demo values. Import your real price list (CSV) to replace them.")}</p>}
-    <div className="mb-3 flex flex-wrap gap-2"><input className={cn(inputCls, "max-w-sm")} placeholder={A("Search products…")} value={q} onChange={(e) => setQ(e.target.value)} />
-      {(() => { const n = shop.products.filter((p) => p.tags?.includes("ar-draft")).length; return n > 0 && <Btn variant="ghost" data-testid="ar-draft" onClick={() => setQ(q === "ar-draft" ? "" : "ar-draft")}>✍️ {A("Arabic names to check")} ({n})</Btn>; })()}
-      <select className={cn(inputCls, "max-w-56")} value={c} onChange={(e) => setC(e.target.value)}><option value="">{A("All categories")}</option>{shop.categories.map((x) => <option key={x.id} value={x.id}>{x.emoji} {pickT(lang, x.name)}</option>)}</select></div>
-    {sel.size > 0 && can("products.bulk") && (<div className="sticky top-16 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-brand-700 p-2.5 text-white" data-testid="bulkbar">
-      <b>{sel.size} {A("selected")}</b>
-      <select className="rounded-lg px-2 py-1 text-ink" value={act} onChange={(e) => { setAct(e.target.value); setVal(""); }}>
-        {[["price", "Set price"], ["pct", "Change price by %"], ["stock", "Set stock"], ["addstock", "Add to stock"], ["cat", "Move to category"], ["show", "Show in shop"], ["hide", "Hide from shop"], ["offer", "Put on offer: % off"], ["endoffer", "End offer"],
-          ["pin:popular", "Add to Most popular"], ["pin:best", "Add to Bestsellers"], ["pin:new", "Add to New arrivals"], ["unpin:popular", "Remove from Most popular"], ["unpin:best", "Remove from Bestsellers"], ["unpin:new", "Remove from New arrivals"],
-          ["brand", "Set brand"]].map(([k, l]) => <option key={k} value={k}>{A(l)}</option>)}
-        {feats.map((f) => <option key={f.id} value={"feat:" + f.id}>{A("Set")} {pickT(lang, f.name)}</option>)}</select>
-      {act === "cat" ? <select className="rounded-lg px-2 py-1 text-ink" value={val} onChange={(e) => setVal(e.target.value)}><option value="">—</option>{shop.categories.map((x) => <option key={x.id} value={x.id}>{pickT(lang, x.name)}</option>)}</select>
-        : act === "brand" ? <><input className="w-40 rounded-lg px-2 py-1 text-ink" list="bulk-brands" value={val} onChange={(e) => setVal(e.target.value)} aria-label={A("Brand")} data-testid="bulk-brand" />
-          <datalist id="bulk-brands">{brandList(shop.settings, shop.products).map((b) => <option key={b} value={b} />)}</datalist></>
-        : curFeat ? <select className="rounded-lg px-2 py-1 text-ink" value={val} onChange={(e) => setVal(e.target.value)} data-testid="bulk-feat"><option value="">— {A("clear")} —</option>
-          {curFeat.kind === "yesno" ? <option value="yes">{A("Yes")}</option> : curFeat.values.map((x) => <option key={x.id} value={x.id}>{pickT(lang, x.label)}</option>)}</select>
-        : !["show", "hide", "endoffer"].includes(act) && !act.includes("pin:") && <input className="w-24 rounded-lg px-2 py-1 text-ink" type="number" value={val} onChange={(e) => setVal(e.target.value)} aria-label={A("Value")} />}
-      <Btn className="bg-white text-brand-700 hover:bg-cream" onClick={bulk} data-testid="bulk-apply">{A("Apply")}</Btn></div>)}
-    <Panel><Table><thead><tr><th><input type="checkbox" aria-label={A("Select")} checked={shown.length > 0 && shown.every((p) => sel.has(p.id))} onChange={(e) => setSel(e.target.checked ? new Set(shown.map((p) => p.id)) : new Set())} /></th>
-      <th /><th>{A("Product")}</th><th>{A("Category")}</th><th>{A("Price")}</th><th>{A("Stock")}</th><th>{A("Active")}</th><th /></tr></thead>
-      <tbody>{shown.map((p) => (<tr key={p.id} data-testid="prow">
-        <td><input type="checkbox" checked={sel.has(p.id)} onChange={(e) => { const n = new Set(sel); if (e.target.checked) n.add(p.id); else n.delete(p.id); setSel(n); }} /></td>
-        <td className="w-12"><ProductImage p={p} size="xs" className="size-10" /></td>
-        <td><b>{p.name.en}</b><br /><small dir="rtl" className="text-muted">{p.name.ar}</small>{p.age18 && <Tag>18+</Tag>}{p.variants.length > 0 && <Tag>{A(`${p.variants.length} variants`)}</Tag>}</td>
-        <td>{pickT(lang, shop.categories.find((x) => x.id === p.cat)?.name)}</td>
-        <td>{money(p.price, lang)}{oldFor(p) && <><br /><s className="text-muted">{money(oldFor(p)!, lang)}</s></>}{p.demoPrice && <><br /><Tag tone="warn">{A("demo price")}</Tag></>}</td>
-        <td><input type="number" min={0} defaultValue={p.stock} key={p.stock} aria-label={A("Stock")} className={cn("w-20 rounded-lg border px-2 py-1", p.stock <= s.lowStock ? "border-accent bg-[#fff4ef]" : "border-line")}
-          onBlur={async (e) => { const n = Math.max(0, parseInt(e.target.value, 10) || 0); if (n !== p.stock) { await shop.saveItem("products", { ...p, stock: n }); toast.success(A("Stock saved")); } }} /></td>
-        <td><Switch checked={p.active} label={A("Active")} onChange={async (x) => { await shop.saveItem("products", { ...p, active: x }); toast(A(x ? "Shown in shop" : "Hidden from shop")); }} /></td>
-        <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setEdit(p)} data-testid="p-edit">{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this product? Old orders keep their copy.")) await shop.removeItem("products", p.id); }}>{A("Delete")}</Btn></td>
-      </tr>))}</tbody></Table>{list.length > 200 && <p className="mt-2 text-sm text-muted">+{list.length - 200}… ({A("Search")})</p>}</Panel>
-    {edit && <ProductModal p={edit} onClose={() => setEdit(null)} />}
-    <ImportModal open={imp} onClose={() => setImp(false)} />{confirmUi}
-  </>);
-}
+export function Products() { return <ProductsPage importModal={(open, close) => <ImportModal open={open} onClose={close} />} />; }
 
 export function Categories() {
   const { lang, A } = useAdmin(); const shop = useShop(); const [ask, confirmUi] = useConfirm();

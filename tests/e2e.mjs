@@ -146,10 +146,10 @@ ok((await at("order-row").filter({ hasText: orderNo }).getByTestId("phenix-cell"
 await admin.goto(BASE + "/ar/admin/#products"); await at("prow").first().waitFor();
 await at("prow").nth(0).locator('input[type="checkbox"]').check(); await at("prow").nth(1).locator('input[type="checkbox"]').check();
 await at("bulkbar").locator("select").selectOption("stock"); await at("bulkbar").locator("input").fill("77"); await at("bulk-apply").click();
-await admin.waitForTimeout(400); ok(await at("prow").nth(0).locator('input[type="number"]').inputValue() === "77", "Bulk edit: set stock for 2 products");
+await admin.waitForTimeout(400); ok(await at("prow").nth(0).getByTestId("p-stock").inputValue() === "77", "Bulk edit: set stock for 2 products");
 const csv = "\ufeffBarcode,Item Name,Sale price,Quantity\n1234567890123,Test Honey Jar,25.5,9\n,No price row,,3\n";
 await writeFile("/tmp/ms-import.csv", csv);
-await at("import").click(); await at("csv-file").setInputFiles("/tmp/ms-import.csv"); await at("dry").click();
+await admin.evaluate(() => sessionStorage.setItem("ms_p_tools", "1")); await admin.reload(); await at("import").click(); await at("csv-file").setInputFiles("/tmp/ms-import.csv"); await at("dry").click();
 ok((await at("plan").textContent()).includes("1"), "Import: dry run shows what would change before saving");
 await at("apply").click(); await admin.waitForTimeout(300);
 await admin.fill('main input[placeholder]', "Honey"); ok((await admin.textContent("main")).includes("Test Honey Jar"), "Import: new product added");
@@ -175,7 +175,7 @@ const bc = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_produc
 const ph = new ExcelJS.Workbook(); const pw = ph.addWorksheet("Sheet1");
 pw.addRow(["كود الصنف", "الباركود", "اسم الصنف", "سعر البيع", "الكمية"]); pw.addRow(["", bc, "", 7.25, 33]); pw.addRow(["PX-900", "9990001112223", "صنف جديد من فينكس", 4.5, 10]);
 await ph.xlsx.writeFile("/tmp/ms-phenix.xlsx");
-await at("xl-phenix-import").click(); await at("xl-phenix-file").setInputFiles("/tmp/ms-phenix.xlsx"); await at("xl-phenix-plan").waitFor(); await at("xl-phenix-apply").click(); await admin.waitForTimeout(400);
+if (await at("p-tools").count() && !(await at("xl-phenix-import").isVisible())) await at("p-tools").click(); await at("xl-phenix-import").click(); await at("xl-phenix-file").setInputFiles("/tmp/ms-phenix.xlsx"); await at("xl-phenix-plan").waitFor(); await at("xl-phenix-apply").click(); await admin.waitForTimeout(400);
 ok(await admin.evaluate((bc) => { const ps = JSON.parse(localStorage.getItem("ms_products")); const a = ps.find((p) => p.barcode === bc), b = ps.find((p) => p.code === "PX-900");
   return a.price === 7.25 && a.stock === 33 && b && !b.active && b.tags.includes("from-phenix"); }, bc), "Phenix file (Arabic headers): price + stock updated, new item added hidden for review");
 await admin.goto(BASE + "/ar/admin/#marketing"); await at("xl-coupons").waitFor();
@@ -348,7 +348,7 @@ await page.goto(BASE + "/en/item/?id=" + noImg); ok(await page.getByTestId("emoj
 // collections: pin 2 products to Bestsellers in bulk → first on the home tab and the list page
 await admin.goto(BASE + "/en/admin/#products"); if (await at("logout").isVisible().catch(() => false)) { await at("logout").click(); }
 await at("login").waitFor(); await admin.fill('input[name="name"]', "Saad"); await admin.fill('input[name="pin"]', "1234"); await at("login").locator("button").last().click();
-await admin.goto(BASE + "/en/admin/#products"); await admin.locator('tbody input[type="checkbox"]').nth(5).check(); await admin.locator('tbody input[type="checkbox"]').nth(6).check();
+await admin.goto(BASE + "/en/admin/#products"); await admin.locator('[data-testid=prow] input[type="checkbox"]').nth(5).check(); await admin.locator('[data-testid=prow] input[type="checkbox"]').nth(6).check();
 const pinIds = await admin.evaluate(() => [...document.querySelectorAll("tbody tr")].slice(5, 7).map((r) => r.querySelector("[data-pid]")?.getAttribute("data-pid") || ""));
 await admin.getByTestId("bulkbar").locator("select").first().selectOption("pin:best"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
 const pinned = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_settings")).collections?.best?.pins || []);
@@ -400,7 +400,7 @@ ok(await at("off-row").count() >= 1, "Offers page: product put on offer (20% off
 await page.goto(BASE + "/en/sale/"); await page.getByTestId("offers-hero").waitFor(); await noBar();
 ok((await page.getByTestId("offers-hero").textContent()).includes("Weekend deals") && (await page.getByTestId("grid").textContent()).includes(offName.split("AED")[0].trim().slice(0, 12)), "Shop On sale page: new title + the new offer listed");
 await admin.goto(BASE + "/en/admin/#offers"); await at("off-row").first().waitFor(); const nOff = await at("off-row").count();
-await at("off-row").first().getByTestId("off-end").click(); await admin.waitForTimeout(400); ok(await at("off-row").count() === nOff - 1, "Offers page: end offer → price back, removed from the list");
+await at("off-row").first().getByTestId("off-end").click(); await at("yes").click(); await admin.waitForTimeout(400); ok(await at("off-row").count() === nOff - 1, "Offers page: end offer → price back, removed from the list");
 const loose2 = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.variants.length === 3 && x.active && !x.oldPrice));
 await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor(); await admin.getByPlaceholder("Search products…").fill(loose2.id); await admin.waitForTimeout(200);
 await at("prow").first().locator('input[type="checkbox"]').check(); await at("bulkbar").locator("select").first().selectOption("offer"); await at("bulkbar").locator('input[type="number"]').fill("25"); await at("bulk-apply").click(); await admin.waitForTimeout(400);

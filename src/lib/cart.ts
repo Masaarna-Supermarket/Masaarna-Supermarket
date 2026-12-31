@@ -1,5 +1,6 @@
 "use client";
 // The customer's own lists, kept on their device: cart, favourites, coupon, recently viewed, their orders.
+import { salePct } from "./catalog-model";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Product, Variant, Zone, Coupon } from "./types";
@@ -55,13 +56,13 @@ export function cartItems(lines: Line[], products: Product[]): CartItem[] {
   return out;
 }
 export function totals(items: CartItem[], zone: Zone | null, couponCode: string | null, coupons: Coupon[], vatRate: number) {
-  const subtotal = round2(items.reduce((a, x) => a + x.total, 0));
+  const subtotal = round2(items.reduce((a, x) => a + x.total, 0)), eligible = round2(items.filter((x) => !salePct(x.p)).reduce((a, x) => a + x.total, 0)); // products on offer do not count for a code
   let discount = 0, freeDel = false, couponOk: string | null = null;
-  const c = couponCode ? coupons.find((x) => x.active && x.code === couponCode) : null;
-  if (c && subtotal >= (c.minSubtotal || 0)) {
+  const c = couponCode ? coupons.find((x) => x.active && x.code === couponCode && !(x.until && x.until < Date.now())) : null;
+  if (c && (c.type === "freeDelivery" ? subtotal : eligible) >= Math.max(c.minSubtotal || 0, 0.01)) {
     couponOk = c.code;
-    if (c.type === "percent") discount = round2((subtotal * c.value) / 100);
-    if (c.type === "fixed") discount = Math.min(c.value, subtotal);
+    if (c.type === "percent") discount = round2((eligible * c.value) / 100);
+    if (c.type === "fixed") discount = Math.min(c.value, eligible);
     if (c.type === "freeDelivery") freeDel = true;
   }
   const delivery = zone ? (freeDel || subtotal >= zone.freeOver ? 0 : zone.fee) : 0;

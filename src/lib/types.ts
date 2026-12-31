@@ -6,17 +6,17 @@ export type Product = {
   id: string; slug: string; code?: string; barcode?: string; phenixId?: string; // Phenix Material_id (set by phenix/sync)
   name: Bi; desc: Bi; cat: string; brand: string;
   price: number; oldPrice: number | null; demoPrice?: boolean;
-  stock: number; emoji: string; color: string; image: string;
+  stock: number; emoji: string; color: string; image: string; images?: string[]; // images = more photos after the main one
   popular: number; sold: number; age18: boolean; active: boolean; featured: boolean;
   tags: string[]; createdAt: number; size: string; unit: Bi; uq: number; variants: Variant[];
   net?: { qty: number; unit: "g" | "ml" | "pc" }; // manual net content (else read from size/name) → price per kg / L / 100 g (D-52)
   feat?: Record<string, string | string[] | boolean>; // feature values by feature id (D-54)
   promos?: string[]; // promotion sections this product is placed in by hand (D-56)
   // running offer (D-56): ends by itself at `until` (ms) or when stock falls to `floor`; `restore` = prices to go back to
-  offer?: { until?: number; floor?: number; restore?: { price: number; oldPrice: number | null; variants: Product["variants"] } };
+  offer?: { src?: "flyer"; until?: number; floor?: number; restore?: { price: number; oldPrice: number | null; variants: Product["variants"] } };
 };
 /** weekly flyer (D-60): shown on masaarnasupermarket.ae/offers until `until` */
-export type FlyerItem = { id: string; name: Bi; unit: Bi; price: number; product?: string; variant?: string };
+export type FlyerItem = { id: string; name: Bi; unit: Bi; price: number; was?: number; product?: string; image?: string };
 export type Flyer = { on: boolean; title: Bi; until: number; image: string; items: FlyerItem[] };
 /** promotion section on the On sale page, like "1 AED deals" (D-56) */
 export type Promo = { id: string; name: Bi; emoji: string; color: string; kind: "manual" | "price" | "pct"; value?: number; active: boolean; home: boolean; sort: number };
@@ -64,7 +64,7 @@ export type Theme = {
 };
 export type HomeBlock = { id: string; hidden: boolean };
 export type Zone = { id: string; name: Bi; fee: number; freeOver: number; minOrder: number; active: boolean };
-export type Coupon = { code: string; type: "percent" | "fixed" | "freeDelivery"; value: number; minSubtotal: number; active: boolean };
+export type Coupon = { code: string; type: "percent" | "fixed" | "freeDelivery"; value: number; minSubtotal: number; active: boolean; until?: number; hidden?: boolean; note?: Bi };
 
 export type OrderStatus = "new" | "confirmed" | "preparing" | "out" | "ready" | "done" | "cancelled";
 export type Slot = { key: string; label: string; start: number; end: number };
@@ -116,6 +116,6 @@ export type Settings = {
   autoMode?: "both" | "events"; // events = statuses only move on real events (Phenix invoice, driver, payment); both = timers as backup
   driverPhone?: string;          // WhatsApp number the driver link is sent to
   catalog?: CatalogRules; // D-54
-  offers?: { title?: Bi; text?: Bi; emoji?: string; color?: string; image?: string; promos?: Promo[]; flyer?: Flyer }; // On sale page look (D-55) + sections (D-56)
+  offers?: { title?: Bi; text?: Bi; emoji?: string; color?: string; image?: string; promos?: Promo[]; flyer?: Flyer; flyerDraft?: Flyer }; // On sale page look (D-55) + sections (D-56)
   shopLat?: number; shopLng?: number; deliveryRadiusKm?: number; // delivery only inside this circle (0 = no limit), D-47
 };

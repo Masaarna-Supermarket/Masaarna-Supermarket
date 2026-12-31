@@ -1,4 +1,5 @@
 "use client";
+import { parseUntil, untilText } from "@/lib/catalog-model";
 import { AlertSettings } from "./order-alerts";
 import { useEffect, useState } from "react";
 import { Plus, Zap } from "lucide-react";
@@ -82,7 +83,7 @@ export function Automation() {
 
 export function Marketing() {
   const { lang, A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
-  const [b, setB] = useState<Banner | null>(null), [c, setC] = useState<(Coupon & { _old?: string }) | null>(null);
+  const [b, setB] = useState<Banner | null>(null);
   const bDefs: FieldDef[] = [{ k: "title", label: "Title", type: "bi", req: true }, { k: "text", label: "Text", type: "bi" }, { k: "cta", label: "Button", type: "bi" },
     { k: "link", label: "Link (e.g. #/c/fresh or #/sale)", help: "c/fruits · sale · p/<product>" }, { k: "emoji", label: "Emoji" }, { k: "color", label: "Background", type: "color" },
     { k: "bgImage", label: "Background picture (optional)", type: "image", help: "Wide picture, about 1600 × 600. Text stays on top with a dark layer." },
@@ -90,8 +91,6 @@ export function Marketing() {
     { k: "fit", label: "Picture size", type: "select", options: [["contain", "Whole picture"], ["cover", "Fill banner (crops)"]] },
     { k: "textOn", label: "Show title & buttons on the picture", type: "check" },
     { k: "sort", label: "Order", type: "number" }, { k: "active", label: "Shown", type: "check" }];
-  const cDefs: FieldDef[] = [{ k: "code", label: "Code", req: true }, { k: "type", label: "Type", type: "select", options: [["percent", "% off"], ["fixed", "AED off"], ["freeDelivery", "Free delivery"]] },
-    { k: "value", label: "Value", type: "number", step: "0.01", min: 0 }, { k: "minSubtotal", label: "Minimum subtotal", type: "number", step: "0.01", min: 0 }, { k: "active", label: "Active", type: "check" }];
   return (<>
     <h1 className="mb-3 text-2xl font-extrabold">{A("Marketing")}</h1>
     <CollectionsPanel />
@@ -100,21 +99,12 @@ export function Marketing() {
       <Table><tbody>{[...shop.banners].sort((x, y) => x.sort - y.sort).map((x) => (<tr key={x.id}><td className="w-14"><span className="grid size-10 place-items-center rounded-lg text-xl" style={{ background: x.color }}>{x.emoji}</span></td>
         <td><b>{pickT(lang, x.title)}</b><br /><small className="text-muted">{pickT(lang, x.text)}</small></td><td>{A(x.active ? "Shown" : "Hidden")}</td>
         <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setB(x)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this banner?")) await shop.removeItem("banners", x.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
-    <Panel title="Coupons" actions={<><ExcelBar def={couponsDef()} rows={shop.coupons} testid="xl-coupons" /><Btn onClick={() => setC({ code: "", type: "percent", value: 10, minSubtotal: 0, active: true })}><Plus className="size-4" />{A("Add coupon")}</Btn></>}>
-      <Table><thead><tr><th>{A("Code")}</th><th>{A("Type")}</th><th>{A("Value")}</th><th>{A("Min. subtotal")}</th><th>{A("Used")}</th><th>{A("Active")}</th><th /></tr></thead>
-        <tbody>{shop.coupons.map((x) => (<tr key={x.code}><td className="font-mono font-bold">{x.code}</td><td>{A({ percent: "% off", fixed: "AED off", freeDelivery: "Free delivery" }[x.type])}</td>
-          <td>{x.type === "percent" ? `${x.value}%` : x.type === "fixed" ? money(x.value, lang) : "—"}</td><td>{money(x.minSubtotal, lang)}</td><td>{shop.orders.filter((o) => o.coupon === x.code).length}</td><td>{x.active ? "✓" : "—"}</td>
-          <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setC({ ...x, _old: x.code })}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this coupon?")) await shop.removeItem("coupons", x.code); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
+    <CouponsPanel />
     <Panel title="Coming in Phase 2" className="text-muted"><p>{A("Catalog promotions & BOGO · reward points · gift cards · newsletters · abandoned-cart reminders · product bundles · Google/Meta product feeds.")}</p></Panel>
     {b && <ItemModal item={{ ...b, bgImage: b.style?.image || "", bgVideo: b.style?.video || "", fit: b.style?.fit || "contain", textOn: b.style?.textOn !== false }} defs={bDefs} title={b.id ? "Edit banner" : "Add banner"} onClose={() => setB(null)} onSave={(x) => {
       const { bgImage, bgVideo, fit, textOn, ...rest } = x; const old = b.style || { preset: "emoji" as const };
       const preset = bgVideo ? "video" : bgImage ? "image" : old.preset === "image" || old.preset === "video" ? "emoji" : old.preset;
       return shop.saveItem("banners", { ...rest, link: rest.link.replace(/^#\//, ""), sort: +rest.sort, style: { ...old, preset, image: bgImage || undefined, video: bgVideo || undefined, fit: fit as "contain" | "cover", textOn } }); }} />}
-    {c && <ItemModal item={c} defs={cDefs} title={c._old ? "Edit coupon" : "Add coupon"} onClose={() => setC(null)} onSave={async (x) => {
-      const code = x.code.toUpperCase().replace(/\s/g, ""); if (!code) throw new Error("Code required");
-      if (x.type === "percent" && (x.value <= 0 || x.value > 100)) throw new Error("Percent must be 1–100");
-      if (c._old && c._old !== code) await shop.removeItem("coupons", c._old);
-      const { _old, ...rest } = x; void _old; await shop.saveItem("coupons", { ...rest, code, value: +x.value, minSubtotal: +x.minSubtotal }); }} />}
     {cUi}
   </>);
 }
@@ -252,4 +242,26 @@ export function SettingsPage() {
         try { setBusy("0%"); await shop.uploadCatalogue((d, a) => setBusy(Math.round((d / a) * 100) + "%")); toast.success(A("Done")); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } finally { setBusy(null); } }}>{busy ?? A("Add missing products")}</Btn></details>
     : <Panel title="Test data" className="border border-[#f3c7c3]"><p className="mb-3">{A("Reload the demo products and settings.")} {A("Orders are kept.")}</p>
       <Btn variant="danger" onClick={async () => { if (await ask("Reload demo products, categories, banners, zones, coupons and settings?")) { shop.resetDemo(true); toast.success(A("Demo reloaded")); } }}>{A("Reset demo catalogue")}</Btn></Panel>}{cUi}</>);
+}
+
+type CouponForm = Coupon & { _old?: string; untilTxt: string; show: boolean; note: { ar: string; en: string } };
+/** discount codes (Marketing page and Offers > Coupons) */
+export function CouponsPanel() {
+  const { lang, A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm(); const [c, setC] = useState<CouponForm | null>(null), [now] = useState(() => Date.now());
+  const cDefs: FieldDef[] = [{ k: "code", label: "Code", req: true }, { k: "type", label: "Type", type: "select", options: [["percent", "% off"], ["fixed", "AED off"], ["freeDelivery", "Free delivery"]] },
+    { k: "value", label: "Value", type: "number", step: "0.01", min: 0 }, { k: "minSubtotal", label: "Minimum subtotal", type: "number", step: "0.01", min: 0 }, { k: "untilTxt", label: "Last day (empty = no end)", type: "date" }, { k: "note", label: "Short text for customers (optional)", type: "bi" }, { k: "show", label: "Show it to customers in the basket", type: "check" }, { k: "active", label: "Active", type: "check" }];
+  return (<>
+    <Panel title="Coupons" actions={<><ExcelBar def={couponsDef()} rows={shop.coupons} testid="xl-coupons" /><Btn onClick={() => setC({ code: "", type: "percent", value: 10, minSubtotal: 0, active: true, untilTxt: "", show: true, note: { ar: "", en: "" } })}><Plus className="size-4" />{A("Add coupon")}</Btn></>}>
+      <p className="mb-2 text-sm text-muted">{A("Products on offer never count for a discount code. Free delivery looks at the whole basket.")}</p>
+      <Table><thead><tr><th>{A("Code")}</th><th>{A("Type")}</th><th>{A("Value")}</th><th>{A("Min. subtotal")}</th><th>{A("Used")}</th><th>{A("Ends")}</th><th>{A("In the basket")}</th><th>{A("Active")}</th><th /></tr></thead>
+        <tbody>{shop.coupons.map((x) => (<tr key={x.code}><td className="font-mono font-bold">{x.code}</td><td>{A({ percent: "% off", fixed: "AED off", freeDelivery: "Free delivery" }[x.type])}</td>
+          <td>{x.type === "percent" ? `${x.value}%` : x.type === "fixed" ? money(x.value, lang) : "—"}</td><td>{money(x.minSubtotal, lang)}</td><td>{shop.orders.filter((o) => o.coupon === x.code).length}</td><td>{x.until ? <span className={x.until < now ? "font-bold text-bad" : ""}>{untilText(x.until).slice(0, 10)}</span> : "—"}</td><td>{x.hidden ? A("Hidden") : A("Shown")}</td><td>{x.active ? "✓" : "—"}</td>
+          <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setC({ ...x, _old: x.code, untilTxt: x.until ? untilText(x.until).slice(0, 10) : "", show: !x.hidden, note: x.note || { ar: "", en: "" } })}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this coupon?")) await shop.removeItem("coupons", x.code); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
+    {c && <ItemModal item={c} defs={cDefs} title={c._old ? "Edit coupon" : "Add coupon"} onClose={() => setC(null)} onSave={async (x) => {
+      const code = x.code.toUpperCase().replace(/\s/g, ""); if (!code) throw new Error("Code required");
+      if (x.type === "percent" && (x.value <= 0 || x.value > 100)) throw new Error("Percent must be 1–100");
+      if (c._old && c._old !== code) await shop.removeItem("coupons", c._old);
+      const { _old, untilTxt, show, note, ...rest } = x; void _old; delete rest.until; delete rest.hidden; await shop.saveItem("coupons", { ...rest, ...(untilTxt ? { until: parseUntil(untilTxt) } : {}), ...(show ? {} : { hidden: true }), ...(note.ar || note.en ? { note } : {}), code, value: +x.value, minSubtotal: +x.minSubtotal }); }} />}
+    {cUi}
+  </>);
 }

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v1.16.0 (31 Dec 2026)
+- Products page rebuilt: search by name, barcode or code; filters with counts (no photo, stock 0, low stock, hidden, on sale, on offer, Arabic name to check, no barcode, price range); sort; price, stock, section and show/hide edited in the list; bulk edit of a page or of everything that matches.
+- Several photos per product (gallery, choose the main one).
+- Offers > On offer: price, %, last day, stock and more edited in the row, many at once. Coupons tab. Products on offer never get a coupon discount (also enforced by the database).
+- Weekly flyer: the draft is separate from the published flyer, so saving a draft changes nothing on the website. Linking a product fills names, unit and price. Paste many lines. The picture is kept in full quality. Taking the flyer down ends its offers.
+- Database step 2027-01-01-order-alerts.sql and the function order-alert are installed.
+
 ## v1.15.0 (31 Dec 2026)
 - Orders (D-60): search, filters (status, date, delivery or pickup, Phenix invoice), status and Phenix invoice number edited in the list. "Completed" always asks for the invoice number. A cancelled order gives its stock back and stays cancelled.
 - New order alerts: bell, banner and browser notification while the admin is open; phone notifications when it is closed (needs supabase/migrations/2027-01-01-order-alerts.sql and the function order-alert).

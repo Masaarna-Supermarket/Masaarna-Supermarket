@@ -43,11 +43,16 @@ export async function listMedia(): Promise<MediaItem[]> {
   });
 }
 
-export async function uploadMedia(file: File): Promise<MediaItem> {
+/** hq (flyers): the file is kept exactly as it is when it is up to 4 MB and 4,000 px; a bigger one is saved at 95% quality. Nothing is ever enlarged. */
+async function keepSharp(file: File): Promise<Blob> {
+  const b = await createImageBitmap(file); if (file.size <= 4 * 1024 * 1024 && Math.max(b.width, b.height) <= 4000) return file;
+  return shrinkImage(file, 4000, 0.95);
+}
+export async function uploadMedia(file: File, hq = false): Promise<MediaItem> {
   const isVid = file.type.startsWith("video/");
   if (isVid && file.size > 20 * 1024 * 1024) throw new Error("VIDEO_TOO_BIG");
   if (!isVid && !file.type.startsWith("image/")) throw new Error("BAD_TYPE");
-  const blob = isVid ? file : await shrinkImage(file);
+  const blob = isVid ? file : hq ? await keepSharp(file) : await shrinkImage(file);
   const ext = isVid ? (file.name.split(".").pop() || "mp4").toLowerCase() : blob.type === "image/webp" ? "webp" : (file.name.split(".").pop() || "jpg").toLowerCase();
   const path = `${Date.now().toString(36)}-${safeName(file.name)}.${ext}`;
   const sb = getSb();

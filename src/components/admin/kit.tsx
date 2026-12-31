@@ -36,7 +36,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 export const inputCls = "w-full rounded-xl border-[1.5px] border-line bg-white px-3 py-2 outline-none focus:border-brand-500";
 
 // ---- form fields ----
-export type FieldDef = { k: string; label: string; type?: "text" | "number" | "bi" | "bitext" | "textarea" | "check" | "select" | "color" | "email" | "image" | "video"; options?: [string, string][]; step?: string; min?: number; help?: string; req?: boolean; rows?: number };
+export type FieldDef = { k: string; label: string; type?: "text" | "number" | "bi" | "bitext" | "textarea" | "check" | "select" | "color" | "email" | "date" | "image" | "video"; options?: [string, string][]; step?: string; min?: number; help?: string; req?: boolean; rows?: number };
 export function Fields({ defs, value, onChange }: { defs: FieldDef[]; value: Record<string, unknown>; onChange: (k: string, v: unknown) => void }) {
   const { A, lang } = useAdmin();
   return (<div className="grid gap-3">{defs.map((f) => {

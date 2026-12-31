@@ -7,7 +7,8 @@ import { useShop } from "@/lib/store";
 import type { Feature, Product } from "@/lib/types";
 import { cn, money, pickT } from "./util";
 import { Btn, Fields, Modal, Switch, inputCls, useAdmin, useForm, type FieldDef } from "./kit";
-import { MediaInput } from "../media/MediaLibrary";
+import { ArrowLeft, ArrowRight, ImagePlus, Star, X } from "lucide-react";
+import { MediaInput, MediaPicker } from "../media/MediaLibrary";
 import { AR } from "./i18n";
 import { basePrice, EMOJI_CHOICES, LIST_KEYS, netOf, PER_LABEL, suggestEmoji, type ListKey } from "@/lib/catalog-helpers";
 import { SOLD_AS, UNIT_DEFS, oldMainOf, brandList, featIds, featuresFor, featuresOf, inputToNet, netLabel, netToInput, perKgOf, rulesOf, soldAsOf, weightLabel, weightVariants, weightsOf, type SoldAs, type UnitId } from "@/lib/catalog-model";
@@ -63,6 +64,7 @@ export function ProductModal({ p, onClose }: { p: Product | "new" | null; onClos
     x.oldPrice = v.oldPrice ? Number(v.oldPrice) : null; if (x.oldPrice && x.oldPrice <= (soldAs === "pack" ? x.price : Number(perKg))) x.oldPrice = null;
     x.demoPrice = p === "new" ? false : !!src.demoPrice && x.price === src.price;
     x.feat = Object.fromEntries(Object.entries(x.feat || {}).filter(([, val]) => val !== "" && val !== false && !(Array.isArray(val) && !val.length)));
+    x.images = [...new Set((x.images || []).filter((u) => u && u !== x.image))]; if (!x.image && x.images.length) x.image = x.images.shift()!; if (!x.images.length) delete x.images;
     if (!x.slug) x.slug = slugify(x.name.en || x.name.ar) + "-" + Date.now().toString(36).slice(-4);
     await shop.saveItem("products", x);
     const id = x.id || shop.products.find((q) => q.slug === x.slug)?.id; // new products get their id on save
@@ -133,6 +135,7 @@ export function ProductModal({ p, onClose }: { p: Product | "new" | null; onClos
           <span className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl text-5xl" style={{ background: v.image ? "#fff" : v.color }} aria-hidden>{v.image ? <img src={v.image} alt="" className="size-full object-contain" /> : v.emoji}</span>
           <div className="grid min-w-60 flex-1 gap-2">
             <MediaInput value={v.image} onChange={(u) => set("image", u)} lang={lang} testid="f-image" />
+            <Gallery main={v.image} more={v.images || []} onChange={(m, x) => { set("image", m); set("images", x); }} />
             <b className="text-sm">{A("Picture emoji when there is no photo")}</b>
             <div className="flex flex-wrap gap-1" data-testid="emoji-pick">{emojis.map((e, i) => (
               <button key={e} type="button" onClick={() => set("emoji", e)} className={cn("grid size-9 place-items-center rounded-lg border text-xl", v.emoji === e ? "border-brand-600 bg-brand-50" : "border-line bg-white", i === 0 && "ring-2 ring-accent/40")} title={i === 0 ? A("Suggested") : undefined}>{e}</button>))}
@@ -156,6 +159,20 @@ export function ProductModal({ p, onClose }: { p: Product | "new" | null; onClos
         <label className="mt-3 grid gap-1 text-sm font-bold">{A("Search tags (comma separated)")}<input className={inputCls} value={v.tagsTxt} onChange={(e) => set("tagsTxt", e.target.value)} /></label>
       </section>
     </div></Modal>);
+}
+
+/** all photos of a product: the first one is the main photo; the others show on the product page */
+function Gallery({ main, more, onChange }: { main: string; more: string[]; onChange: (main: string, more: string[]) => void }) {
+  const { A, lang } = useAdmin(); const [open, setOpen] = useState(false); const all = [main, ...more].filter(Boolean), put = (l: string[]) => onChange(l[0] || "", l.slice(1));
+  const swap = (i: number, j: number) => { const l = [...all]; [l[i], l[j]] = [l[j], l[i]]; put(l); };
+  return (<div className="grid gap-2" data-testid="gallery"><b className="text-sm">{A("All photos")} <span className="font-normal text-muted">{A("The first one is the main photo. Up to 8.")}</span></b>
+    <div className="flex flex-wrap gap-2">{all.map((u, i) => (<div key={u} className={cn("relative w-28 overflow-hidden rounded-xl border-2 bg-white", i ? "border-line" : "border-brand-600")} data-testid="gal-item">
+        <img src={u} alt="" referrerPolicy="no-referrer" className="aspect-square w-full object-contain" /><button type="button" onClick={() => put(all.filter((x) => x !== u))} aria-label={A("Remove")} data-testid="gal-remove" className="absolute end-1 top-1 grid size-7 place-items-center rounded-full bg-white/95 text-bad shadow"><X className="size-4" /></button>
+        <div className="flex items-center justify-between border-t border-line px-1"><button type="button" disabled={!i} onClick={() => swap(i, i - 1)} aria-label={A("Earlier")} className="grid size-8 place-items-center disabled:opacity-20"><ArrowLeft className="size-4 rtl:rotate-180" /></button>
+          {i ? <button type="button" onClick={() => put([u, ...all.filter((x) => x !== u)])} aria-label={A("Make it the main photo")} title={A("Make it the main photo")} data-testid="gal-main" className="grid size-8 place-items-center"><Star className="size-4" /></button> : <small className="font-bold text-brand-700">{A("Main")}</small>}
+          <button type="button" disabled={i === all.length - 1} onClick={() => swap(i, i + 1)} aria-label={A("Later")} className="grid size-8 place-items-center disabled:opacity-20"><ArrowRight className="size-4 rtl:rotate-180" /></button></div></div>))}
+      {all.length < 8 && <button type="button" onClick={() => setOpen(true)} data-testid="gal-add" className="grid min-h-36 w-28 place-items-center content-center gap-1 rounded-xl border-2 border-dashed border-line text-sm font-bold text-brand-700 hover:border-brand-500"><ImagePlus className="size-6" />{A("Add photos")}</button>}</div>
+    <MediaPicker open={open} onClose={() => setOpen(false)} onPick={() => {}} lang={lang} multi={{ value: all, max: 8, onChange: put }} /></div>);
 }
 
 function FeatureInput({ f, p, onChange }: { f: Feature; p: Product; onChange: (v: string | string[] | boolean) => void }) {
