@@ -1,5 +1,6 @@
 -- D-60 (1 Jan 2027): new-order notifications, Completed needs the Phenix invoice number, cancelled orders give stock back,
 -- website orders without a map pin (or outside the circle) are saved with a mark instead of being WhatsApp-only.
+-- Coupons never count products that are on offer, and may have a last day. Flyer lines that are not shop products can be ordered at the flyer price.
 -- Run once in Supabase → SQL Editor. Safe to run again. Adds things only; no order, product or setting is changed or deleted.
 begin;
 create extension if not exists pg_net;
@@ -70,12 +71,18 @@ begin
   return new;
 end $$;
 
+-- is a product on offer now? (loose items keep the old price per kilo)
+create or replace function private.on_offer(p jsonb) returns boolean language sql immutable as $$
+  select coalesce((p->>'oldPrice')::numeric, 0) > coalesce((select case when coalesce((x->>'uq')::numeric, 0) > 0 then (x->>'price')::numeric / (x->>'uq')::numeric else (x->>'price')::numeric end
+    from jsonb_array_elements(case when jsonb_typeof(p->'variants') = 'array' then p->'variants' else '[]'::jsonb end) x order by (coalesce((x->>'uq')::numeric, 0) = 1) desc limit 1), (p->>'price')::numeric, 0) + 0.004 $$;
+
 create or replace function place_order(payload jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   s jsonb; z jsonb; c jsonb; p jsonb; v jsonb; l jsonb;
   lines jsonb := '[]'; subtotal numeric := 0; discount numeric := 0; delivery numeric := 0; total numeric; vat numeric;
   qty int; price numeric; free_del boolean := false; n bigint; oid text; onum text; result jsonb; used int;
+  fl jsonb; fi jsonb; eligible numeric := 0;
   lat float8; lng float8; slat float8; slng float8; km float8; radius numeric;
 begin
   -- same checkout sent twice (double click / slow network): return the first order (D-43 #11)
@@ -93,6 +100,17 @@ begin
   for l in select * from jsonb_array_elements(payload->'lines') loop
     qty := (l->>'qty')::int;
     if qty is null or qty < 1 or qty > 99 then raise exception 'BAD_QTY'; end if;
+    -- a line of the weekly flyer that is not a shop product: name and price come from the published flyer, never from the browser
+    if l->>'id' like 'flyer:%' then
+      fl := s#>'{offers,flyer}'; fi := null;
+      if coalesce((fl->>'on')::boolean, false) and coalesce((fl->>'until')::numeric, 0) > extract(epoch from now()) * 1000 then
+        select x into fi from jsonb_array_elements(fl->'items') x where 'flyer:' || (x->>'id') = l->>'id' limit 1;
+      end if;
+      if fi is null or coalesce((fi->>'price')::numeric, 0) <= 0 then raise exception 'ITEM_GONE:%', l->>'id'; end if;
+      subtotal := subtotal + (fi->>'price')::numeric * qty;
+      lines := lines || jsonb_build_object('id', l->>'id', 'variant', null, 'name', fi->'name', 'vlabel', fi->'unit', 'qty', qty, 'price', (fi->>'price')::numeric);
+      continue;
+    end if;
     select data into p from products where id = l->>'id' for update;
     if p is null or coalesce((p->>'active')::boolean, true) = false then raise exception 'ITEM_GONE:%', l->>'id'; end if;
     if (p->>'stock')::int < qty then raise exception 'NO_STOCK:%', l->>'id'; end if;
@@ -103,6 +121,7 @@ begin
     end if;
     price := coalesce((v->>'price')::numeric, (p->>'price')::numeric);
     subtotal := subtotal + price * qty;
+    if not private.on_offer(p) then eligible := eligible + price * qty; end if;
     lines := lines || jsonb_build_object('id', l->>'id', 'variant', l->>'variant', 'name', p->'name', 'vlabel', v->'label', 'qty', qty, 'price', price);
     update products set data = jsonb_set(jsonb_set(data, '{stock}', to_jsonb((p->>'stock')::int - qty)), '{sold}', to_jsonb(coalesce((p->>'sold')::int, 0) + qty)), updated_at = now() where id = l->>'id';
   end loop;
@@ -134,9 +153,11 @@ begin
 
   if payload->>'coupon' is not null then
     select data into c from coupons where code = payload->>'coupon' and coalesce((data->>'active')::boolean, true);
-    if c is not null and subtotal >= coalesce((c->>'minSubtotal')::numeric, 0) then
-      if c->>'type' = 'percent' then discount := round(subtotal * (c->>'value')::numeric / 100, 2);
-      elsif c->>'type' = 'fixed' then discount := least((c->>'value')::numeric, subtotal);
+    if c is not null and coalesce((c->>'until')::numeric, 0) > 0 and (c->>'until')::numeric < extract(epoch from now()) * 1000 then c := null; end if;
+    -- products on offer do not count for a discount code (free delivery looks at the whole basket)
+    if c is not null and (case when c->>'type' = 'freeDelivery' then subtotal else eligible end) >= greatest(coalesce((c->>'minSubtotal')::numeric, 0), 0.01) then
+      if c->>'type' = 'percent' then discount := round(eligible * (c->>'value')::numeric / 100, 2);
+      elsif c->>'type' = 'fixed' then discount := least((c->>'value')::numeric, eligible);
       elsif c->>'type' = 'freeDelivery' then free_del := true; end if;
     end if;
   end if;
