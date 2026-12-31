@@ -1,1 +1,1421 @@
-{"slides":[{"id":"jars","arr":"jars","tint":"pistachio","link":"shop?c=mezze","ghost":{"ar":"مونة","en":"Pantry"},"title":{"ar":"مونة البيت، جاهزة بالمرطبان","en":"The home pantry, ready in a jar"},"text":{"ar":"مكدوس ولبنة وزيتون بمرطبانات مسارنا. اختر ما تحب ويوصلك إلى باب البيت.","en":"Makdous, labneh and olives in Masaarna jars. Pick what you like and we bring it to your door."},"btn":{"ar":"تسوّق المونة","en":"Shop the jars"},"on":true},{"id":"kibbeh","arr":"kibbeh","tint":"lemon","link":"shop?c=meat","ghost":{"ar":"كبة","en":"Kibbeh"},"title":{"ar":"كبة وسمبوسك، عليك القلي فقط","en":"Kibbeh and sambousek, you just fry"},"text":{"ar":"دراويش وطرابلسية ولبنية، وسمبوسك لحمة وجبنة وسبانخ.","en":"Darawish, Tripoli and labanieh kibbeh, with meat, cheese or spinach sambousek."},"btn":{"ar":"شاهد الجاهز للطبخ","en":"See ready to cook"},"on":true},{"id":"nuts","arr":"nuts","tint":"pink","link":"shop?c=snacks","ghost":{"ar":"تسالي","en":"Nuts"},"title":{"ar":"مكسرات محمّصة بالوزن الذي يناسبك","en":"Roasted nuts, in the weight you want"},"text":{"ar":"فستق وجوز ولوز وبزر، من 250 غراماً إلى كيلو.","en":"Pistachios, walnuts, almonds and seeds, from 250 grams to a kilo."},"btn":{"ar":"تسوّق المكسرات","en":"Shop nuts"},"on":true},{"id":"gift","arr":"gift","tint":"dark","link":"shop?c=home","ghost":{"ar":"هدية","en":"Gifts"},"title":{"ar":"هدية من خشب ونحاس","en":"A gift in wood and copper"},"text":{"ar":"علب موزاييك مشغولة باليد، ومباخر، وركوات قهوة.","en":"Handmade mosaic boxes, bakhour burners and coffee pots."},"btn":{"ar":"شاهد الهدايا","en":"See gifts"},"on":true},{"id":"fruits","v":2,"tint":"pink","link":"shop?c=fruits","ghost":{"ar":"فواكه","en":"Fruit"},"title":{"ar":"فواكه اليوم، من البطيخ إلى العنب","en":"Fruit for today, from watermelon to grapes"},"text":{"ar":"برتقال وموز وعنب ورمان، بالوزن الذي يكفي بيتك.","en":"Oranges, bananas, grapes and pomegranate, in the weight your home needs."},"btn":{"ar":"تسوّق الفواكه","en":"Shop fruit"},"imgs":[["https://talabat.dhmedia.io/image/product-information-management/6ac8d69c703fe32a62a485c9.jpg","100,0,0"],["https://talabat.dhmedia.io/image/product-information-management/6ac8d69c703fe32a62a485a8.jpg","103,0,0"],["https://talabat.dhmedia.io/image/product-information-management/6ac8d69e703fe32a62a485e8.jpg","103,0,0"]],"on":true},{"id":"veg","v":2,"tint":"pistachio","link":"shop?c=veg","ghost":{"ar":"خضار","en":"Greens"},"title":{"ar":"خضار الطبخة كلها من مكان واحد","en":"All the vegetables for tonight, in one place"},"text":{"ar":"بندورة وخيار وفليفلة، ومعها باقات البقدونس والنعنع.","en":"Tomatoes, cucumbers and peppers, with bunches of parsley and mint."},"btn":{"ar":"تسوّق الخضار","en":"Shop vegetables"},"imgs":[["https://talabat.dhmedia.io/image/talabat-nv/UAE/aswaaqfv/2598646000000.jpg","98,0,-2"],["https://i.ibb.co/1GgLzkk0/Whats-A-pp-Image-2026-09-24-at-23-31-40.jpg","103,0,0"],["https://i.ibb.co/LzPDL7Lf/Whats-App-Image-2026-09-24-at-23-31-38.jpg","103,0,0"]],"on":true},{"id":"dairy","v":2,"tint":"blue","link":"shop?c=dairy","ghost":{"ar":"ألبان","en":"Dairy"},"title":{"ar":"لبنة وحلوم على فطور البيت","en":"Labneh and halloumi for breakfast at home"},"text":{"ar":"أجبان بالوزن، ولبنة بالأعشاب والزعتر، وحليب ولبن كل يوم.","en":"Cheese by weight, labneh with herbs and zaatar, milk and laban every day."},"btn":{"ar":"تسوّق الأجبان","en":"Shop cheese and dairy"},"arr":"dairy","on":true},{"id":"sweets","v":2,"tint":"coffee","link":"shop?c=sweets","ghost":{"ar":"حلويات","en":"Sweets"},"title":{"ar":"حلو القهوة جاهز للضيافة","en":"Something sweet, ready for guests"},"text":{"ar":"شوكولاتة وبقلاوة ومعمول وبسكويت بالزبدة.","en":"Chocolates, baklava, maamoul and butter cookies."},"btn":{"ar":"تسوّق الحلويات","en":"Shop sweets"},"arr":"sweets","on":true},{"id":"drinks","v":2,"tint":"lemon","link":"shop?c=drinks","ghost":{"ar":"مشروبات","en":"Drinks"},"title":{"ar":"بارد من الثلاجة أو ساخن من الركوة","en":"Cold from the fridge or hot from the pot"},"text":{"ar":"عصائر ومشروبات غازية ومياه، وقهوة تركية وسعودية.","en":"Juices, soft drinks and water, with Turkish and Saudi coffee."},"btn":{"ar":"تسوّق المشروبات","en":"Shop drinks"},"imgs":[["https://talabat.dhmedia.io/image/product-information-management/68664e22ef59b93f8809d2bb.jpg","92,-1,0"],["https://talabat.dhmedia.io/image/product-information-management/68664e27ef59b93f8809d2fa.jpg","92,-1,0"],["https://talabat.dhmedia.io/image/product-information-management/6ad9f4d36356801bab361d01.jpg","102,0,0"]],"on":true},{"id":"spices","v":2,"tint":"pistachio","link":"shop?c=spices","ghost":{"ar":"زعتر","en":"Zaatar"},"title":{"ar":"رائحة الزعتر قبل أن يفتح الكيس","en":"You smell the zaatar before you open the bag"},"text":{"ar":"زعتر فلسطيني، وفليفلة حمراء، وبهارات الكبسة والمقلوبة.","en":"Palestinian zaatar, red pepper, kabseh and maqluba spices."},"btn":{"ar":"تسوّق البهارات","en":"Shop spices"},"arr":"spices","on":true},{"id":"pantry","v":2,"tint":"coffee","link":"shop?c=pantry","ghost":{"ar":"مؤونة","en":"Staples"},"title":{"ar":"رف المطبخ لا يفرغ","en":"A kitchen shelf that never runs out"},"text":{"ar":"دبس رمان وصلصات وبرغل ومعكرونة ومعلبات.","en":"Pomegranate molasses, sauces, bulgur, pasta and tins."},"btn":{"ar":"تسوّق المؤونة","en":"Shop the pantry"},"imgs":[["https://talabat.dhmedia.io/image/product-information-management/6ac8cf6dd893f248313f7d26.jpeg","103,0,0"],["https://images.deliveryhero.io/image/darkstores/nv-global-catalog/ae/d28d334f-f749-4e07-8e33-bf322b3ec1b2.jpg","100,0,-4"],["https://talabat.dhmedia.io/image/talabat-nv/Regional_Images/6253501435022.jpg","106,3,-3"]],"on":true},{"id":"ice","v":2,"tint":"pink","link":"shop?c=ice","ghost":{"ar":"بوظة","en":"Ice"},"title":{"ar":"آيس كريم لكل واحد في البيت","en":"An ice cream for everyone at home"},"text":{"ar":"أكواب وأقماع وعيدان، وآيس كريم عربي.","en":"Cups, cones and sticks, and Arabic ice cream."},"btn":{"ar":"تسوّق الآيس كريم","en":"Shop ice cream"},"imgs":[["https://talabat.dhmedia.io/image/product-information-management/6afe7db2b0053290107907cc.jpeg","95,0,1"],["https://talabat.dhmedia.io/image/product-information-management/6afe7db2b0053290107907cf.jpeg","110,1,1"],["https://talabat.dhmedia.io/image/product-information-management/6afe7db2b0053290107907cd.jpeg","103,0,2"]],"on":true},{"id":"care","v":2,"tint":"blue","link":"shop?c=care","ghost":{"ar":"نظافة","en":"Clean"},"title":{"ar":"بيت نظيف وعناية يومية","en":"A clean home and everyday care"},"text":{"ar":"منظفات وصابون ومعجون أسنان وعناية بالبشرة.","en":"Cleaners, soap, toothpaste and skin care."},"btn":{"ar":"تسوّق العناية","en":"Shop care"},"imgs":[["https://talabat.dhmedia.io/image/product-information-management/69fb28c36132b9812b63ebf9.png","100,2,2"],["https://images.deliveryhero.io/image/darkstores/nv-global-catalog/ae/22b50d35-8e3c-41f1-a3d8-12f9e11bf097.jpg","94,0,0"],["https://talabat.dhmedia.io/image/product-information-management/69b90b6e951c3ce272cb2122.jpg","90,0,-3"]],"on":true}],"tables":[{"id":"mezze","on":true,"style":"mezze","tab":{"ar":"مازة","en":"Mezze"},"ghost":{"ar":"مازة","en":"Mezze"},"title":{"ar":"سفرة {0} مازة كاملة {1} بضغطة واحدة","en":"A full {0} mezze table {1} in one tap"},"pics":["1254","1239"],"plates":[["c1254","c1240","c1255"],["c1279","c1239","c1245"],["r669568173917","c1212","c13344"],["c1408","c1401","c1407","c1403"],["r12300","c1215","r6215678612453"],["c1217","c1210","c12134"]],"more":["r10520","c1307"]},{"id":"breakfast","on":true,"style":"breakfast","tab":{"ar":"فطور","en":"Breakfast"},"ghost":{"ar":"فطور","en":"Breakfast"},"title":{"ar":"فطور {0} على أصوله {1} من اللبنة إلى القهوة","en":"A proper {0} breakfast {1} from labneh to coffee"},"pics":["1239","10520"],"plates":[["c1240","r1234"],["r10520","r6281007031257","c1211"],["c1239","c1279","c12131"],["c13156","c1329"],["c13310","c2402","c1252"],["c2001","r4796015725439","r6290360272245"]],"more":["c1252","r6215000512420","r10515"]},{"id":"lunch","on":true,"style":"lunch","tab":{"ar":"غداء","en":"Lunch"},"ghost":{"ar":"غداء","en":"Lunch"},"title":{"ar":"غداء {0} العائلة {1} جاهز للطاولة","en":"Family lunch {0} ready {1} for the table"},"pics":["t1404","1234"],"plates":[["c1404","c1405","c1411","c1401"],["r1234","r6281007110402","r6281007023122"],["r669568173917","r6215678612453","r12300"],["r27002","r27004","c27043"],["c2201","r6217000332039","r690225101172"],["r6210315023036","r12000800337","r6210311171069"]],"more":["r6001125918229","r27005","c1307"]},{"id":"dinner","on":true,"style":"dinner","tab":{"ar":"عشاء","en":"Dinner"},"ghost":{"ar":"عشاء","en":"Dinner"},"title":{"ar":"عشاء {0} خفيف {1} بعد يوم طويل","en":"A light {0} dinner {1} after a long day"},"pics":["t1407","1255"],"plates":[["c1407","c1403","c1406"],["c1405","c1411","c1408"],["c1215","c1279","c1239"],["c1217","c12129"],["c1255","c1251","c1254"],["c13218","c13167","c13151"]],"more":["c1429","c1410","r10520"]},{"id":"event","on":true,"style":"event","tab":{"ar":"عزومة","en":"Gathering"},"ghost":{"ar":"عزومة","en":"Guests"},"title":{"ar":"عزومة {0} تليق بضيوفك {1} من المقبلات إلى القهوة","en":"A gathering {0} for your guests {1} from bites to coffee"},"pics":["2001","1806"],"plates":[["c1503","c1412","c1541"],["c1402","c1401","c1404"],["c1403","c1407","c1406"],["c1539","c1540","c1541"],["c1806","c1805","c1812"],["c2001","c2003","r10403"]],"more":["c13418","c1405","r100306"]},{"id":"gift","on":true,"style":"gift","tab":{"ar":"ورد وشوكولاتة","en":"Flowers & chocolate"},"ghost":{"ar":"ورد","en":"Bloom"},"title":{"ar":"ضيافة المناسبات {0} ورد {1} وشوكولاتة","en":"Occasion hospitality {0} flowers {1} and chocolate"},"pics":["1502","1541"],"plates":[["c1502","r100211","r100212"],["c1514","r100213","r100306"],["r9555701508580","c1535","c1508"],["c1503"],["c1541","c1540","c1539"],["c2003","c2001","r10403"]],"more":["c13418","c1539","c2001"],"ask":{"on":true,"label":{"ar":"اسألنا عن الورد على واتساب","en":"Ask us about flowers on WhatsApp"},"msg":{"ar":"مرحباً، أريد ورداً مع ضيافة مناسبة. ما المتوفر وكم السعر؟","en":"Hello, I would like flowers with an occasion order. What is available and how much is it?"}}},{"id":"nuts","on":true,"style":"nuts","tab":{"ar":"تسالي السهرة","en":"Night nuts"},"ghost":{"ar":"سهرة","en":"Night"},"title":{"ar":"سهرة {0} وتسالي {1} لآخر الليل","en":"Nuts and seeds {0} for a long {1} night in"},"pics":["1818","1817"],"plates":[["c1806","c1805","c1825"],["c1818","c1802","c1801"],["c1817","r1836","r18410","c1815"],["c1814","r15008","c1827"],["c1809","r15010","c19013"],["c1837","c1834","r100306"]],"more":["r15004","c13403","r12000067204"]}],"base":2}
+{
+ "slides": [
+  {
+   "id": "jars",
+   "arr": "jars",
+   "tint": "pistachio",
+   "link": "shop?c=mezze",
+   "ghost": {
+    "ar": "مونة",
+    "en": "Pantry"
+   },
+   "title": {
+    "ar": "مونة البيت، جاهزة بالمرطبان",
+    "en": "The home pantry, ready in a jar"
+   },
+   "text": {
+    "ar": "مكدوس ولبنة وزيتون بمرطبانات مسارنا. اختر ما تحب ويوصلك إلى باب البيت.",
+    "en": "Makdous, labneh and olives in Masaarna jars. Pick what you like and we bring it to your door."
+   },
+   "btn": {
+    "ar": "تسوّق المونة",
+    "en": "Shop the jars"
+   },
+   "on": true
+  },
+  {
+   "id": "kibbeh",
+   "arr": "kibbeh",
+   "tint": "lemon",
+   "link": "shop?c=meat",
+   "ghost": {
+    "ar": "كبة",
+    "en": "Kibbeh"
+   },
+   "title": {
+    "ar": "كبة وسمبوسك، عليك القلي فقط",
+    "en": "Kibbeh and sambousek, you just fry"
+   },
+   "text": {
+    "ar": "دراويش وطرابلسية ولبنية، وسمبوسك لحمة وجبنة وسبانخ.",
+    "en": "Darawish, Tripoli and labanieh kibbeh, with meat, cheese or spinach sambousek."
+   },
+   "btn": {
+    "ar": "شاهد الجاهز للطبخ",
+    "en": "See ready to cook"
+   },
+   "on": true
+  },
+  {
+   "id": "nuts",
+   "arr": "nuts",
+   "tint": "pink",
+   "link": "shop?c=snacks",
+   "ghost": {
+    "ar": "تسالي",
+    "en": "Nuts"
+   },
+   "title": {
+    "ar": "مكسرات محمّصة بالوزن الذي يناسبك",
+    "en": "Roasted nuts, in the weight you want"
+   },
+   "text": {
+    "ar": "فستق وجوز ولوز وبزر، من 250 غراماً إلى كيلو.",
+    "en": "Pistachios, walnuts, almonds and seeds, from 250 grams to a kilo."
+   },
+   "btn": {
+    "ar": "تسوّق المكسرات",
+    "en": "Shop nuts"
+   },
+   "on": true
+  },
+  {
+   "id": "gift",
+   "arr": "gift",
+   "tint": "dark",
+   "link": "shop?c=home",
+   "ghost": {
+    "ar": "هدية",
+    "en": "Gifts"
+   },
+   "title": {
+    "ar": "هدية من خشب ونحاس",
+    "en": "A gift in wood and copper"
+   },
+   "text": {
+    "ar": "علب موزاييك مشغولة باليد، ومباخر، وركوات قهوة.",
+    "en": "Handmade mosaic boxes, bakhour burners and coffee pots."
+   },
+   "btn": {
+    "ar": "شاهد الهدايا",
+    "en": "See gifts"
+   },
+   "on": true
+  },
+  {
+   "id": "fruits",
+   "v": 2,
+   "tint": "pink",
+   "link": "shop?c=fruits",
+   "ghost": {
+    "ar": "فواكه",
+    "en": "Fruit"
+   },
+   "title": {
+    "ar": "فواكه اليوم، من البطيخ إلى العنب",
+    "en": "Fruit for today, from watermelon to grapes"
+   },
+   "text": {
+    "ar": "برتقال وموز وعنب ورمان، بالوزن الذي يكفي بيتك.",
+    "en": "Oranges, bananas, grapes and pomegranate, in the weight your home needs."
+   },
+   "btn": {
+    "ar": "تسوّق الفواكه",
+    "en": "Shop fruit"
+   },
+   "imgs": [
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/6ac8d69c703fe32a62a485c9.jpg",
+     "100,0,0"
+    ],
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/6ac8d69c703fe32a62a485a8.jpg",
+     "103,0,0"
+    ],
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/6ac8d69e703fe32a62a485e8.jpg",
+     "103,0,0"
+    ]
+   ],
+   "on": true
+  },
+  {
+   "id": "veg",
+   "v": 2,
+   "tint": "pistachio",
+   "link": "shop?c=veg",
+   "ghost": {
+    "ar": "خضار",
+    "en": "Greens"
+   },
+   "title": {
+    "ar": "خضار الطبخة كلها من مكان واحد",
+    "en": "All the vegetables for tonight, in one place"
+   },
+   "text": {
+    "ar": "بندورة وخيار وفليفلة، ومعها باقات البقدونس والنعنع.",
+    "en": "Tomatoes, cucumbers and peppers, with bunches of parsley and mint."
+   },
+   "btn": {
+    "ar": "تسوّق الخضار",
+    "en": "Shop vegetables"
+   },
+   "imgs": [
+    [
+     "https://talabat.dhmedia.io/image/talabat-nv/UAE/aswaaqfv/2598646000000.jpg",
+     "98,0,-2"
+    ],
+    [
+     "https://i.ibb.co/1GgLzkk0/Whats-A-pp-Image-2026-09-24-at-23-31-40.jpg",
+     "103,0,0"
+    ],
+    [
+     "https://i.ibb.co/LzPDL7Lf/Whats-App-Image-2026-09-24-at-23-31-38.jpg",
+     "103,0,0"
+    ]
+   ],
+   "on": true
+  },
+  {
+   "id": "dairy",
+   "v": 2,
+   "tint": "blue",
+   "link": "shop?c=dairy",
+   "ghost": {
+    "ar": "ألبان",
+    "en": "Dairy"
+   },
+   "title": {
+    "ar": "لبنة وحلوم على فطور البيت",
+    "en": "Labneh and halloumi for breakfast at home"
+   },
+   "text": {
+    "ar": "أجبان بالوزن، ولبنة بالأعشاب والزعتر، وحليب ولبن كل يوم.",
+    "en": "Cheese by weight, labneh with herbs and zaatar, milk and laban every day."
+   },
+   "btn": {
+    "ar": "تسوّق الأجبان",
+    "en": "Shop cheese and dairy"
+   },
+   "arr": "dairy",
+   "on": true
+  },
+  {
+   "id": "sweets",
+   "v": 2,
+   "tint": "coffee",
+   "link": "shop?c=sweets",
+   "ghost": {
+    "ar": "حلويات",
+    "en": "Sweets"
+   },
+   "title": {
+    "ar": "حلو القهوة جاهز للضيافة",
+    "en": "Something sweet, ready for guests"
+   },
+   "text": {
+    "ar": "شوكولاتة وبقلاوة ومعمول وبسكويت بالزبدة.",
+    "en": "Chocolates, baklava, maamoul and butter cookies."
+   },
+   "btn": {
+    "ar": "تسوّق الحلويات",
+    "en": "Shop sweets"
+   },
+   "arr": "sweets",
+   "on": true
+  },
+  {
+   "id": "drinks",
+   "v": 2,
+   "tint": "lemon",
+   "link": "shop?c=drinks",
+   "ghost": {
+    "ar": "مشروبات",
+    "en": "Drinks"
+   },
+   "title": {
+    "ar": "بارد من الثلاجة أو ساخن من الركوة",
+    "en": "Cold from the fridge or hot from the pot"
+   },
+   "text": {
+    "ar": "عصائر ومشروبات غازية ومياه، وقهوة تركية وسعودية.",
+    "en": "Juices, soft drinks and water, with Turkish and Saudi coffee."
+   },
+   "btn": {
+    "ar": "تسوّق المشروبات",
+    "en": "Shop drinks"
+   },
+   "imgs": [
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/68664e22ef59b93f8809d2bb.jpg",
+     "92,-1,0"
+    ],
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/68664e27ef59b93f8809d2fa.jpg",
+     "92,-1,0"
+    ],
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/6ad9f4d36356801bab361d01.jpg",
+     "102,0,0"
+    ]
+   ],
+   "on": true
+  },
+  {
+   "id": "spices",
+   "v": 2,
+   "tint": "pistachio",
+   "link": "shop?c=spices",
+   "ghost": {
+    "ar": "زعتر",
+    "en": "Zaatar"
+   },
+   "title": {
+    "ar": "رائحة الزعتر قبل أن يفتح الكيس",
+    "en": "You smell the zaatar before you open the bag"
+   },
+   "text": {
+    "ar": "زعتر فلسطيني، وفليفلة حمراء، وبهارات الكبسة والمقلوبة.",
+    "en": "Palestinian zaatar, red pepper, kabseh and maqluba spices."
+   },
+   "btn": {
+    "ar": "تسوّق البهارات",
+    "en": "Shop spices"
+   },
+   "arr": "spices",
+   "on": true
+  },
+  {
+   "id": "pantry",
+   "v": 2,
+   "tint": "coffee",
+   "link": "shop?c=pantry",
+   "ghost": {
+    "ar": "مؤونة",
+    "en": "Staples"
+   },
+   "title": {
+    "ar": "رف المطبخ لا يفرغ",
+    "en": "A kitchen shelf that never runs out"
+   },
+   "text": {
+    "ar": "دبس رمان وصلصات وبرغل ومعكرونة ومعلبات.",
+    "en": "Pomegranate molasses, sauces, bulgur, pasta and tins."
+   },
+   "btn": {
+    "ar": "تسوّق المؤونة",
+    "en": "Shop the pantry"
+   },
+   "imgs": [
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/6ac8cf6dd893f248313f7d26.jpeg",
+     "103,0,0"
+    ],
+    [
+     "https://images.deliveryhero.io/image/darkstores/nv-global-catalog/ae/d28d334f-f749-4e07-8e33-bf322b3ec1b2.jpg",
+     "100,0,-4"
+    ],
+    [
+     "https://talabat.dhmedia.io/image/talabat-nv/Regional_Images/6253501435022.jpg",
+     "106,3,-3"
+    ]
+   ],
+   "on": true
+  },
+  {
+   "id": "ice",
+   "v": 2,
+   "tint": "pink",
+   "link": "shop?c=ice",
+   "ghost": {
+    "ar": "بوظة",
+    "en": "Ice"
+   },
+   "title": {
+    "ar": "آيس كريم لكل واحد في البيت",
+    "en": "An ice cream for everyone at home"
+   },
+   "text": {
+    "ar": "أكواب وأقماع وعيدان، وآيس كريم عربي.",
+    "en": "Cups, cones and sticks, and Arabic ice cream."
+   },
+   "btn": {
+    "ar": "تسوّق الآيس كريم",
+    "en": "Shop ice cream"
+   },
+   "imgs": [
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/6afe7db2b0053290107907cc.jpeg",
+     "95,0,1"
+    ],
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/6afe7db2b0053290107907cf.jpeg",
+     "110,1,1"
+    ],
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/6afe7db2b0053290107907cd.jpeg",
+     "103,0,2"
+    ]
+   ],
+   "on": true
+  },
+  {
+   "id": "care",
+   "v": 2,
+   "tint": "blue",
+   "link": "shop?c=care",
+   "ghost": {
+    "ar": "نظافة",
+    "en": "Clean"
+   },
+   "title": {
+    "ar": "بيت نظيف وعناية يومية",
+    "en": "A clean home and everyday care"
+   },
+   "text": {
+    "ar": "منظفات وصابون ومعجون أسنان وعناية بالبشرة.",
+    "en": "Cleaners, soap, toothpaste and skin care."
+   },
+   "btn": {
+    "ar": "تسوّق العناية",
+    "en": "Shop care"
+   },
+   "imgs": [
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/69fb28c36132b9812b63ebf9.png",
+     "100,2,2"
+    ],
+    [
+     "https://images.deliveryhero.io/image/darkstores/nv-global-catalog/ae/22b50d35-8e3c-41f1-a3d8-12f9e11bf097.jpg",
+     "94,0,0"
+    ],
+    [
+     "https://talabat.dhmedia.io/image/product-information-management/69b90b6e951c3ce272cb2122.jpg",
+     "90,0,-3"
+    ]
+   ],
+   "on": true
+  }
+ ],
+ "tables": [
+  {
+   "id": "mezze",
+   "on": true,
+   "style": "mezze",
+   "tab": {
+    "ar": "مازة",
+    "en": "Mezze"
+   },
+   "ghost": {
+    "ar": "مازة",
+    "en": "Mezze"
+   },
+   "title": {
+    "ar": "سفرة {0} مازة كاملة {1} بضغطة واحدة",
+    "en": "A full {0} mezze table {1} in one tap"
+   },
+   "pics": [
+    "1254",
+    "1239"
+   ],
+   "plates": [
+    [
+     "c1254",
+     "c1240",
+     "c1255"
+    ],
+    [
+     "c1279",
+     "c1239",
+     "c1245"
+    ],
+    [
+     "r669568173917",
+     "c1212"
+    ],
+    [
+     "c1408",
+     "c1401",
+     "c1407",
+     "c1403"
+    ],
+    [
+     "r12300",
+     "c1215"
+    ],
+    [
+     "c1217",
+     "c1210"
+    ]
+   ],
+   "more": [
+    "r10520",
+    "c1307"
+   ]
+  },
+  {
+   "id": "breakfast",
+   "on": true,
+   "style": "breakfast",
+   "tab": {
+    "ar": "فطور",
+    "en": "Breakfast"
+   },
+   "ghost": {
+    "ar": "فطور",
+    "en": "Breakfast"
+   },
+   "title": {
+    "ar": "فطور {0} على أصوله {1} من اللبنة إلى القهوة",
+    "en": "A proper {0} breakfast {1} from labneh to coffee"
+   },
+   "pics": [
+    "1239",
+    "10520"
+   ],
+   "plates": [
+    [
+     "c1240",
+     "r1234"
+    ],
+    [
+     "r10520",
+     "r6281007031257",
+     "c1211"
+    ],
+    [
+     "c1239",
+     "c1279"
+    ],
+    [
+     "c13156",
+     "c1329"
+    ],
+    [
+     "c13376",
+     "c2402",
+     "c1252"
+    ],
+    [
+     "c2001",
+     "r4796015725439",
+     "r6290360272245"
+    ]
+   ],
+   "more": [
+    "c1252",
+    "r6215000512420",
+    "r10515"
+   ]
+  },
+  {
+   "id": "lunch",
+   "on": true,
+   "style": "lunch",
+   "tab": {
+    "ar": "غداء",
+    "en": "Lunch"
+   },
+   "ghost": {
+    "ar": "غداء",
+    "en": "Lunch"
+   },
+   "title": {
+    "ar": "غداء {0} العائلة {1} جاهز للطاولة",
+    "en": "Family lunch {0} ready {1} for the table"
+   },
+   "pics": [
+    "t1404",
+    "1234"
+   ],
+   "plates": [
+    [
+     "c1404",
+     "c1405",
+     "c1411",
+     "c1401"
+    ],
+    [
+     "r1234",
+     "r6281007110402",
+     "r6281007023122"
+    ],
+    [
+     "r669568173917",
+     "r12300"
+    ],
+    [
+     "r27002",
+     "r27004",
+     "c27043"
+    ],
+    [
+     "c2201",
+     "r6217000332039",
+     "r690225101172"
+    ],
+    [
+     "r6210315023036",
+     "r12000800337",
+     "r6210311171069"
+    ]
+   ],
+   "more": [
+    "r6001125918229",
+    "r27005",
+    "c1307"
+   ]
+  },
+  {
+   "id": "dinner",
+   "on": true,
+   "style": "dinner",
+   "tab": {
+    "ar": "عشاء",
+    "en": "Dinner"
+   },
+   "ghost": {
+    "ar": "عشاء",
+    "en": "Dinner"
+   },
+   "title": {
+    "ar": "عشاء {0} خفيف {1} بعد يوم طويل",
+    "en": "A light {0} dinner {1} after a long day"
+   },
+   "pics": [
+    "t1407",
+    "1255"
+   ],
+   "plates": [
+    [
+     "c1407",
+     "c1403",
+     "c1406"
+    ],
+    [
+     "c1405",
+     "c1411",
+     "c1408"
+    ],
+    [
+     "c1215",
+     "c1279",
+     "c1239"
+    ],
+    [
+     "c1217"
+    ],
+    [
+     "c1255",
+     "c1251",
+     "c1254"
+    ],
+    [
+     "c13218",
+     "c13167",
+     "c13151"
+    ]
+   ],
+   "more": [
+    "c1429",
+    "c1410",
+    "r10520"
+   ]
+  },
+  {
+   "id": "event",
+   "on": true,
+   "style": "event",
+   "tab": {
+    "ar": "عزومة",
+    "en": "Gathering"
+   },
+   "ghost": {
+    "ar": "عزومة",
+    "en": "Guests"
+   },
+   "title": {
+    "ar": "عزومة {0} تليق بضيوفك {1} من المقبلات إلى القهوة",
+    "en": "A gathering {0} for your guests {1} from bites to coffee"
+   },
+   "pics": [
+    "2001",
+    "1806"
+   ],
+   "plates": [
+    [
+     "c1503",
+     "c1412",
+     "c1541"
+    ],
+    [
+     "c1402",
+     "c1401",
+     "c1404"
+    ],
+    [
+     "c1403",
+     "c1407",
+     "c1406"
+    ],
+    [
+     "c1539",
+     "c1540",
+     "c1541"
+    ],
+    [
+     "c1806",
+     "c1805",
+     "c1812"
+    ],
+    [
+     "c2001",
+     "c2003",
+     "r10403"
+    ]
+   ],
+   "more": [
+    "c13418",
+    "c1405",
+    "r100306"
+   ]
+  },
+  {
+   "id": "gift",
+   "on": true,
+   "style": "gift",
+   "tab": {
+    "ar": "ورد وشوكولاتة",
+    "en": "Flowers & chocolate"
+   },
+   "ghost": {
+    "ar": "ورد",
+    "en": "Bloom"
+   },
+   "title": {
+    "ar": "ضيافة المناسبات {0} ورد {1} وشوكولاتة",
+    "en": "Occasion hospitality {0} flowers {1} and chocolate"
+   },
+   "pics": [
+    "1502",
+    "1541"
+   ],
+   "plates": [
+    [
+     "c1502",
+     "r100211",
+     "r100212"
+    ],
+    [
+     "c1514",
+     "r100213",
+     "r100306"
+    ],
+    [
+     "r9555701508580",
+     "c1535",
+     "c1508"
+    ],
+    [
+     "c1503"
+    ],
+    [
+     "c1541",
+     "c1540",
+     "c1539"
+    ],
+    [
+     "c2003",
+     "c2001",
+     "r10403"
+    ]
+   ],
+   "more": [
+    "c13418",
+    "c1539",
+    "c2001"
+   ],
+   "ask": {
+    "on": true,
+    "label": {
+     "ar": "اسألنا عن الورد على واتساب",
+     "en": "Ask us about flowers on WhatsApp"
+    },
+    "msg": {
+     "ar": "مرحباً، أريد ورداً مع ضيافة مناسبة. ما المتوفر وكم السعر؟",
+     "en": "Hello, I would like flowers with an occasion order. What is available and how much is it?"
+    }
+   }
+  },
+  {
+   "id": "nuts",
+   "on": true,
+   "style": "nuts",
+   "tab": {
+    "ar": "تسالي السهرة",
+    "en": "Night nuts"
+   },
+   "ghost": {
+    "ar": "سهرة",
+    "en": "Night"
+   },
+   "title": {
+    "ar": "سهرة {0} وتسالي {1} لآخر الليل",
+    "en": "Nuts and seeds {0} for a long {1} night in"
+   },
+   "pics": [
+    "1818",
+    "1817"
+   ],
+   "plates": [
+    [
+     "c1806",
+     "c1805",
+     "c1825"
+    ],
+    [
+     "c1818",
+     "c1802",
+     "c1801"
+    ],
+    [
+     "c1817",
+     "r1836",
+     "r18410",
+     "c1815"
+    ],
+    [
+     "c1814",
+     "r15008",
+     "c1827"
+    ],
+    [
+     "c1809",
+     "r15010",
+     "c19013"
+    ],
+    [
+     "c1837",
+     "c1834",
+     "r100306"
+    ]
+   ],
+   "more": [
+    "r15004",
+    "c13403",
+    "r12000067204"
+   ]
+  }
+ ],
+ "blocks": [
+  {
+   "id": "hero",
+   "type": "hero",
+   "on": true
+  },
+  {
+   "id": "facts",
+   "type": "facts",
+   "on": true,
+   "items": [
+    {
+     "id": "f1",
+     "icon": "scooter",
+     "title": {
+      "ar": "توصيل مجاني من 50 درهماً",
+      "en": "Free delivery from AED 50"
+     },
+     "text": {
+      "ar": "داخل مدينة تلال، وتحتها 5 دراهم فقط",
+      "en": "In Tilal City, only AED 5 below that"
+     }
+    },
+    {
+     "id": "f2",
+     "icon": "cash",
+     "title": {
+      "ar": "ادفع عند الاستلام",
+      "en": "Pay when it arrives"
+     },
+     "text": {
+      "ar": "نقداً أو بالبطاقة",
+      "en": "Cash or card"
+     }
+    },
+    {
+     "id": "f3",
+     "icon": "clock",
+     "auto": "hours",
+     "title": {
+      "ar": "من 10 صباحاً إلى 12 ليلاً",
+      "en": "10 am to midnight"
+     },
+     "text": {
+      "ar": "كل أيام الأسبوع",
+      "en": "Every day of the week"
+     }
+    },
+    {
+     "id": "f4",
+     "icon": "chat",
+     "auto": "phone",
+     "title": {
+      "ar": "نرد عليك على واتساب",
+      "en": "We answer on WhatsApp"
+     },
+     "text": {
+      "ar": "",
+      "en": ""
+     }
+    }
+   ]
+  },
+  {
+   "id": "flyer",
+   "type": "flyer",
+   "on": true
+  },
+  {
+   "id": "offers",
+   "type": "offers",
+   "on": true
+  },
+  {
+   "id": "cats",
+   "type": "cats",
+   "on": true,
+   "title": {
+    "ar": "",
+    "en": ""
+   },
+   "hide": []
+  },
+  {
+   "id": "shelf",
+   "type": "shelf",
+   "on": true,
+   "count": 8,
+   "ghost": {
+    "ar": "من الرف",
+    "en": "Our shelf"
+   },
+   "title": {
+    "ar": "ابدأ سلتك من هنا",
+    "en": "Start your basket here"
+   },
+   "btn": {
+    "ar": "كل المنتجات",
+    "en": "All products"
+   },
+   "btnOn": true,
+   "link": "shop",
+   "tabs": [
+    {
+     "id": "jars",
+     "on": true,
+     "name": {
+      "ar": "مونة ومازة",
+      "en": "Jars and mezze"
+     },
+     "cat": "mezze",
+     "ids": [
+      "c1252",
+      "c1210",
+      "c1217",
+      "c1239",
+      "c13292",
+      "r669568173917",
+      "c1279",
+      "c1274"
+     ]
+    },
+    {
+     "id": "cook",
+     "on": true,
+     "name": {
+      "ar": "جاهز للطبخ",
+      "en": "Ready to cook"
+     },
+     "cat": "meat",
+     "ids": [
+      "c1408",
+      "c1407",
+      "c1401",
+      "c1411",
+      "c1402",
+      "c1403",
+      "c1406",
+      "c1405"
+     ]
+    },
+    {
+     "id": "nuts",
+     "on": true,
+     "name": {
+      "ar": "مكسرات",
+      "en": "Nuts"
+     },
+     "cat": "snacks",
+     "ids": [
+      "c1806",
+      "c1825",
+      "c1818",
+      "r15004",
+      "r15003",
+      "c1814",
+      "c1816",
+      "c1809"
+     ]
+    },
+    {
+     "id": "fresh",
+     "on": true,
+     "name": {
+      "ar": "فواكه وخضار",
+      "en": "Fruit and vegetables"
+     },
+     "cat": "fruits",
+     "ids": [
+      "c27056",
+      "r27002",
+      "c27018",
+      "r27004",
+      "c27001",
+      "c27021",
+      "r27037",
+      "r27016",
+      "r27010"
+     ]
+    },
+    {
+     "id": "cheese",
+     "on": true,
+     "name": {
+      "ar": "ألبان وأجبان",
+      "en": "Cheese and dairy"
+     },
+     "cat": "dairy",
+     "ids": [
+      "r10520",
+      "c1240",
+      "r6281007120401",
+      "r6281007031233",
+      "r6281007023498",
+      "r6281007063067",
+      "r1234"
+     ]
+    },
+    {
+     "id": "grill",
+     "on": true,
+     "name": {
+      "ar": "لحوم وشواء",
+      "en": "Meat and grill"
+     },
+     "cat": "meat",
+     "ids": [
+      "c17003",
+      "c17010",
+      "r17001",
+      "r17014",
+      "c17008",
+      "r17011",
+      "r17013",
+      "c17004"
+     ]
+    },
+    {
+     "id": "sweet",
+     "on": true,
+     "name": {
+      "ar": "حلويات",
+      "en": "Sweets"
+     },
+     "cat": "sweets",
+     "ids": [
+      "c1502",
+      "c1503",
+      "c1539",
+      "c1541",
+      "r9555701508580",
+      "r100212",
+      "c1540",
+      "c1535",
+      "c1508"
+     ]
+    },
+    {
+     "id": "cold",
+     "on": true,
+     "name": {
+      "ar": "مشروبات وقهوة",
+      "en": "Drinks and coffee"
+     },
+     "cat": "drinks",
+     "ids": [
+      "r6281007070775",
+      "c2001",
+      "r12000067204",
+      "r6281034900366",
+      "c2003",
+      "r6287034100027",
+      "r6281007070720"
+     ]
+    },
+    {
+     "id": "spice",
+     "on": true,
+     "name": {
+      "ar": "بهارات وزعتر",
+      "en": "Spices and zaatar"
+     },
+     "cat": "spices",
+     "ids": [
+      "c13156",
+      "c1869",
+      "r6253501471181",
+      "r6253501470535",
+      "r6253501471174",
+      "c1329",
+      "r6253501470290",
+      "r6223015840070"
+     ]
+    },
+    {
+     "id": "icec",
+     "on": true,
+     "name": {
+      "ar": "آيس كريم",
+      "en": "Ice cream"
+     },
+     "cat": "ice",
+     "ids": []
+    },
+    {
+     "id": "clean",
+     "on": true,
+     "name": {
+      "ar": "عناية وتنظيف",
+      "en": "Care and cleaning"
+     },
+     "cat": "care",
+     "ids": []
+    },
+    {
+     "id": "home",
+     "on": true,
+     "name": {
+      "ar": "هدايا وبيت",
+      "en": "Gifts and home"
+     },
+     "cat": "home",
+     "ids": [
+      "c2122",
+      "c2120",
+      "c2144",
+      "c2121",
+      "c2137",
+      "c2136",
+      "c2138",
+      "c2126"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fresh",
+   "type": "fresh",
+   "on": true,
+   "count": 8,
+   "title": {
+    "ar": "وصل حديثاً",
+    "en": "New arrivals"
+   },
+   "btn": {
+    "ar": "شاهد كل الجديد",
+    "en": "See everything new"
+   },
+   "btnOn": true,
+   "link": "shop?c=new",
+   "ids": []
+  },
+  {
+   "id": "bento",
+   "type": "bento",
+   "on": true,
+   "title": {
+    "ar": "أقسام مختارة",
+    "en": "Featured categories"
+   },
+   "items": [
+    {
+     "id": "b1",
+     "tint": "blue",
+     "link": "shop?c=dairy",
+     "title": {
+      "ar": "أجبان وألبان",
+      "en": "Cheese and dairy"
+     },
+     "text": {
+      "ar": "حلوم ونابلسية ولبنة بالأعشاب",
+      "en": "Halloumi, Nabulsi, herb labneh"
+     },
+     "pics": [
+      "jar-labneh",
+      "halloumi"
+     ]
+    },
+    {
+     "id": "b2",
+     "tint": "coffee",
+     "link": "shop?c=drinks",
+     "title": {
+      "ar": "قهوة وشاي",
+      "en": "Coffee and tea"
+     },
+     "text": {
+      "ar": "تركية وسعودية وبالهيل",
+      "en": "Turkish, Saudi, cardamom"
+     },
+     "pics": [
+      "coffee"
+     ]
+    },
+    {
+     "id": "b3",
+     "tint": "lemon",
+     "link": "shop?c=spices",
+     "title": {
+      "ar": "زعتر وبهارات",
+      "en": "Zaatar and spices"
+     },
+     "text": {
+      "ar": "زعتر فلسطيني وفليفلة حمراء",
+      "en": "Palestinian zaatar, red pepper"
+     },
+     "pics": [
+      "paprika",
+      "zaatar"
+     ]
+    },
+    {
+     "id": "b4",
+     "tint": "pinkd",
+     "link": "shop?c=mezze",
+     "title": {
+      "ar": "مخللات",
+      "en": "Pickles"
+     },
+     "text": {
+      "ar": "لفت وخيار وزيتون بالوزن",
+      "en": "Turnip, cucumber, olives by weight"
+     },
+     "pics": [
+      "turnip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tables",
+   "type": "tables",
+   "on": true,
+   "layout": "fit",
+   "title": {
+    "ar": "جهّز سفرتك",
+    "en": "Build your table"
+   },
+   "text": {
+    "ar": "اختر سفرة، بدّل أي صحن من زر السهمين، ثم أضفها كلها إلى السلة.",
+    "en": "Choose a table, swap any plate with the arrows, then add it all to your basket."
+   }
+  },
+  {
+   "id": "how",
+   "type": "how",
+   "on": true,
+   "title": {
+    "ar": "كيف تطلب",
+    "en": "How to order"
+   },
+   "items": [
+    {
+     "id": "h1",
+     "title": {
+      "ar": "املأ السلة",
+      "en": "Fill your basket"
+     },
+     "text": {
+      "ar": "اختر المنتجات والوزن. ترى المجموع ورسوم التوصيل قبل الإرسال.",
+      "en": "Choose products and weights. You see the total and delivery fee before sending."
+     }
+    },
+    {
+     "id": "h2",
+     "title": {
+      "ar": "أرسلها على واتساب",
+      "en": "Send it on WhatsApp"
+     },
+     "text": {
+      "ar": "زر واحد يكتب الطلب عنك ويفتح محادثة المتجر. لا حساب ولا كلمة سر.",
+      "en": "One button writes the order for you and opens our chat. No account, no password."
+     }
+    },
+    {
+     "id": "h3",
+     "title": {
+      "ar": "استلم وادفع",
+      "en": "Receive and pay"
+     },
+     "text": {
+      "ar": "نؤكد لك المتوفر والوقت، وتدفع عند الباب نقداً أو بالبطاقة.",
+      "en": "We confirm availability and time, and you pay at the door by cash or card."
+     }
+    }
+   ]
+  },
+  {
+   "id": "tips",
+   "type": "tips",
+   "on": true,
+   "ghost": {
+    "ar": "المطبخ",
+    "en": "Kitchen"
+   },
+   "title": {
+    "ar": "من مطبخنا إلى مطبخك",
+    "en": "From our kitchen to yours"
+   }
+  },
+  {
+   "id": "insta",
+   "type": "insta",
+   "on": true,
+   "title": {
+    "ar": "جديدنا على إنستغرام",
+    "en": "New on Instagram"
+   },
+   "items": [
+    {
+     "id": "i1",
+     "pic": "jar-chilli",
+     "tint": "pistachio"
+    },
+    {
+     "id": "i2",
+     "pic": "choc",
+     "tint": "dark"
+    },
+    {
+     "id": "i3",
+     "pic": "chops",
+     "tint": "pink"
+    },
+    {
+     "id": "i4",
+     "pic": "molasses",
+     "tint": "lemon"
+    },
+    {
+     "id": "i5",
+     "pic": "maamoul",
+     "tint": "blue"
+    },
+    {
+     "id": "i6",
+     "pic": "tawook",
+     "tint": "pistachio"
+    }
+   ]
+  },
+  {
+   "id": "join",
+   "type": "join",
+   "on": true,
+   "items": [
+    {
+     "id": "j1",
+     "auto": "community",
+     "tint": "dark",
+     "title": {
+      "ar": "العروض تصلك أولاً على واتساب",
+      "en": "Get offers first on WhatsApp"
+     },
+     "text": {
+      "ar": "انضم إلى مجتمع مسارنا لتعرف عروض الأسبوع وما وصل حديثاً.",
+      "en": "Join the Masaarna community for weekly offers and new arrivals."
+     },
+     "btn": {
+      "ar": "انضم إلى المجتمع",
+      "en": "Join the community"
+     }
+    },
+    {
+     "id": "j2",
+     "auto": "review",
+     "tint": "pistachio",
+     "title": {
+      "ar": "جرّبت مسارنا؟",
+      "en": "Tried Masaarna?"
+     },
+     "text": {
+      "ar": "رأيك على جوجل يساعد جيراننا ويساعدنا نتحسن.",
+      "en": "Your Google review helps neighbours and helps us improve."
+     },
+     "btn": {
+      "ar": "اكتب تقييماً على جوجل",
+      "en": "Write a Google review"
+     }
+    }
+   ]
+  }
+ ],
+ "menu": [
+  {
+   "id": "tables",
+   "on": true,
+   "top": true,
+   "color": "#F4C6D6",
+   "title": {
+    "ar": "جهّز سفرتك",
+    "en": "Build your table"
+   },
+   "text": {
+    "ar": "{n} سفرات جاهزة، اختر واطلب",
+    "en": "{n} ready tables, pick one and order"
+   }
+  },
+  {
+   "id": "community",
+   "on": true,
+   "top": false,
+   "color": "#14793C",
+   "title": {
+    "ar": "انضم إلى المجتمع",
+    "en": "Join the community"
+   },
+   "text": {
+    "ar": "عروض الأسبوع أولاً على واتساب",
+    "en": "Weekly offers first, on WhatsApp"
+   }
+  },
+  {
+   "id": "app",
+   "on": true,
+   "top": false,
+   "color": "#F6DE82",
+   "title": {
+    "ar": "ثبّت مسارنا على شاشتك",
+    "en": "Add Masaarna to your screen"
+   },
+   "text": {
+    "ar": "يفتح بضغطة، كأي تطبيق",
+    "en": "Opens in one tap, like an app"
+   }
+  }
+ ],
+ "foot": {
+  "text": {
+   "ar": "سوبرماركت في مدينة تلال بالشارقة: مونة وأجبان ولحوم وكل ما يلزم البيت.",
+   "en": "A supermarket in Tilal City, Sharjah: jars, cheese, meat and everything the house needs."
+  },
+  "join": {
+   "on": true,
+   "label": {
+    "ar": "انضم إلى المجتمع",
+    "en": "Join the community"
+   }
+  }
+ },
+ "base": 3
+}

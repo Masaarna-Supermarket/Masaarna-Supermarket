@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## v1.18.0 (1 Jan 2027)
+- Website home page > Page blocks (D-63): every block can be moved, hidden, edited, copied; new blocks can be added (products row, picture banner, boxes, tabs with products). The same buttons are on the blocks inside the preview.
+- "Start your basket here": number of products, button, tabs and their products. New arrivals, category row, quick facts, featured boxes, steps, Instagram photos, community and review: all editable.
+- Tables block: made to fit one screen on every device; the older look is one press away.
+- Side menu and footer tab: coloured cards for the tables, the WhatsApp community and "Add to your screen", plus your own cards; footer text and community button.
+
 ## v1.17.0 (1 Jan 2027)
 - Offers > Sections now drives the offers page of masaarnasupermarket.ae and the home page (D-62): "Today's deals", "1 AED deals", "Under 5 AED", "Big discounts" and any section you add. New rules: ends within N days, one category, every offer. Any section also takes products by hand. Section picture, "hide it while it is empty", and a product list inside each section.
 - Page look: title, text and picture of the offers page. Saving it can no longer overwrite a newer flyer.

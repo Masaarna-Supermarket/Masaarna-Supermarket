@@ -98,7 +98,13 @@ export type Staff = { id: string; name: string; pin: string; perms: Perm[]; acti
 // Home page of masaarnasupermarket.ae (D-58)
 export type SiteSlide = { id: string; on: boolean; tint: string; arr?: string; pic?: string; image?: string; full?: boolean; imgs?: (string | string[])[]; v?: number; link: string; title: Bi; text: Bi; btn: Bi; ghost: Bi };
 export type SiteTable = { id: string; on: boolean; style: string; tab: Bi; ghost: Bi; title: Bi; pics?: string[]; plates: string[][]; more: string[]; ask?: { on: boolean; label: Bi; msg: Bi } };
-export type SiteHome = { slides: SiteSlide[]; tables: SiteTable[]; base?: number };
+/** home page blocks (D-63): order = order on the page. Fields depend on the type, see home-blocks.tsx and masaarna-website/src/render.js */
+export type SiteItem = { id: string; on?: boolean; auto?: string; icon?: string; title?: Bi; text?: Bi; btn?: Bi; link?: string; image?: string; pic?: string; pics?: string[]; tint?: string };
+export type SiteShelfTab = { id: string; on?: boolean; name: Bi; cat?: string; ids: string[] };
+export type SiteBlock = { id: string; type: "hero" | "facts" | "flyer" | "offers" | "cats" | "shelf" | "fresh" | "bento" | "tables" | "how" | "tips" | "insta" | "join" | "products" | "picture"; on?: boolean; title?: Bi; ghost?: Bi; text?: Bi; btn?: Bi; btnOn?: boolean; link?: string; count?: number; ids?: string[]; cat?: string; cats?: string[]; hide?: string[]; tabs?: SiteShelfTab[]; items?: SiteItem[]; layout?: "fit" | "classic"; tint?: string; image?: string; full?: boolean };
+export type SiteMenuCard = { id: string; on: boolean; top?: boolean; color: string; title: Bi; text: Bi; link?: string; image?: string };
+export type SiteFoot = { text: Bi; join: { on?: boolean; label: Bi } };
+export type SiteHome = { slides: SiteSlide[]; tables: SiteTable[]; blocks?: SiteBlock[]; menu?: SiteMenuCard[]; foot?: SiteFoot; base?: number };
 export type Settings = {
   home?: SiteHome;
   storeName: Bi; address: Bi; hours: Bi; phone: string; whatsapp: string; email: string;

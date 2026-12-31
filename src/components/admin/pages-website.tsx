@@ -11,20 +11,22 @@ import original from "@/data/site-home.json";
 import { MediaInput } from "../media/MediaLibrary";
 import { Btn, Modal, Panel, Switch, Tag, inputCls, useAdmin, useConfirm } from "./kit";
 import { cn, money, pickT } from "./util";
+import { BlocksTab, MenuTab, blockProblems, mergeBlocks } from "./home-blocks";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://masaarnasupermarket.ae";
 const ORIGINAL = original as unknown as SiteHome;
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const blank = (): Bi => ({ en: "", ar: "" });
 const clean = (b?: Bi): Bi => ({ en: (b?.en || "").replace(/\s*\{[01]\}\s*/g, " ").trim(), ar: (b?.ar || "").replace(/\s*\{[01]\}\s*/g, " ").trim() });
-const COLORS: [string, string, string][] = [["pistachio", "#D5E2A8", "Green"], ["lemon", "#F6DE82", "Yellow"], ["pink", "#F4C6D6", "Pink"], ["blue", "#D9E8EC", "Light blue"], ["coffee", "#E3D3C0", "Coffee"], ["dark", "#2C361F", "Dark olive"]];
+export const COLORS: [string, string, string][] = [["pistachio", "#D5E2A8", "Green"], ["lemon", "#F6DE82", "Yellow"], ["pink", "#F4C6D6", "Pink"], ["blue", "#D9E8EC", "Light blue"], ["coffee", "#E3D3C0", "Coffee"], ["dark", "#2C361F", "Dark olive"]];
 const STYLES: [string, string, string][] = [["mezze", "#F4DCE6", "Pink tablecloth"], ["breakfast", "#F6DE82", "Morning sun"], ["lunch", "#C9DB92", "Green picnic"], ["dinner", "#35432A", "Candle light"], ["event", "#B01A5E", "Party"], ["gift", "#FBE4EA", "Flowers"], ["nuts", "#1E2547", "Night sky"]];
 const ARR: [string, string[]][] = [["jars", ["jar-olive", "jar-makdous"]], ["kibbeh", ["sambousek2", "kibbeh"]], ["nuts", ["walnut", "pistachio"]], ["gift", ["mosaic", "pot"]], ["dairy", ["jar-herbs", "halloumi"]], ["sweets", ["choc", "maamoul"]], ["spices", ["paprika", "zaatar"]]];
-const PICS = ["jar-olive", "jar-herbs", "jar-makdous", "jar-chilli", "jar-black", "jar-labneh", "labnehballs", "halloumi", "hummus", "olives", "turnip", "cucumber", "kibbeh", "sambousek2", "chops", "tawook", "walnut", "pistachio", "coffee", "pot", "mosaic", "burner", "choc", "maamoul", "molasses", "paprika", "zaatar"];
-const LINKS: [string, string][] = [["shop", "All products"], ["shop?c=sale", "Offers"], ["shop?c=fruits", "Fruit"], ["shop?c=veg", "Vegetables and herbs"], ["shop?c=dairy", "Dairy and cheese"], ["shop?c=meat", "Meat and ready to cook"], ["shop?c=mezze", "Pickles and olives"], ["shop?c=sweets", "Sweets and bakery"], ["shop?c=snacks", "Nuts and snacks"], ["shop?c=pantry", "Pantry"], ["shop?c=spices", "Spices and zaatar"], ["shop?c=drinks", "Drinks and coffee"], ["shop?c=home", "Home and gifts"], ["shop?c=ice", "Ice cream"], ["shop?c=care", "Care and cleaning"], ["shop?c=new", "New arrivals"], ["delivery", "Delivery and payment"], ["contact", "Visit us"]];
+export const PICS = ["jar-olive", "jar-herbs", "jar-makdous", "jar-chilli", "jar-black", "jar-labneh", "labnehballs", "halloumi", "hummus", "olives", "turnip", "cucumber", "kibbeh", "sambousek2", "chops", "tawook", "walnut", "pistachio", "coffee", "pot", "mosaic", "burner", "choc", "maamoul", "molasses", "paprika", "zaatar"];
+export const LINKS: [string, string][] = [["shop", "All products"], ["offers", "The offers page"], ["#tables", "Your tables"], ["shop?c=sale", "Offers"], ["shop?c=fruits", "Fruit"], ["shop?c=veg", "Vegetables and herbs"], ["shop?c=dairy", "Dairy and cheese"], ["shop?c=meat", "Meat and ready to cook"], ["shop?c=mezze", "Pickles and olives"], ["shop?c=sweets", "Sweets and bakery"], ["shop?c=snacks", "Nuts and snacks"], ["shop?c=pantry", "Pantry"], ["shop?c=spices", "Spices and zaatar"], ["shop?c=drinks", "Drinks and coffee"], ["shop?c=home", "Home and gifts"], ["shop?c=ice", "Ice cream"], ["shop?c=care", "Care and cleaning"], ["shop?c=new", "New arrivals"], ["delivery", "Delivery and payment"], ["tips", "Kitchen guides"], ["contact", "Visit us"]];
 const PLATE = ["Middle plate", "Top left", "Top right", "Bottom left", "Bottom right", "Bottom middle"];
-const img = (n: string) => `${SITE_URL}/img/h/${n}.webp`;
-type Show = { slide?: string; table?: string; jump?: boolean };
+export const img = (n: string) => `${SITE_URL}/img/h/${n}.webp`;
+type Show = { slide?: string; table?: string; block?: string; menu?: boolean; foot?: boolean; jump?: boolean };
+type Part = "blocks" | "slides" | "tables" | "menu";
 
 /** What stops a save, in plain words. Empty = fine. */
 export function homeProblems(h: SiteHome, A: (s: string) => string): string[] {
@@ -34,22 +36,22 @@ export function homeProblems(h: SiteHome, A: (s: string) => string): string[] {
     if (s.on && s.link && !LINKS.some(([l]) => l === s.link) && !/^https:\/\/\S+$/.test(s.link)) out.push(`${A("Banner")} ${i + 1}: ${A("the link must start with https://")}`); });
   h.tables.forEach((t) => { if (!t.on) return; if (!name(t.tab) || !name(t.title)) out.push(`${name(t.tab) || A("New table")}: ${A("write the tab name and the heading.")}`);
     if (t.plates.filter((p) => p.length).length < 3) out.push(`${name(t.tab) || A("New table")}: ${A("choose products for at least 3 plates.")}`); });
-  return out;
+  return [...out, ...blockProblems(h, A)];
 }
 
-function BiInput({ label, value, onChange, area, testid }: { label: string; value?: Bi; onChange: (v: Bi) => void; area?: boolean; testid?: string }) {
+export function BiInput({ label, value, onChange, area, testid }: { label: string; value?: Bi; onChange: (v: Bi) => void; area?: boolean; testid?: string }) {
   const { A } = useAdmin(); const v = value || blank(); const El = area ? "textarea" : "input";
   return (<div className="grid gap-2 sm:grid-cols-2">{(["ar", "en"] as const).map((l) => (<label key={l} className="grid gap-1"><span className="text-sm font-semibold">{A(label)} ({l === "en" ? "English" : "عربي"})</span>
     <El dir={l === "ar" ? "rtl" : "ltr"} rows={area ? 2 : undefined} className={inputCls} value={v[l] || ""} onChange={(e) => onChange({ ...v, [l]: e.target.value })} data-testid={testid && `${testid}-${l}`} /></label>))}</div>);
 }
-function Swatches({ label, items, value, onChange, testid }: { label: string; items: [string, string, string][]; value: string; onChange: (v: string) => void; testid: string }) {
+export function Swatches({ label, items, value, onChange, testid }: { label: string; items: [string, string, string][]; value: string; onChange: (v: string) => void; testid: string }) {
   const { A } = useAdmin();
   return (<div className="grid gap-1"><span className="text-sm font-semibold">{A(label)}</span><div className="flex flex-wrap gap-1.5" role="group">{items.map(([k, c, n]) => (
     <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} data-testid={`${testid}-${k}`} className={cn("flex min-h-9 items-center gap-2 rounded-full border-2 px-2.5 text-sm", value === k ? "border-brand-600 bg-brand-50 font-bold" : "border-line bg-white")}>
       <i className="size-5 rounded-full border border-black/10" style={{ background: c }} />{A(n)}</button>))}</div></div>);
 }
 /** Ordered product list with search. The first one in stock is what customers see. */
-function ProductList({ ids, onChange, testid, noSearch }: { ids: string[]; onChange: (v: string[]) => void; testid: string; noSearch?: boolean }) {
+export function ProductList({ ids, onChange, testid, noSearch }: { ids: string[]; onChange: (v: string[]) => void; testid: string; noSearch?: boolean }) {
   const { lang, A } = useAdmin(); const products = useShop((s) => s.products); const [q, setQ] = useState("");
   const by = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const found = q.trim().length < 2 ? [] : products.filter((p) => p.active && !p.age18 && !ids.includes(p.id) && [p.name.en, p.name.ar, p.brand, p.code, p.barcode].join(" ").toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0)).slice(0, 8);
@@ -142,6 +144,9 @@ export function oneLanguageOnly(now: SiteHome, was: SiteHome, A: (s: string) => 
   const out: string[] = [], F: [string, string][] = [["title", "Title"], ["text", "Text"], ["btn", "Button"], ["tab", "Tab name"], ["ghost", "Big word"]];
   for (const part of ["slides", "tables"] as const) for (const x of now[part]) { const o = (was[part] as { id: string }[]).find((y) => y.id === x.id) as unknown as Record<string, Bi> | undefined, n = x as unknown as Record<string, Bi>; if (!o) continue;
     for (const [k, l] of F) { const a = clean(o[k]), b = clean(n[k]); if (!o[k] && !n[k]) continue; const en = a.en !== b.en, ar = a.ar !== b.ar; if (en !== ar) out.push(`${clean((n.tab || n.title) as Bi).ar || clean((n.tab || n.title) as Bi).en}: ${A(l)} → ${A(en ? "changed in English only" : "changed in Arabic only")}`); } }
+  const flat = (h: SiteHome) => { const m = new Map<string, Bi>(), put = (k: string, b?: Bi) => { if (b) m.set(k, b); }; for (const b of h.blocks || []) { put(b.id + "|title", b.title); put(b.id + "|text", b.text); put(b.id + "|btn", b.btn); for (const x of b.items || []) { put(b.id + x.id + "|title", x.title); put(b.id + x.id + "|text", x.text); put(b.id + x.id + "|btn", x.btn); } for (const t of b.tabs || []) put(b.id + t.id + "|tab", t.name); }
+    for (const x of h.menu || []) { put("m" + x.id + "|title", x.title); put("m" + x.id + "|text", x.text); } if (h.foot) { put("f|text", h.foot.text); put("f|btn", h.foot.join.label); } return m; };
+  const a = flat(was), L: Record<string, string> = Object.fromEntries(F); for (const [k, v] of flat(now)) { const o = a.get(k); if (!o) continue; const en = clean(o).en !== clean(v).en, ar = clean(o).ar !== clean(v).ar; if (en !== ar) out.push(`${clean(v).ar || clean(v).en}: ${A(L[k.split("|")[1]])} → ${A(en ? "changed in English only" : "changed in Arabic only")}`); }
   return out;
 }
 
@@ -169,26 +174,31 @@ export function WebsitePage() {
 const withNew = (h: SiteHome) => ((h.base || 1) < 2 ? [...h.slides, ...ORIGINAL.slides.filter((s) => s.v === 2 && !h.slides.some((x) => x.id === s.id))] : h.slides);
 function Editor({ lang }: { lang: "ar" | "en" }) {
   const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
-  const saved = useMemo<SiteHome>(() => { const h = shop.settings.home; return clone(h?.slides?.length ? { slides: withNew(h), tables: h.tables || ORIGINAL.tables, base: 2 } : ORIGINAL); }, [shop.settings.home]);
+  const saved = useMemo<SiteHome>(() => { const h = shop.settings.home; return clone(h?.slides?.length ? { slides: withNew(h), tables: h.tables || ORIGINAL.tables, blocks: mergeBlocks(h.blocks, ORIGINAL.blocks!), menu: h.menu || ORIGINAL.menu, foot: h.foot || ORIGINAL.foot, base: 3 } : { ...ORIGINAL, ...(h?.blocks ? { blocks: mergeBlocks(h.blocks, ORIGINAL.blocks!), menu: h.menu || ORIGINAL.menu, foot: h.foot || ORIGINAL.foot } : {}) }); }, [shop.settings.home]);
   const [plate, setPlate] = useState<{ t: string; i: number } | null>(null);
-  const [h, setH] = useState<SiteHome>(saved), [open, setOpen] = useState(""), [part, setPart] = useState<"slides" | "tables">("slides"), [busy, setBusy] = useState(false);
+  const [h, setH] = useState<SiteHome>(saved), [open, setOpen] = useState(""), [part, setPart] = useState<Part>("blocks"), [focus, setFocus] = useState({ id: "", n: 0 }), [busy, setBusy] = useState(false);
   const [device, setDevice] = useState<"phone" | "desktop">("phone"), [plang, setPlang] = useState(lang), [seen, setSeen] = useState(false), [pv, setPv] = useState(false);
   const dirty = JSON.stringify(h) !== JSON.stringify(saved), problems = homeProblems(h, A);
   const frame = useRef<HTMLIFrameElement>(null), cur = useRef({ h, show: {} as Show });
   const send = useCallback((jump?: boolean) => { frame.current?.contentWindow?.postMessage({ type: "masaarna-home", home: cur.current.h, show: { ...cur.current.show, jump } }, new URL(SITE_URL).origin); }, []);
-  useEffect(() => { cur.current = { h, show: open ? (part === "slides" ? { slide: open } : { table: open }) : {} }; const t = setTimeout(() => send(false), 250); return () => clearTimeout(t); }, [h, open, part, send]);
+  useEffect(() => { cur.current = { h, show: part === "menu" ? { menu: open !== "foot", foot: open === "foot" } : open ? (part === "slides" ? { slide: open } : part === "tables" ? { table: open } : { block: open }) : {} }; const t = setTimeout(() => send(false), 250); return () => clearTimeout(t); }, [h, open, part, send]);
   useEffect(() => { send(true); }, [open, part, send]);
+  useEffect(() => { if (!focus.id) return; const t = setTimeout(() => frame.current?.contentWindow?.postMessage({ type: "masaarna-home", home: cur.current.h, show: { block: focus.id, jump: true } }, new URL(SITE_URL).origin), 300); return () => clearTimeout(t); }, [focus]);
   useEffect(() => { const f = (e: MessageEvent) => { if (e.origin !== new URL(SITE_URL).origin) return; const d = e.data || {}; if (d.type === "masaarna-ready") { setSeen(true); send(true); }
       if (d.type !== "masaarna-edit") return; // a press inside the preview edits the draft
+      if (d.part === "menu") { setPart("menu"); setOpen(""); return; }
+      if (d.block && d.act) { const id = String(d.block), act = String(d.act), near = String(d.near || ""); setPart("blocks");
+        if (act === "edit") return void setOpen(id); if (act === "hide") { setH((o) => ({ ...o, blocks: o.blocks!.map((b) => (b.id === id ? { ...b, on: false } : b)) })); return; }
+        if (near) { setH((o) => { const me = o.blocks!.find((b) => b.id === id), l = o.blocks!.filter((b) => b.id !== id), j = l.findIndex((b) => b.id === near); if (!me || j < 0) return o; l.splice(act === "up" ? j : j + 1, 0, me); return { ...o, blocks: l }; }); setFocus((f) => ({ id, n: f.n + 1 })); } return; }
       if (d.slide) { setPart("slides"); setOpen(String(d.slide)); return; }
       const i = Number(d.plate), t = cur.current.h.tables.find((x) => x.id === d.table); if (!t || !(i >= 0 && i < 6)) return; setPart("tables"); setOpen(t.id);
       if (d.next) setH((o) => ({ ...o, tables: o.tables.map((x) => (x.id === t.id ? { ...x, plates: Array.from({ length: 6 }, (_, n) => (n === i ? nextOption(x.plates[n] || [], useShop.getState().products) : x.plates[n] || [])) } : x)) })); else setPlate({ t: t.id, i }); }; addEventListener("message", f); return () => removeEventListener("message", f); }, [send]);
   useEffect(() => { if (!dirty) return; const f = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener("beforeunload", f); return () => removeEventListener("beforeunload", f); }, [dirty]);
-  const list = h[part] as { id: string; on: boolean }[];
-  const setList = (v: unknown[]) => setH({ ...h, [part]: v } as SiteHome);
+  const lp = part === "tables" ? "tables" : "slides", list = h[lp] as { id: string; on: boolean }[];
+  const setList = (v: unknown[]) => setH({ ...h, [lp]: v } as SiteHome);
   const patch = (id: string, p: object) => setList(list.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const move = (i: number, d: number) => { const a = [...list], j = i + d; [a[i], a[j]] = [a[j], a[i]]; setList(a); };
-  const orig = (id: string) => (ORIGINAL[part] as { id: string }[]).find((x) => x.id === id);
+  const orig = (id: string) => (ORIGINAL[lp] as { id: string }[]).find((x) => x.id === id);
   const addNew = () => { const id = part[0] + Date.now().toString(36);
     setList([...list, part === "slides" ? { id, on: true, tint: "blue", arr: "", pic: "jar-olive", link: "shop", title: blank(), text: blank(), btn: { ar: "تسوّق الآن", en: "Shop now" }, ghost: blank() } : { id, on: true, style: "mezze", tab: blank(), ghost: blank(), title: blank(), pics: [], plates: [[], [], [], [], [], []], more: [] }]); setOpen(id); };
   const save = async () => { if (problems.length) return void toast.error(problems[0], { duration: 6000 });
@@ -198,19 +208,21 @@ function Editor({ lang }: { lang: "ar" | "en" }) {
   const inStock = (t: SiteTable) => t.plates.filter((p) => p.some((id) => sells(shop.products, id))).length;
   const W = device === "phone" ? 390 : 1280, H = device === "phone" ? 780 : 900, K = device === "phone" ? 0.86 : 0.3;
   return (<div className="pb-24">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h1 className="text-2xl font-extrabold">{A("Website home page")}</h1><p className="text-sm text-muted">{A("The banners and tables on masaarnasupermarket.ae. Products are the same on both pages; only the words are written in Arabic and in English.")}</p></div>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h1 className="text-2xl font-extrabold">{A("Website home page")}</h1><p className="text-sm text-muted">{A("Every block, banner and table of masaarnasupermarket.ae. Products are the same on both pages; only the words are written in Arabic and in English.")}</p></div>
       <a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}?fresh`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm font-bold text-brand-700 underline"><ExternalLink className="size-4" />{A("Open the website")}</a></div>
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
       <Panel className="mb-0">
-        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist">{(["slides", "tables"] as const).map((k) => (<button key={k} role="tab" aria-selected={part === k} onClick={() => { setPart(k); setOpen(""); }} data-testid={`hp-${k}`} className={cn("min-h-10 rounded-full px-4 font-bold", part === k ? "bg-brand-600 text-white" : "bg-cream")}>{A(k === "slides" ? "Banners" : "Tables")} <small>({h[k].filter((x) => x.on).length})</small></button>))}
-          <Btn type="button" variant="ghost" className="ms-auto" onClick={addNew} disabled={list.length >= (part === "slides" ? 14 : 10)} data-testid="hp-add"><Plus className="size-4" />{A(part === "slides" ? "Add banner" : "Add table")}</Btn></div>
-        <div className="grid gap-2.5">{list.map((x, i) => { const s = x as SiteSlide, t = x as SiteTable, sl = part === "slides", o = orig(x.id), n = sl ? 0 : inStock(t);
+        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist">{(["blocks", "slides", "tables", "menu"] as const).map((k) => (<button key={k} role="tab" aria-selected={part === k} onClick={() => { setPart(k); setOpen(""); }} data-testid={`hp-${k}`} className={cn("min-h-10 rounded-full px-4 font-bold", part === k ? "bg-brand-600 text-white" : "bg-cream")}>{A(k === "slides" ? "Banners" : k === "tables" ? "Tables" : k === "blocks" ? "Page blocks" : "Side menu and footer")} {k !== "menu" && <small>({(h[k] || []).filter((x) => x.on !== false).length})</small>}</button>))}
+          {(part === "slides" || part === "tables") && <Btn type="button" variant="ghost" className="ms-auto" onClick={addNew} disabled={list.length >= (part === "slides" ? 14 : 10)} data-testid="hp-add"><Plus className="size-4" />{A(part === "slides" ? "Add banner" : "Add table")}</Btn>}</div>
+        {part === "blocks" && <BlocksTab blocks={h.blocks || []} orig={ORIGINAL.blocks!} open={open} setOpen={setOpen} onChange={(blocks, f) => { setH((o) => ({ ...o, blocks })); if (f) setFocus((x) => ({ id: f, n: x.n + 1 })); }} go={(p) => { setPart(p); setOpen(""); }} />}
+        {part === "menu" && <MenuTab menu={h.menu || []} foot={h.foot!} onMenu={(menu) => setH((o) => ({ ...o, menu }))} onFoot={(foot) => { setH((o) => ({ ...o, foot })); if (open !== "foot") setOpen("foot"); }} />}
+        {(part === "slides" || part === "tables") && <div className="grid gap-2.5">{list.map((x, i) => { const s = x as SiteSlide, t = x as SiteTable, sl = part === "slides", o = orig(x.id), n = sl ? 0 : inStock(t);
           return (<Row key={x.id} testid={`hp-${x.id}`} title={pickT(lang, clean(sl ? s.title : t.tab)) || A(sl ? "New banner" : "New table")} color={sl ? COLORS.find((c) => c[0] === s.tint)?.[1] || "#eee" : STYLES.find((c) => c[0] === t.style)?.[1] || "#eee"}
             sub={sl ? pickT(lang, s.text || blank()).slice(0, 60) : <span className={cn(n < 6 && "font-bold text-bad")}>{n}/6 {A("plates in stock")}</span>} on={x.on} open={open === x.id} first={!i} last={i === list.length - 1}
             onOpen={() => setOpen(open === x.id ? "" : x.id)} onOn={(on) => patch(x.id, { on })} onMove={(d) => move(i, d)} onCopy={() => { const c = { ...clone(x), id: part[0] + Date.now().toString(36) }; const a = [...list]; a.splice(i + 1, 0, c); if (a.length <= (part === "slides" ? 14 : 10)) { setList(a); setOpen(c.id); } }}
             onReset={o ? async () => { if (await ask("Replace your changes with the original?")) setList(list.map((y) => (y.id === x.id ? clone(o) : y))); } : undefined}
             onDelete={o ? undefined : async () => { if (await ask("Delete this from the home page?")) { setList(list.filter((y) => y.id !== x.id)); setOpen(""); } }}>
-            {sl ? <SlideForm s={s} set={(p) => patch(x.id, p)} /> : <TableForm t={t} set={(p) => patch(x.id, p)} pick={(n) => setPlate({ t: x.id, i: n })} />}</Row>); })}</div>
+            {sl ? <SlideForm s={s} set={(p) => patch(x.id, p)} /> : <TableForm t={t} set={(p) => patch(x.id, p)} pick={(n) => setPlate({ t: x.id, i: n })} />}</Row>); })}</div>}
       </Panel>
       <div className="lg:sticky lg:top-20"><Btn type="button" variant="ghost" className="mb-2 w-full lg:hidden" onClick={() => setPv(!pv)}>{A(pv ? "Hide preview" : "Show preview")}</Btn>
         <div className={cn(!pv && "max-lg:hidden")}><div className="mb-2 flex items-center gap-1.5 text-sm"><b className="flex-1">{A("Preview")}</b>
@@ -218,7 +230,7 @@ function Editor({ lang }: { lang: "ar" | "en" }) {
           <button type="button" className="min-h-9 rounded-full bg-white px-3 font-bold" onClick={() => { setSeen(false); setPlang(plang === "ar" ? "en" : "ar"); }} data-testid="pv-lang">{plang === "ar" ? "English" : "عربي"}</button></div>
           <div dir="ltr" className="relative overflow-hidden rounded-3xl border-4 border-ink bg-white" style={{ width: W * K + 8, height: H * K + 8, maxWidth: "100%" }}>{!seen && <p className="absolute inset-0 grid place-items-center text-sm text-muted">{A("Loading the preview…")}</p>}
             <iframe ref={frame} title={A("Preview")} src={`${SITE_URL}/${plang === "en" ? "en/" : ""}?preview`} data-testid="pv-frame" className="origin-top-left border-0" style={{ width: W, height: H, transform: `scale(${K})` }} /></div>
-          <small className="mt-1 block max-w-[21rem] text-muted">{A("Press a plate or its arrows here to change it. Only you see this until you press Save.")}</small></div></div>
+          <small className="mt-1 block max-w-[21rem] text-muted">{A("Press any block here to edit it, or its arrows to move it. Only you see this until you press Save.")}</small></div></div>
     </div>
     <div className={cn("fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-3 border-t p-3 shadow-2xl backdrop-blur", dirty ? "border-warn bg-[#fff4e5]/95" : "border-line bg-white/95")} data-testid="hp-bar"><b className={cn("text-sm", dirty && problems.length > 0 ? "text-bad" : !dirty && "text-good")} data-testid="hp-state">{dirty ? problems[0] || A("Not saved yet. Press Save to put it on the website.") : `✓ ${A("Everything is saved")}`}</b>
       {dirty && <Btn type="button" variant="ghost" className="min-h-11" onClick={async () => { if (await ask("Undo all changes since the last save?")) { setH(saved); setOpen(""); } }} data-testid="hp-undo">{A("Undo")}</Btn>}
