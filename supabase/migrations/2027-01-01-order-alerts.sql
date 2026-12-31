@@ -18,7 +18,7 @@ declare h text;
 begin
   select hook into h from push_config where id = 1;
   perform net.http_post(url := 'https://ekvoiwdrfomvlvljowdr.supabase.co/functions/v1/order-alert',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-hook', h), body := jsonb_build_object('action', 'order', 'id', p_id, 'again', p_again));
+    headers := jsonb_build_object('Content-Type', 'application/json', 'apikey', 'sb_publishable_YuwRdi1OyhcYKHbyW0Hftw_eL72hSTE', 'x-hook', h), body := jsonb_build_object('action', 'order', 'id', p_id, 'again', p_again));
 exception when others then null; -- a notification problem must never stop an order
 end $$;
 revoke execute on function private.alert_order(text, boolean) from public, anon, authenticated;

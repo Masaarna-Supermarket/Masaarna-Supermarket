@@ -1,6 +1,6 @@
 // Supabase Edge Function: order-alert (D-60) — a notification on staff phones for every new order, even when the admin is closed.
-// Deploy: Supabase dashboard → Edge Functions → Deploy a new function → name "order-alert" → paste this file → switch OFF "Verify JWT"
-// (the function checks the caller itself: staff by their sign-in, the database by a secret it made).
+// Deploy: Supabase dashboard → Edge Functions → Deploy a new function → name "order-alert" → paste this file. "Verify JWT" can stay on.
+// The function checks the caller itself: staff by their sign-in, the database by a secret it made.
 // No keys to copy: the push keys are made here on first use and stay in the table push_config, which nobody can read from outside.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
