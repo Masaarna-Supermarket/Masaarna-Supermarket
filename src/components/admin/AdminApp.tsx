@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Boxes, ClipboardList, Cog, CreditCard, FileText, FolderTree, History, Megaphone, Plug, Truck, Users, UserCog, Zap, Menu, LogOut, Palette, Globe, ExternalLink, Images, SlidersHorizontal, BadgePercent, ShoppingBag, Settings2, ChevronDown, PanelLeftClose, PanelLeftOpen, Search, LayoutDashboard } from "lucide-react";
-import { toast, Toaster } from "sonner";
+import { BarChart3, Boxes, ClipboardList, Cog, CreditCard, FileText, FolderTree, History, Megaphone, Plug, Truck, Users, UserCog, Zap, Menu, LogOut, Palette, Globe, ExternalLink, Images, SlidersHorizontal, BadgePercent, ShoppingBag, Settings2, ChevronDown, PanelLeftClose, PanelLeftOpen, Search, LayoutDashboard, Home } from "lucide-react";
+import { toast } from "sonner";
 import { useShop, isLive } from "@/lib/store";
 import { PERMS, type Lang, type Perm, type Staff } from "@/lib/types";
 import { asset, cn } from "@/lib/util";
@@ -12,6 +12,7 @@ import { Dashboard, Orders, Customers, Log } from "./pages-orders";
 import { Products, Categories } from "./pages-catalog";
 import { MediaPage } from "./pages-media";
 import { FeaturesPage } from "./pages-features";
+import { SITE_URL, WebsitePage } from "./pages-website";
 import { OffersPage, useExpiring } from "./offers";
 import { Delivery, Automation, Marketing, Payments, Content, Integrations, StaffPage, SettingsPage } from "./pages-setup";
 
@@ -28,7 +29,7 @@ const FROM_LINK = !LINK_ERR && /type=(invite|recovery|magiclink|signup)|access_t
 const NAV: [string, string, React.ElementType, Perm | null][] = [
   ["dashboard", "Dashboard", BarChart3, null], ["orders", "Orders", ClipboardList, "orders.view"], ["products", "Products", Boxes, "products.edit"],
   ["categories", "Categories", FolderTree, "categories.edit"], ["features", "Features & filters", SlidersHorizontal, "categories.edit"], ["customers", "Customers", Users, "customers.view"], ["delivery", "Delivery", Truck, "delivery.edit"],
-  ["automation", "Automation", Zap, "settings.edit"], ["marketing", "Collections, banners & coupons", Megaphone, "marketing.edit"], ["offers", "Offers", BadgePercent, "marketing.edit"], ["media", "Media library", Images, "marketing.edit"], ["payments", "Payments", CreditCard, "payments.edit"],
+  ["automation", "Automation", Zap, "settings.edit"], ["marketing", "Collections, banners & coupons", Megaphone, "marketing.edit"], ["website", "Website home page", Home, "settings.edit"], ["offers", "Offers", BadgePercent, "marketing.edit"], ["media", "Media library", Images, "marketing.edit"], ["payments", "Payments", CreditCard, "payments.edit"],
   ["content", "Pages & content", FileText, "content.edit"], ["integrations", "Integrations", Plug, "settings.edit"], ["staff", "Staff & permissions", UserCog, "staff.manage"],
   ["settings", "Settings", Cog, "settings.edit"], ["log", "Activity log", History, "log.view"],
 ];
@@ -37,12 +38,12 @@ const GROUPS: [string, string, React.ElementType, string[]][] = [
   ["home", "Home", LayoutDashboard, ["dashboard"]],
   ["sales", "Sales", ShoppingBag, ["orders", "customers", "delivery", "payments"]],
   ["catalog", "Catalogue", Boxes, ["products", "categories", "features", "media"]],
-  ["marketing", "Marketing", Megaphone, ["offers", "marketing"]],
+  ["marketing", "Marketing", Megaphone, ["website", "offers", "marketing"]],
   ["ops", "Operations", Zap, ["automation", "integrations"]],
   ["settings", "Settings", Settings2, ["content", "staff", "settings", "log"]],
 ];
 const PAGES: Record<string, React.ComponentType> = { dashboard: Dashboard, orders: Orders, products: Products, categories: Categories, features: FeaturesPage, customers: Customers, delivery: Delivery,
-  automation: Automation, marketing: Marketing, offers: OffersPage, media: MediaPage, payments: Payments, content: Content, integrations: Integrations, staff: StaffPage, settings: SettingsPage, log: Log };
+  automation: Automation, marketing: Marketing, website: WebsitePage, offers: OffersPage, media: MediaPage, payments: Payments, content: Content, integrations: Integrations, staff: StaffPage, settings: SettingsPage, log: Log };
 
 type Session = { name: string; perms: Perm[] };
 
@@ -66,9 +67,8 @@ export function AdminApp({ lang }: { lang: Lang }) {
   const setMini = (v: boolean) => { setMiniS(v); try { localStorage.setItem("ms_admin_mini", v ? "1" : "0"); } catch { /* blocked */ } };
   const other = lang === "ar" ? "en" : "ar";
   const langBtn = <Link href={`/${other}/admin/${typeof location !== "undefined" ? location.hash : ""}`} data-testid="alang" className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line px-3 py-1.5 text-sm font-extrabold"><Globe className="size-4" />{lang === "ar" ? "English" : "عربي"}</Link>;
-  const toaster = <Toaster position="bottom-center" dir={lang === "ar" ? "rtl" : "ltr"} richColors closeButton toastOptions={{ duration: 2500 }} />;
 
-  if (!sess) return <Ctx.Provider value={ctx}><Login onIn={(s) => { setSess(s); sessionStorage.setItem("ms_admin_sess", JSON.stringify(s)); localStorage.setItem("ms_admin_studio", JSON.stringify({ ...s, exp: Date.now() + 12 * 3600e3 })); sessionStorage.setItem("ms_admin_name", s.name); useShop.getState().addLog("admin.login", s.name); }} langBtn={langBtn} />{toaster}</Ctx.Provider>;
+  if (!sess) return <Ctx.Provider value={ctx}><Login onIn={(s) => { setSess(s); sessionStorage.setItem("ms_admin_sess", JSON.stringify(s)); localStorage.setItem("ms_admin_studio", JSON.stringify({ ...s, exp: Date.now() + 12 * 3600e3 })); sessionStorage.setItem("ms_admin_name", s.name); useShop.getState().addLog("admin.login", s.name); }} langBtn={langBtn} /></Ctx.Provider>;
   const allowed = NAV.filter(([, , , p]) => !p || can(p));
   const cur = allowed.find(([k]) => k === tab) ? tab : "dashboard";
   const Page = PAGES[cur];
@@ -89,12 +89,12 @@ export function AdminApp({ lang }: { lang: Lang }) {
           <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-2.5">
             <button className="grid size-10 place-items-center rounded-full hover:bg-sand lg:hidden" onClick={() => setNav(true)} aria-label="menu"><Menu /></button>
             <span className="text-sm text-muted max-sm:hidden">👤 {sess.name} · {new Date().toLocaleDateString(lang === "ar" ? "ar-AE" : "en-AE", { weekday: "long", day: "numeric", month: "long" })}</span>
-            <span className="flex items-center gap-2">{langBtn}<a href={asset(`${lang}/`)} target="_blank" className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-brand-600 px-3 py-1.5 text-sm font-bold text-brand-700"><ExternalLink className="size-4" />{A("View shop ↗").replace(" ↗", "")}</a></span>
+            <span className="flex items-center gap-2">{langBtn}<a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-brand-600 px-3 py-1.5 text-sm font-bold text-brand-700"><ExternalLink className="size-4" />{A("View shop ↗").replace(" ↗", "")}</a></span>
           </header>
           <main className="p-3 sm:p-6"><Page /></main>
         </div>
       </div>
-      {toaster}
+      
     </Ctx.Provider>
   );
 }

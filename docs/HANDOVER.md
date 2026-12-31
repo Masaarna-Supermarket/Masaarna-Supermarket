@@ -8,6 +8,8 @@ Read this first. It records what Saad asked for, in order, and what was agreed, 
 
 **Live test site:** https://masaarna-supermarket.github.io/Masaarna-Supermarket/v1/ar/ · admin `/v1/ar/admin/` (live mode, Supabase). Code branch `v1-nextjs`; test site = folder `v1/` on `main` (old 3-file shop at root untouched).
 
+**Done 31 Dec 2026 (v1.12.0):** new customer website is https://masaarnasupermarket.ae (separate private repo `masaarna-website`). Admin → Marketing → Website home page edits its banners and tables (`src/components/admin/pages-website.tsx`, originals in `src/data/site-home.json`).
+
 **Done on 28 Nov (v1.4.0 → v1.5.0):**
 - Media library (Supabase Storage bucket `media`, staff-only upload), picture + video banners (MP4, YouTube, Shorts, Vimeo), "whole picture / fill" + "picture only" banners, one picture/video field in every edit form.
 - Smart header (hides on scroll down), phone category chips, desktop strip arrows, Load more, sticky add-to-cart bar on phone.

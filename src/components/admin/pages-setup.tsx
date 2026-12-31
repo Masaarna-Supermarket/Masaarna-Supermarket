@@ -94,6 +94,7 @@ export function Marketing() {
     <h1 className="mb-3 text-2xl font-extrabold">{A("Marketing")}</h1>
     <CollectionsPanel />
     <Panel title="Home banners" actions={<><ExcelBar def={bannersDef()} rows={shop.banners} testid="xl-banners" /><Btn onClick={() => setB({ id: "", title: { en: "", ar: "" }, text: { en: "", ar: "" }, cta: { en: "Shop now", ar: "تسوق الآن" }, link: "", emoji: "🛒", color: "#3c4a2f", sort: 9, active: true })}><Plus className="size-4" />{A("Add banner")}</Btn></>}>
+      <p className="mb-2 rounded-xl bg-[#fff4e5] p-3 text-sm">{A("These banners belong to the old test shop. On masaarnasupermarket.ae only pictures you upload here are shown, before the others. To edit the website banners and tables:")} <a href="#website" className="font-bold underline">{A("Open")}</a></p>
       <Table><tbody>{[...shop.banners].sort((x, y) => x.sort - y.sort).map((x) => (<tr key={x.id}><td className="w-14"><span className="grid size-10 place-items-center rounded-lg text-xl" style={{ background: x.color }}>{x.emoji}</span></td>
         <td><b>{pickT(lang, x.title)}</b><br /><small className="text-muted">{pickT(lang, x.text)}</small></td><td>{A(x.active ? "Shown" : "Hidden")}</td>
         <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setB(x)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this banner?")) await shop.removeItem("banners", x.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>

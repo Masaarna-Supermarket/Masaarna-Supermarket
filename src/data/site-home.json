@@ -1,0 +1,517 @@
+{
+ "slides": [
+  {
+   "id": "jars",
+   "arr": "jars",
+   "tint": "pistachio",
+   "link": "shop?c=mezze",
+   "ghost": {
+    "ar": "مونة",
+    "en": "Pantry"
+   },
+   "title": {
+    "ar": "مونة البيت، جاهزة بالمرطبان",
+    "en": "The home pantry, ready in a jar"
+   },
+   "text": {
+    "ar": "مكدوس ولبنة وزيتون بمرطبانات مسارنا. اختر ما تحب ويوصلك إلى باب البيت.",
+    "en": "Makdous, labneh and olives in Masaarna jars. Pick what you like and we bring it to your door."
+   },
+   "btn": {
+    "ar": "تسوّق المونة",
+    "en": "Shop the jars"
+   },
+   "on": true
+  },
+  {
+   "id": "kibbeh",
+   "arr": "kibbeh",
+   "tint": "lemon",
+   "link": "shop?c=meat",
+   "ghost": {
+    "ar": "كبة",
+    "en": "Kibbeh"
+   },
+   "title": {
+    "ar": "كبة وسمبوسك، عليك القلي فقط",
+    "en": "Kibbeh and sambousek, you just fry"
+   },
+   "text": {
+    "ar": "دراويش وطرابلسية ولبنية، وسمبوسك لحمة وجبنة وسبانخ.",
+    "en": "Darawish, Tripoli and labanieh kibbeh, with meat, cheese or spinach sambousek."
+   },
+   "btn": {
+    "ar": "شاهد الجاهز للطبخ",
+    "en": "See ready to cook"
+   },
+   "on": true
+  },
+  {
+   "id": "nuts",
+   "arr": "nuts",
+   "tint": "pink",
+   "link": "shop?c=snacks",
+   "ghost": {
+    "ar": "تسالي",
+    "en": "Nuts"
+   },
+   "title": {
+    "ar": "مكسرات محمّصة بالوزن الذي يناسبك",
+    "en": "Roasted nuts, in the weight you want"
+   },
+   "text": {
+    "ar": "فستق وجوز ولوز وبزر، من 250 غراماً إلى كيلو.",
+    "en": "Pistachios, walnuts, almonds and seeds, from 250 grams to a kilo."
+   },
+   "btn": {
+    "ar": "تسوّق المكسرات",
+    "en": "Shop nuts"
+   },
+   "on": true
+  },
+  {
+   "id": "gift",
+   "arr": "gift",
+   "tint": "dark",
+   "link": "shop?c=home",
+   "ghost": {
+    "ar": "هدية",
+    "en": "Gifts"
+   },
+   "title": {
+    "ar": "هدية من خشب ونحاس",
+    "en": "A gift in wood and copper"
+   },
+   "text": {
+    "ar": "علب موزاييك مشغولة باليد، ومباخر، وركوات قهوة.",
+    "en": "Handmade mosaic boxes, bakhour burners and coffee pots."
+   },
+   "btn": {
+    "ar": "شاهد الهدايا",
+    "en": "See gifts"
+   },
+   "on": true
+  }
+ ],
+ "tables": [
+  {
+   "id": "mezze",
+   "on": true,
+   "style": "mezze",
+   "tab": {
+    "ar": "مازة",
+    "en": "Mezze"
+   },
+   "ghost": {
+    "ar": "مازة",
+    "en": "Mezze"
+   },
+   "title": {
+    "ar": "سفرة {0} مازة كاملة {1} بضغطة واحدة",
+    "en": "A full {0} mezze table {1} in one tap"
+   },
+   "pics": [
+    "1254",
+    "1204"
+   ],
+   "plates": [
+    [
+     "c1254",
+     "c1240",
+     "c1255"
+    ],
+    [
+     "c1279",
+     "c1238",
+     "c1239",
+     "c1253"
+    ],
+    [
+     "c1249",
+     "r669568173917",
+     "c1212"
+    ],
+    [
+     "c1408",
+     "c1401",
+     "c1407",
+     "c1403"
+    ],
+    [
+     "c1204",
+     "r12300",
+     "c1215"
+    ],
+    [
+     "c1220",
+     "c1217",
+     "c1210"
+    ]
+   ],
+   "more": [
+    "c1298",
+    "r10520",
+    "c1307"
+   ]
+  },
+  {
+   "id": "breakfast",
+   "on": true,
+   "style": "breakfast",
+   "tab": {
+    "ar": "فطور",
+    "en": "Breakfast"
+   },
+   "ghost": {
+    "ar": "فطور",
+    "en": "Breakfast"
+   },
+   "title": {
+    "ar": "فطور {0} على أصوله {1} من اللبنة إلى القهوة",
+    "en": "A proper {0} breakfast {1} from labneh to coffee"
+   },
+   "pics": [
+    "1239",
+    "10520"
+   ],
+   "plates": [
+    [
+     "c1240",
+     "c1298",
+     "r1234"
+    ],
+    [
+     "r10520",
+     "r6281007031257",
+     "c1237"
+    ],
+    [
+     "c1239",
+     "c1243",
+     "c1238"
+    ],
+    [
+     "c13156",
+     "c1538",
+     "c1329"
+    ],
+    [
+     "c13376",
+     "c2402",
+     "c1252"
+    ],
+    [
+     "c2001",
+     "r4796015725439",
+     "r6290360272245"
+    ]
+   ],
+   "more": [
+    "c1252",
+    "r6215000512420",
+    "r10515"
+   ]
+  },
+  {
+   "id": "lunch",
+   "on": true,
+   "style": "lunch",
+   "tab": {
+    "ar": "غداء",
+    "en": "Lunch"
+   },
+   "ghost": {
+    "ar": "غداء",
+    "en": "Lunch"
+   },
+   "title": {
+    "ar": "غداء {0} العائلة {1} جاهز للطاولة",
+    "en": "Family lunch {0} ready {1} for the table"
+   },
+   "pics": [
+    "t1404",
+    "1234"
+   ],
+   "plates": [
+    [
+     "c1404",
+     "c1405",
+     "c1411",
+     "c1401"
+    ],
+    [
+     "r1234",
+     "r6281007110402",
+     "r6281007023122"
+    ],
+    [
+     "r669568173917",
+     "c1249",
+     "c1204"
+    ],
+    [
+     "r27002",
+     "r27004",
+     "c27043"
+    ],
+    [
+     "c2201",
+     "r6217000332039",
+     "r690225101172"
+    ],
+    [
+     "r6210315023036",
+     "r12000800337",
+     "r6210311171069"
+    ]
+   ],
+   "more": [
+    "r6001125918229",
+    "r27005",
+    "c1307"
+   ]
+  },
+  {
+   "id": "dinner",
+   "on": true,
+   "style": "dinner",
+   "tab": {
+    "ar": "عشاء",
+    "en": "Dinner"
+   },
+   "ghost": {
+    "ar": "عشاء",
+    "en": "Dinner"
+   },
+   "title": {
+    "ar": "عشاء {0} خفيف {1} بعد يوم طويل",
+    "en": "A light {0} dinner {1} after a long day"
+   },
+   "pics": [
+    "t1407",
+    "1255"
+   ],
+   "plates": [
+    [
+     "c1407",
+     "c1403",
+     "c1406"
+    ],
+    [
+     "c1405",
+     "c1411",
+     "c1408"
+    ],
+    [
+     "c1238",
+     "c1215",
+     "c1279"
+    ],
+    [
+     "c1298",
+     "c1220",
+     "c1237"
+    ],
+    [
+     "c1255",
+     "c1251",
+     "c1254"
+    ],
+    [
+     "c13218",
+     "c13167",
+     "c13151"
+    ]
+   ],
+   "more": [
+    "c1429",
+    "c1410",
+    "r10520"
+   ]
+  },
+  {
+   "id": "event",
+   "on": true,
+   "style": "event",
+   "tab": {
+    "ar": "عزومة",
+    "en": "Gathering"
+   },
+   "ghost": {
+    "ar": "عزومة",
+    "en": "Guests"
+   },
+   "title": {
+    "ar": "عزومة {0} تليق بضيوفك {1} من المقبلات إلى القهوة",
+    "en": "A gathering {0} for your guests {1} from bites to coffee"
+   },
+   "pics": [
+    "2001",
+    "1806"
+   ],
+   "plates": [
+    [
+     "c1503",
+     "c1412",
+     "c1504"
+    ],
+    [
+     "c1402",
+     "c1401",
+     "c1404"
+    ],
+    [
+     "c1403",
+     "c1407",
+     "c1406"
+    ],
+    [
+     "c1539",
+     "c1540",
+     "c1541"
+    ],
+    [
+     "c1806",
+     "c1805",
+     "c1812"
+    ],
+    [
+     "c2001",
+     "c2003",
+     "r10403"
+    ]
+   ],
+   "more": [
+    "c13418",
+    "c1405",
+    "r100306"
+   ]
+  },
+  {
+   "id": "gift",
+   "on": true,
+   "style": "gift",
+   "tab": {
+    "ar": "ورد وشوكولاتة",
+    "en": "Flowers & chocolate"
+   },
+   "ghost": {
+    "ar": "ورد",
+    "en": "Bloom"
+   },
+   "title": {
+    "ar": "ضيافة المناسبات {0} ورد {1} وشوكولاتة",
+    "en": "Occasion hospitality {0} flowers {1} and chocolate"
+   },
+   "pics": [
+    "1502",
+    "1541"
+   ],
+   "plates": [
+    [
+     "c1502",
+     "r100211",
+     "r100212"
+    ],
+    [
+     "c1514",
+     "r100213"
+    ],
+    [
+     "r9555701508580",
+     "c1535",
+     "c1508"
+    ],
+    [
+     "c1504",
+     "c1503"
+    ],
+    [
+     "c1541",
+     "c1540",
+     "c1539"
+    ],
+    [
+     "c2003",
+     "c2001",
+     "r10403"
+    ]
+   ],
+   "more": [
+    "r100306",
+    "r6861254542425",
+    "c13418"
+   ],
+   "ask": {
+    "on": true,
+    "label": {
+     "ar": "اسألنا عن الورد على واتساب",
+     "en": "Ask us about flowers on WhatsApp"
+    },
+    "msg": {
+     "ar": "مرحباً، أريد ورداً مع ضيافة مناسبة. ما المتوفر وكم السعر؟",
+     "en": "Hello, I would like flowers with an occasion order. What is available and how much is it?"
+    }
+   }
+  },
+  {
+   "id": "nuts",
+   "on": true,
+   "style": "nuts",
+   "tab": {
+    "ar": "تسالي السهرة",
+    "en": "Night nuts"
+   },
+   "ghost": {
+    "ar": "سهرة",
+    "en": "Night"
+   },
+   "title": {
+    "ar": "سهرة {0} وتسالي {1} لآخر الليل",
+    "en": "Nuts and seeds {0} for a long {1} night in"
+   },
+   "pics": [
+    "1818",
+    "1817"
+   ],
+   "plates": [
+    [
+     "c1806",
+     "c1805",
+     "c1825"
+    ],
+    [
+     "c1818",
+     "c1802",
+     "c1801"
+    ],
+    [
+     "c1817",
+     "r1836",
+     "r18410",
+     "c1815"
+    ],
+    [
+     "c1814",
+     "r15008",
+     "c1827"
+    ],
+    [
+     "c1809",
+     "r15010",
+     "c19013"
+    ],
+    [
+     "c1837",
+     "c1834",
+     "r100306"
+    ]
+   ],
+   "more": [
+    "r15004",
+    "c13403",
+    "r12000067204"
+   ]
+  }
+ ]
+}

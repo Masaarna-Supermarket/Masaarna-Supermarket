@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## v1.12.0 (31 Dec 2026)
+- Marketing → Website home page (D-58): edit the banners and "build your table" tabs of masaarnasupermarket.ae, with a live preview. Saved in `settings.home` (needs "Edit settings"). No database change.
+- Admin messages no longer appear twice. "View shop" opens masaarnasupermarket.ae.
+
 ## [1.11.0] — 2026-11-29 — Accordion admin menu, promotion sections, offers bulk + Excel, admin-only expiry
 ### Added
 - **Admin sidebar accordion** (D-56): groups Home · Sales · Catalogue · Marketing · Operations · Settings; the open page's group opens by itself; other choices remembered; search box; small (icons) menu on PC; badges on groups (new orders, expiring items).

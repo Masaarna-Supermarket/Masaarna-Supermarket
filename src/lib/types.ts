@@ -91,7 +91,12 @@ export const PERMS = ["orders.view", "orders.status", "products.edit", "products
 export type Perm = (typeof PERMS)[number];
 export type Staff = { id: string; name: string; pin: string; perms: Perm[]; active: boolean };
 
+// Home page of masaarnasupermarket.ae (D-58)
+export type SiteSlide = { id: string; on: boolean; tint: string; arr?: string; pic?: string; image?: string; full?: boolean; link: string; title: Bi; text: Bi; btn: Bi; ghost: Bi };
+export type SiteTable = { id: string; on: boolean; style: string; tab: Bi; ghost: Bi; title: Bi; pics?: string[]; plates: string[][]; more: string[]; ask?: { on: boolean; label: Bi; msg: Bi } };
+export type SiteHome = { slides: SiteSlide[]; tables: SiteTable[] };
 export type Settings = {
+  home?: SiteHome;
   storeName: Bi; address: Bi; hours: Bi; phone: string; whatsapp: string; email: string;
   mapUrl: string; talabatUrl: string; instagram: string; tiktok: string; whatsappCommunity: string; googleReview: string;
   vatRate: number; trn?: string; currency: string; storeOpen: boolean; pickup: boolean;
