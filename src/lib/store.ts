@@ -30,6 +30,7 @@ type State = {
   reload: () => void;
   saveItem: <K extends Kind>(kind: K, item: Kinds[K]) => Promise<void>;
   removeItem: (kind: Kind, id: string) => Promise<void>;
+  saveMany: <K extends Kind>(kind: K, items: Kinds[K][], onStep?: (done: number) => void) => Promise<void>;
   saveSettings: (patch: Partial<Settings>) => Promise<void>;
   placeOrder: (d: OrderDraft) => Promise<Order>;
   updateOrder: (id: string, patch: Partial<Order>, note?: string) => Promise<void>;
@@ -73,6 +74,11 @@ const localSnapshot = (): Snapshot => { const l = fromLocal(); return { version:
   banners: l.banners.map((d) => ({ id: d.id, data: d })), zones: l.zones.map((d) => ({ id: d.id, data: d })), coupons: l.coupons.map((d) => ({ code: d.code, data: d })), settings: l.settings, orders: l.orders.map((d) => ({ id: d.id, data: d })) }; };
 export type DriverView = Pick<Order, "id" | "number" | "status" | "method" | "address" | "slot" | "lines" | "total" | "payment" | "paid" | "pickedAt" | "deliveredAt" | "lang"> & { customer: { name: string; phone: string } };
 const toDriverView = (o: Order): DriverView => ({ id: o.id, number: o.number, status: o.status, method: o.method, address: o.address, slot: o.slot, lines: o.lines, total: o.total, payment: o.payment, paid: o.paid, pickedAt: o.pickedAt, deliveredAt: o.deliveredAt, lang: o.lang, customer: { name: o.customer.name, phone: o.customer.phone } });
+/** Supabase answers at most 1,000 rows at a time, so long lists are read page by page. */
+async function allRows(k: Kind): Promise<{ data: { data: object; id?: string; code?: string }[]; error: { message: string } | null }> {
+  const out: { data: object; id?: string; code?: string }[] = [];
+  for (let from = 0; ; from += 1000) { const { data, error } = await sb!.from(k).select("*").order(keyOf(k)).range(from, from + 999); if (error) return { data: [], error }; out.push(...data); if (data.length < 1000) return { data: out, error: null }; }
+}
 const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 const phoneKey = (s: string) => String(s || "").replace(/\D/g, "").slice(-9);
 let sb: SupabaseClient | null = null;
@@ -106,7 +112,7 @@ export const useShop = create<State>((set, get) => ({
         const staffIn = !!(await sb.auth.getSession()).data.session;
         for (const k of KINDS) {
           if (STAFF_ONLY.includes(k) && !staffIn) { (next as Record<string, unknown>)[k] = []; continue; }
-          const { data, error } = await sb.from(k).select("*");
+          const { data, error } = await allRows(k);
           if (error) { if (OPTIONAL.includes(k)) { (next as Record<string, unknown>)[k] = []; continue; } throw error; }
           (next as Record<string, unknown>)[k] = data.map((r: { data: object; id?: string; code?: string }) => ({ ...r.data, [keyOf(k)]: r[keyOf(k) as "id"] }));
         }
@@ -139,6 +145,17 @@ export const useShop = create<State>((set, get) => ({
     if (sb) { const { error } = await sb.from(kind).upsert({ [keyOf(kind)]: it[k as string], data: item }); if (error) throw error; }
     else ls.set(kind, list);
     get().addLog(`${kind}.save`, it[k as string]);
+  },
+  async saveMany(kind, items, onStep) {
+    const k = keyOf(kind), id = (x: unknown) => (x as Record<string, string>)[k];
+    for (let i = 0; i < items.length; i += 100) {
+      const part = items.slice(i, i + 100);
+      if (sb) { const { data, error } = await sb.from(kind).upsert(part.map((d) => ({ [k]: id(d), data: d }))).select(k); if (error) throw new Error(error.message); if ((data?.length || 0) !== part.length) throw new Error("Not allowed to change this list"); }
+      const next = new Map((get()[kind] as unknown[]).map((x) => [id(x), x])); for (const d of part) next.set(id(d), d);
+      set({ [kind]: [...next.values()] } as Partial<State>); onStep?.(Math.min(i + 100, items.length));
+    }
+    if (!sb) ls.set(kind, get()[kind]);
+    get().addLog(`${kind}.bulk`, `${items.length}`);
   },
   async removeItem(kind, id) {
     const k = keyOf(kind);
@@ -282,7 +299,7 @@ export const useShop = create<State>((set, get) => ({
   async loadStaffData() {
     if (!sb) return;
     const next: Partial<State> = {};
-    for (const k of KINDS) { const { data } = await sb.from(k).select("*"); if (data) (next as Record<string, unknown>)[k] = data.map((r: { data: object; id?: string; code?: string }) => ({ ...r.data, [keyOf(k)]: r[keyOf(k) as "id"] })); }
+    for (const k of KINDS) { const { data } = await allRows(k); if (data) (next as Record<string, unknown>)[k] = data.map((r: { data: object; id?: string; code?: string }) => ({ ...r.data, [keyOf(k)]: r[keyOf(k) as "id"] })); }
     const o = await sb.from("orders").select("data,status,history,staff_note,driver_token").order("created_at", { ascending: false }).limit(500);
     if (o.data) next.orders = o.data.map((r: { data: Order; status: OrderStatus; history: Order["history"]; staff_note: string | null; driver_token: string | null }) => ({ ...r.data, status: r.status, history: r.history, staffNote: r.staff_note || undefined, driverToken: r.driver_token || undefined }));
     const l = await sb.from("activity_log").select("*").order("at", { ascending: false }).limit(300);

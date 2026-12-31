@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## v1.13.0 (31 Dec 2026)
+- Products > "Update the whole store from Excel" (D-59): matched by barcode, summary first, restore point first, adds / updates / hides, never deletes. Reads our own sheet or the Talabat sheet (shop price = Talabat price - 17%). Loose items: 250, 500, 800 g, 1, 2, 3 kg.
+- Website home page editor: plate cards with photo and big buttons, product picker, presses inside the preview are real edits, Save bar always visible, warning when a word was changed in one language only.
+- Fixed: lists longer than 1,000 rows were cut by the database limit; they are now read in pages.
+
 ## v1.12.0 (31 Dec 2026)
 - Marketing → Website home page (D-58): edit the banners and "build your table" tabs of masaarnasupermarket.ae, with a live preview. Saved in `settings.home` (needs "Edit settings"). No database change.
 - Admin messages no longer appear twice. "View shop" opens masaarnasupermarket.ae.

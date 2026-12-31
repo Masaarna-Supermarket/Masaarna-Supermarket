@@ -4,12 +4,12 @@
 // in a frame: it receives the unsaved draft by postMessage and draws it without saving anything.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, Monitor, Plus, RotateCcw, Smartphone, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, Eye, EyeOff, Monitor, Pencil, Plus, RotateCcw, Smartphone, Trash2, X } from "lucide-react";
 import { useShop } from "@/lib/store";
 import type { Bi, Product, SiteHome, SiteSlide, SiteTable } from "@/lib/types";
 import original from "@/data/site-home.json";
 import { MediaInput } from "../media/MediaLibrary";
-import { Btn, Panel, Switch, Tag, inputCls, useAdmin, useConfirm } from "./kit";
+import { Btn, Modal, Panel, Switch, Tag, inputCls, useAdmin, useConfirm } from "./kit";
 import { cn, money, pickT } from "./util";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://masaarnasupermarket.ae";
@@ -49,7 +49,7 @@ function Swatches({ label, items, value, onChange, testid }: { label: string; it
       <i className="size-5 rounded-full border border-black/10" style={{ background: c }} />{A(n)}</button>))}</div></div>);
 }
 /** Ordered product list with search. The first one in stock is what customers see. */
-function ProductList({ ids, onChange, testid }: { ids: string[]; onChange: (v: string[]) => void; testid: string }) {
+function ProductList({ ids, onChange, testid, noSearch }: { ids: string[]; onChange: (v: string[]) => void; testid: string; noSearch?: boolean }) {
   const { lang, A } = useAdmin(); const products = useShop((s) => s.products); const [q, setQ] = useState("");
   const by = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const found = q.trim().length < 2 ? [] : products.filter((p) => p.active && !p.age18 && !ids.includes(p.id) && [p.name.en, p.name.ar, p.brand, p.code, p.barcode].join(" ").toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0)).slice(0, 8);
@@ -61,7 +61,7 @@ function ProductList({ ids, onChange, testid }: { ids: string[]; onChange: (v: s
       <button type="button" onClick={() => move(i, -1)} disabled={!i} aria-label={A("Up")} className="grid size-8 place-items-center disabled:opacity-25"><ArrowUp className="size-4" /></button>
       <button type="button" onClick={() => move(i, 1)} disabled={i === ids.length - 1} aria-label={A("Down")} className="grid size-8 place-items-center disabled:opacity-25"><ArrowDown className="size-4" /></button>
       <button type="button" onClick={() => onChange(ids.filter((x) => x !== id))} aria-label={A("Remove")} className="grid size-8 place-items-center text-bad"><X className="size-4" /></button></div>))}
-    <input className={inputCls} placeholder={A("Add a product: type a name, code or barcode…")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="pl-search" />
+    {!noSearch && <input className={inputCls} placeholder={A("Add a product: type a name, code or barcode…")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="pl-search" />}
     {q.trim().length > 1 && <div className="grid gap-0.5 rounded-xl border border-line bg-white p-1">{found.length ? found.map((p) => (
       <button key={p.id} type="button" onClick={() => { onChange([...ids, p.id]); setQ(""); }} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-cream" data-testid="pl-add">{row(p, p.id)}</button>)) : <small className="p-2 text-muted">{A("No product found")}</small>}</div>}
   </div>);
@@ -86,30 +86,75 @@ function SlideForm({ s, set }: { s: SiteSlide; set: (p: Partial<SiteSlide>) => v
   </div>);
 }
 
-function TableForm({ t, set }: { t: SiteTable; set: (p: Partial<SiteTable>) => void }) {
-  const { A } = useAdmin(); const ask = t.ask || { on: false, label: blank(), msg: blank() };
+/** Choose what is on one plate: tap a photo = it goes first (what customers see); "+ option" = shown when they press the swap arrows. */
+function PlatePicker({ ids, onChange, onClose, title }: { ids: string[]; onChange: (v: string[]) => void; onClose: () => void; title: string }) {
+  const { lang, A } = useAdmin(); const { products, categories } = useShop(); const [q, setQ] = useState(""), [cat, setCat] = useState("");
+  const list = useMemo(() => { const w = q.trim().toLowerCase(); return products.filter((p) => p.active && !p.age18 && (!cat || p.cat === cat) && (!w || [p.name.en, p.name.ar, p.brand, p.code, p.barcode].join(" ").toLowerCase().includes(w))).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || Number(!!b.image) - Number(!!a.image)).slice(0, 60); }, [products, q, cat]);
+  return (<Modal open onClose={onClose} title={title} footer={<Btn className="min-h-11 px-8 text-base" onClick={onClose} data-testid="pp-done">{A("Done")}</Btn>}>
+    {ids.length > 0 && <div className="mb-4"><b className="mb-1 block text-sm">{A("On this plate (the first one in stock is shown)")}</b><ProductList ids={ids} onChange={onChange} testid="pp-now" noSearch /></div>}
+    <input autoFocus className={cn(inputCls, "text-base")} placeholder={A("Search by name, code or barcode…")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="pp-search" />
+    <div className="my-2 flex gap-1.5 overflow-x-auto pb-1">{[{ id: "", name: { en: "All", ar: "الكل" }, emoji: "" }, ...categories].map((c) => <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)} className={cn("min-h-9 shrink-0 rounded-full px-3 text-sm font-bold", cat === c.id ? "bg-brand-600 text-white" : "bg-cream")}>{c.emoji} {pickT(lang, c.name)}</button>)}</div>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="pp-grid">{list.map((p) => { const at = ids.indexOf(p.id); return (<div key={p.id} className={cn("flex flex-col overflow-hidden rounded-xl border-2 bg-white", at === 0 ? "border-brand-600" : "border-line")}>
+      <button type="button" className="text-start" onClick={() => onChange([p.id, ...ids.filter((x) => x !== p.id)])} data-testid="pp-pick"><Thumb p={p} className="aspect-square w-full" /><span className="line-clamp-2 block px-2 pt-1 text-sm leading-snug">{pickT(lang, p.name)}</span><small className="block px-2 text-muted">{money(p.variants[0]?.price ?? p.price, lang)}{p.stock <= 0 && <Tag tone="bad">{A("Out of stock")}</Tag>}</small></button>
+      {at === 0 ? <b className="mt-auto p-2 text-center text-xs text-brand-700">✓ {A("Shown first")}</b> : <button type="button" className="mt-auto border-t border-line p-2 text-xs font-bold text-brand-700" onClick={() => onChange(at > 0 ? ids.filter((x) => x !== p.id) : [...ids, p.id])} data-testid="pp-opt">{at > 0 ? A("Remove option") : `+ ${A("swap option")}`}</button>}</div>); })}</div>
+    {!list.length && <p className="p-4 text-center text-muted">{A("No product found")}</p>}
+  </Modal>);
+}
+function Thumb({ p, className }: { p?: Product; className?: string }) {
+  const [bad, setBad] = useState(""); const u = (p?.image.match(/https:\/\/[^\s,]+/) || [])[0] || "";
+  return u && bad !== u ? <img src={/dhmedia\.io|deliveryhero\.io/.test(u) ? u.split("?")[0] + "?width=300" : u} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(u)} className={cn("bg-white object-contain", className)} /> : <span className={cn("grid place-items-center bg-cream text-3xl", className)}>{p?.emoji || "➕"}</span>;
+}
+/** on sale now: shown in the shop and in stock */
+const sells = (products: Product[], id: string) => { const p = products.find((x) => x.id === id); return !!p && p.active && p.stock > 0; };
+/** next product that is in stock comes first (same as pressing the swap arrows on the website) */
+export function nextOption(ids: string[], products: Product[]): string[] {
+  const live = ids.filter((id) => sells(products, id)); if (live.length < 2) return ids;
+  const first = live[1]; return [first, ...ids.filter((x) => x !== first && x !== live[0]), live[0]];
+}
+
+function TableForm({ t, set, pick }: { t: SiteTable; set: (p: Partial<SiteTable>) => void; pick: (i: number) => void }) {
+  const { lang, A } = useAdmin(); const products = useShop((s) => s.products); const ask = t.ask || { on: false, label: blank(), msg: blank() };
   const six = Array.from({ length: 6 }, (_, i) => t.plates[i] || []);
-  return (<div className="grid gap-4 p-4 [&>*]:min-w-0">
+  const put = (i: number, v: string[]) => set({ plates: six.map((x, j) => (j === i ? v : x)) });
+  const st = STYLES.find((s) => s[0] === t.style)?.[1];
+  return (<div className="grid gap-5 p-4 [&>*]:min-w-0">
+    <div><b>{A("What is on the table")}</b><p className="mb-2 text-sm text-muted">{A("Press a plate to change it, here or in the preview. The same products show on the Arabic and English pages.")}</p>
+      <div className="grid grid-cols-2 gap-2.5 rounded-2xl p-2.5 md:grid-cols-3" style={{ background: st }} data-testid="tb-plates">{[1, 0, 2, 3, 5, 4].map((i) => { const ids = six[i], p = products.find((x) => x.id === ids.find((id) => sells(products, id))) || products.find((x) => x.id === ids[0]); return (
+        <div key={i} className="flex flex-col rounded-xl bg-white p-2 shadow-card" data-testid={`plate-${i + 1}`}><small className="mb-1 font-bold text-muted">{A(PLATE[i])}</small>
+          <button type="button" onClick={() => pick(i)} className="block" aria-label={A("Change")}><Thumb p={p} className="h-24 w-full rounded-lg" /></button>
+          <span className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-snug" data-testid="plate-name">{p ? pickT(lang, p.name) : A("Empty plate")}</span>
+          <small className="text-muted">{p ? money(p.variants[0]?.price ?? p.price, lang) : ""}{p && !p.active ? <Tag tone="warn">{A("Hidden")}</Tag> : p && p.stock <= 0 && <Tag tone="bad">{A("Out of stock")}</Tag>}{ids.length > 1 && ` · ${ids.length - 1} ${A("swap options")}`}</small>
+          <Btn type="button" className="mt-2 min-h-10 w-full" onClick={() => pick(i)} data-testid="plate-change">{A(p ? "Change" : "Choose a product")}</Btn>
+          {ids.length > 0 && <div className="mt-1.5 grid grid-cols-2 gap-1.5"><button type="button" disabled={nextOption(ids, products) === ids} onClick={() => put(i, nextOption(ids, products))} className="min-h-9 rounded-full bg-cream text-xs font-bold disabled:opacity-35" data-testid="plate-next">⇄ {A("Next option")}</button><button type="button" onClick={() => put(i, [])} className="min-h-9 rounded-full bg-cream text-xs font-bold text-bad" data-testid="plate-clear">{A("Empty it")}</button></div>}</div>); })}</div></div>
+    <div><b className="mb-1 block">{A("Extras on the side")}</b><ProductList ids={t.more} onChange={(more) => set({ more })} testid="tb-more" /></div>
     <BiInput label="Tab name" value={t.tab} onChange={(tab) => set({ tab })} testid="tb-tab" />
     <BiInput label="Heading" value={clean(t.title)} onChange={(title) => set({ title })} testid="tb-title" />
     <BiInput label="Big word behind the heading" value={t.ghost} onChange={(ghost) => set({ ghost })} testid="tb-ghost" />
     <Swatches label="Look" items={STYLES} value={t.style} onChange={(style) => set({ style })} testid="tb-style" />
-    <div><b className="text-sm">{A("The 6 plates")}</b><p className="mb-2 text-sm text-muted">{A("The first product in stock is shown. The others appear when the customer taps the swap arrows. Prices and stock come from Products.")}</p>
-      <div className="grid gap-3 xl:grid-cols-2">{six.map((ids, i) => (<fieldset key={i} className="min-w-0 rounded-xl border border-line p-2.5"><legend className="px-1 text-sm font-bold">{i + 1}. {A(PLATE[i])}</legend>
-        <ProductList ids={ids} onChange={(v) => set({ plates: six.map((x, j) => (j === i ? v : x)) })} testid={`plate-${i + 1}`} /></fieldset>))}</div></div>
-    <div><b className="mb-1 block text-sm">{A("Extras on the side")}</b><ProductList ids={t.more} onChange={(more) => set({ more })} testid="tb-more" /></div>
     <div className="grid gap-2"><label className="flex items-center gap-2.5"><Switch checked={!!ask.on} onChange={(on) => set({ ask: { ...ask, on } })} label={A("Show a WhatsApp question button")} />{A("Show a WhatsApp question button")}</label>
       {ask.on && <><BiInput label="Button" value={ask.label} onChange={(label) => set({ ask: { ...ask, label } })} testid="tb-ask" /><BiInput label="Message the customer sends" value={ask.msg} onChange={(msg) => set({ ask: { ...ask, msg } })} area /></>}</div>
   </div>);
 }
 
-function Row({ title, sub, color, on, open, first, last, onOpen, onOn, onMove, onReset, onDelete, children, testid }: { title: string; sub?: React.ReactNode; color: string; on: boolean; open: boolean; first: boolean; last: boolean; onOpen: () => void; onOn: (v: boolean) => void; onMove: (d: number) => void; onReset?: () => void; onDelete?: () => void; children: React.ReactNode; testid: string }) {
-  const { A } = useAdmin(); const ib = "grid size-9 shrink-0 place-items-center rounded-full hover:bg-sand disabled:opacity-25 max-sm:size-8";
-  return (<div className={cn("overflow-hidden rounded-2xl border-[1.5px]", open ? "border-brand-500" : "border-line")} data-testid={testid}>
-    <div className="flex items-center gap-2 bg-white p-2.5"><i className="size-9 shrink-0 rounded-lg border border-black/10" style={{ background: color }} />
-      <button type="button" onClick={onOpen} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-start" data-testid="row-open"><span className="min-w-0 flex-1"><b className={cn("block truncate", !on && "opacity-50")}>{title}</b><small className="block truncate text-muted">{sub}</small></span><ChevronDown className={cn("size-5 shrink-0 transition-transform", open && "rotate-180")} /></button>
-      <Switch checked={on} onChange={onOn} label={A("Shown")} /><button type="button" className={ib} disabled={first} onClick={() => onMove(-1)} aria-label={A("Up")} data-testid="row-up"><ArrowUp className="size-4" /></button><button type="button" className={ib} disabled={last} onClick={() => onMove(1)} aria-label={A("Down")} data-testid="row-down"><ArrowDown className="size-4" /></button></div>
-    {open && <div className="border-t border-line">{children}<div className="flex flex-wrap gap-2 border-t border-line p-3">{onReset && <Btn type="button" variant="ghost" onClick={onReset} data-testid="row-reset"><RotateCcw className="size-4" />{A("Back to the original")}</Btn>}{onDelete && <Btn type="button" variant="ghost" className="border-bad text-bad" onClick={onDelete} data-testid="row-del"><Trash2 className="size-4" />{A("Delete")}</Btn>}</div></div>}
+/** texts changed in one language only: the other page would keep the old words */
+export function oneLanguageOnly(now: SiteHome, was: SiteHome, A: (s: string) => string): string[] {
+  const out: string[] = [], F: [string, string][] = [["title", "Title"], ["text", "Text"], ["btn", "Button"], ["tab", "Tab name"], ["ghost", "Big word"]];
+  for (const part of ["slides", "tables"] as const) for (const x of now[part]) { const o = (was[part] as { id: string }[]).find((y) => y.id === x.id) as unknown as Record<string, Bi> | undefined, n = x as unknown as Record<string, Bi>; if (!o) continue;
+    for (const [k, l] of F) { const a = clean(o[k]), b = clean(n[k]); if (!o[k] && !n[k]) continue; const en = a.en !== b.en, ar = a.ar !== b.ar; if (en !== ar) out.push(`${clean((n.tab || n.title) as Bi).ar || clean((n.tab || n.title) as Bi).en}: ${A(l)} → ${A(en ? "changed in English only" : "changed in Arabic only")}`); } }
+  return out;
+}
+
+function Row({ title, sub, color, on, open, first, last, onOpen, onOn, onMove, onCopy, onReset, onDelete, children, testid }: { title: string; sub?: React.ReactNode; color: string; on: boolean; open: boolean; first: boolean; last: boolean; onOpen: () => void; onOn: (v: boolean) => void; onMove: (d: number) => void; onCopy: () => void; onReset?: () => void; onDelete?: () => void; children: React.ReactNode; testid: string }) {
+  const { A } = useAdmin(); const b = "inline-flex min-h-10 items-center gap-1.5 rounded-full bg-cream px-3.5 text-sm font-bold hover:bg-sand disabled:opacity-35";
+  return (<div className={cn("overflow-hidden rounded-2xl border-2", open ? "border-brand-600" : "border-line")} data-testid={testid}>
+    <div className="bg-white p-3"><button type="button" onClick={onOpen} aria-expanded={open} className="flex w-full min-w-0 items-center gap-3 text-start" data-testid="row-open"><i className="size-11 shrink-0 rounded-xl border border-black/10" style={{ background: color }} />
+        <span className="min-w-0 flex-1"><b className={cn("block truncate text-lg", !on && "opacity-50")}>{title}{!on && <Tag tone="warn">{A("Hidden")}</Tag>}</b><small className="block truncate text-muted">{sub}</small></span><ChevronDown className={cn("size-6 shrink-0 transition-transform", open && "rotate-180")} /></button>
+      <div className="mt-2.5 flex flex-wrap gap-1.5"><Btn type="button" className="min-h-10" onClick={onOpen} data-testid="row-edit"><Pencil className="size-4" />{A(open ? "Close" : "Edit")}</Btn>
+        <button type="button" className={b} onClick={() => onOn(!on)} data-testid="row-show">{on ? <EyeOff className="size-4" /> : <Eye className="size-4" />}{A(on ? "Hide" : "Show")}</button>
+        <button type="button" className={b} disabled={first} onClick={() => onMove(-1)} data-testid="row-up"><ArrowUp className="size-4" />{A("Up")}</button><button type="button" className={b} disabled={last} onClick={() => onMove(1)} data-testid="row-down"><ArrowDown className="size-4" />{A("Down")}</button>
+        <button type="button" className={b} onClick={onCopy} data-testid="row-copy"><Copy className="size-4" />{A("Copy")}</button>
+        {onReset && <button type="button" className={b} onClick={onReset} data-testid="row-reset"><RotateCcw className="size-4" />{A("Back to the original")}</button>}{onDelete && <button type="button" className={cn(b, "text-bad")} onClick={onDelete} data-testid="row-del"><Trash2 className="size-4" />{A("Delete")}</button>}</div></div>
+    {open && <div className="border-t border-line">{children}</div>}
   </div>);
 }
 
@@ -122,6 +167,7 @@ export function WebsitePage() {
 function Editor({ lang }: { lang: "ar" | "en" }) {
   const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
   const saved = useMemo<SiteHome>(() => { const h = shop.settings.home; return clone(h?.slides?.length ? { slides: h.slides, tables: h.tables || ORIGINAL.tables } : ORIGINAL); }, [shop.settings.home]);
+  const [plate, setPlate] = useState<{ t: string; i: number } | null>(null);
   const [h, setH] = useState<SiteHome>(saved), [open, setOpen] = useState(""), [part, setPart] = useState<"slides" | "tables">("slides"), [busy, setBusy] = useState(false);
   const [device, setDevice] = useState<"phone" | "desktop">("phone"), [plang, setPlang] = useState(lang), [seen, setSeen] = useState(false), [pv, setPv] = useState(false);
   const dirty = JSON.stringify(h) !== JSON.stringify(saved), problems = homeProblems(h, A);
@@ -129,7 +175,11 @@ function Editor({ lang }: { lang: "ar" | "en" }) {
   const send = useCallback((jump?: boolean) => { frame.current?.contentWindow?.postMessage({ type: "masaarna-home", home: cur.current.h, show: { ...cur.current.show, jump } }, new URL(SITE_URL).origin); }, []);
   useEffect(() => { cur.current = { h, show: open ? (part === "slides" ? { slide: open } : { table: open }) : {} }; const t = setTimeout(() => send(false), 250); return () => clearTimeout(t); }, [h, open, part, send]);
   useEffect(() => { send(true); }, [open, part, send]);
-  useEffect(() => { const f = (e: MessageEvent) => { if (e.origin === new URL(SITE_URL).origin && e.data?.type === "masaarna-ready") { setSeen(true); send(true); } }; addEventListener("message", f); return () => removeEventListener("message", f); }, [send]);
+  useEffect(() => { const f = (e: MessageEvent) => { if (e.origin !== new URL(SITE_URL).origin) return; const d = e.data || {}; if (d.type === "masaarna-ready") { setSeen(true); send(true); }
+      if (d.type !== "masaarna-edit") return; // a press inside the preview edits the draft
+      if (d.slide) { setPart("slides"); setOpen(String(d.slide)); return; }
+      const i = Number(d.plate), t = cur.current.h.tables.find((x) => x.id === d.table); if (!t || !(i >= 0 && i < 6)) return; setPart("tables"); setOpen(t.id);
+      if (d.next) setH((o) => ({ ...o, tables: o.tables.map((x) => (x.id === t.id ? { ...x, plates: Array.from({ length: 6 }, (_, n) => (n === i ? nextOption(x.plates[n] || [], useShop.getState().products) : x.plates[n] || [])) } : x)) })); else setPlate({ t: t.id, i }); }; addEventListener("message", f); return () => removeEventListener("message", f); }, [send]);
   useEffect(() => { if (!dirty) return; const f = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener("beforeunload", f); return () => removeEventListener("beforeunload", f); }, [dirty]);
   const list = h[part] as { id: string; on: boolean }[];
   const setList = (v: unknown[]) => setH({ ...h, [part]: v } as SiteHome);
@@ -138,12 +188,14 @@ function Editor({ lang }: { lang: "ar" | "en" }) {
   const orig = (id: string) => (ORIGINAL[part] as { id: string }[]).find((x) => x.id === id);
   const addNew = () => { const id = part[0] + Date.now().toString(36);
     setList([...list, part === "slides" ? { id, on: true, tint: "blue", arr: "", pic: "jar-olive", link: "shop", title: blank(), text: blank(), btn: { ar: "تسوّق الآن", en: "Shop now" }, ghost: blank() } : { id, on: true, style: "mezze", tab: blank(), ghost: blank(), title: blank(), pics: [], plates: [[], [], [], [], [], []], more: [] }]); setOpen(id); };
-  const save = async () => { if (problems.length) return void toast.error(problems[0], { duration: 6000 }); setBusy(true);
-    try { await shop.saveSettings({ home: h }); toast.success(A("Saved. The website shows it within 5 minutes."), { duration: 5000 }); } catch (e) { toast.error(A(String((e as Error).message || e)), { duration: 8000 }); } setBusy(false); };
-  const inStock = (t: SiteTable) => t.plates.filter((p) => p.some((id) => (shop.products.find((x) => x.id === id)?.stock || 0) > 0)).length;
+  const save = async () => { if (problems.length) return void toast.error(problems[0], { duration: 6000 });
+    const one = oneLanguageOnly(h, saved, A); if (one.length && !(await ask(`${A("Some words changed on one page only. The other page keeps the old words:")} ${one.slice(0, 5).join(" · ")}. ${A("Save anyway?")}`))) return;
+    setBusy(true);
+    try { await shop.saveSettings({ home: h }); toast.success(A("Saved. It is on the website now."), { duration: 5000 }); } catch (e) { toast.error(A(String((e as Error).message || e)), { duration: 8000 }); } setBusy(false); };
+  const inStock = (t: SiteTable) => t.plates.filter((p) => p.some((id) => sells(shop.products, id))).length;
   const W = device === "phone" ? 390 : 1280, H = device === "phone" ? 780 : 900, K = device === "phone" ? 0.86 : 0.3;
   return (<div className="pb-24">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h1 className="text-2xl font-extrabold">{A("Website home page")}</h1><p className="text-sm text-muted">{A("The banners and tables on masaarnasupermarket.ae. Customers see a change only after you press Save.")}</p></div>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h1 className="text-2xl font-extrabold">{A("Website home page")}</h1><p className="text-sm text-muted">{A("The banners and tables on masaarnasupermarket.ae. Products are the same on both pages; only the words are written in Arabic and in English.")}</p></div>
       <a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}?fresh`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm font-bold text-brand-700 underline"><ExternalLink className="size-4" />{A("Open the website")}</a></div>
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
       <Panel className="mb-0">
@@ -152,10 +204,10 @@ function Editor({ lang }: { lang: "ar" | "en" }) {
         <div className="grid gap-2.5">{list.map((x, i) => { const s = x as SiteSlide, t = x as SiteTable, sl = part === "slides", o = orig(x.id), n = sl ? 0 : inStock(t);
           return (<Row key={x.id} testid={`hp-${x.id}`} title={pickT(lang, clean(sl ? s.title : t.tab)) || A(sl ? "New banner" : "New table")} color={sl ? COLORS.find((c) => c[0] === s.tint)?.[1] || "#eee" : STYLES.find((c) => c[0] === t.style)?.[1] || "#eee"}
             sub={sl ? pickT(lang, s.text || blank()).slice(0, 60) : <span className={cn(n < 6 && "font-bold text-bad")}>{n}/6 {A("plates in stock")}</span>} on={x.on} open={open === x.id} first={!i} last={i === list.length - 1}
-            onOpen={() => setOpen(open === x.id ? "" : x.id)} onOn={(on) => patch(x.id, { on })} onMove={(d) => move(i, d)}
+            onOpen={() => setOpen(open === x.id ? "" : x.id)} onOn={(on) => patch(x.id, { on })} onMove={(d) => move(i, d)} onCopy={() => { const c = { ...clone(x), id: part[0] + Date.now().toString(36) }; const a = [...list]; a.splice(i + 1, 0, c); if (a.length <= (part === "slides" ? 8 : 10)) { setList(a); setOpen(c.id); } }}
             onReset={o ? async () => { if (await ask("Replace your changes with the original?")) setList(list.map((y) => (y.id === x.id ? clone(o) : y))); } : undefined}
             onDelete={o ? undefined : async () => { if (await ask("Delete this from the home page?")) { setList(list.filter((y) => y.id !== x.id)); setOpen(""); } }}>
-            {sl ? <SlideForm s={s} set={(p) => patch(x.id, p)} /> : <TableForm t={t} set={(p) => patch(x.id, p)} />}</Row>); })}</div>
+            {sl ? <SlideForm s={s} set={(p) => patch(x.id, p)} /> : <TableForm t={t} set={(p) => patch(x.id, p)} pick={(n) => setPlate({ t: x.id, i: n })} />}</Row>); })}</div>
       </Panel>
       <div className="lg:sticky lg:top-20"><Btn type="button" variant="ghost" className="mb-2 w-full lg:hidden" onClick={() => setPv(!pv)}>{A(pv ? "Hide preview" : "Show preview")}</Btn>
         <div className={cn(!pv && "max-lg:hidden")}><div className="mb-2 flex items-center gap-1.5 text-sm"><b className="flex-1">{A("Preview")}</b>
@@ -163,10 +215,14 @@ function Editor({ lang }: { lang: "ar" | "en" }) {
           <button type="button" className="min-h-9 rounded-full bg-white px-3 font-bold" onClick={() => { setSeen(false); setPlang(plang === "ar" ? "en" : "ar"); }} data-testid="pv-lang">{plang === "ar" ? "English" : "عربي"}</button></div>
           <div dir="ltr" className="relative overflow-hidden rounded-3xl border-4 border-ink bg-white" style={{ width: W * K + 8, height: H * K + 8, maxWidth: "100%" }}>{!seen && <p className="absolute inset-0 grid place-items-center text-sm text-muted">{A("Loading the preview…")}</p>}
             <iframe ref={frame} title={A("Preview")} src={`${SITE_URL}/${plang === "en" ? "en/" : ""}?preview`} data-testid="pv-frame" className="origin-top-left border-0" style={{ width: W, height: H, transform: `scale(${K})` }} /></div>
-          <small className="mt-1 block text-muted">{A("Not saved yet: only you see this.")}</small></div></div>
+          <small className="mt-1 block max-w-[21rem] text-muted">{A("Press a plate or its arrows here to change it. Only you see this until you press Save.")}</small></div></div>
     </div>
-    {(dirty || busy) && <div className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-3 border-t border-line bg-white/95 p-3 shadow-2xl backdrop-blur" data-testid="hp-bar"><b className={cn("text-sm", problems.length && "text-bad")}>{problems[0] || A("You have unsaved changes")}</b>
-      <Btn type="button" variant="ghost" onClick={async () => { if (await ask("Undo all changes since the last save?")) { setH(saved); setOpen(""); } }} data-testid="hp-undo">{A("Undo")}</Btn><Btn type="button" className="min-h-11 px-8 text-base" disabled={busy} onClick={save} data-testid="hp-save">{A(busy ? "Saving…" : "Save")}</Btn></div>}
+    <div className={cn("fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-3 border-t p-3 shadow-2xl backdrop-blur", dirty ? "border-warn bg-[#fff4e5]/95" : "border-line bg-white/95")} data-testid="hp-bar"><b className={cn("text-sm", dirty && problems.length > 0 ? "text-bad" : !dirty && "text-good")} data-testid="hp-state">{dirty ? problems[0] || A("Not saved yet. Press Save to put it on the website.") : `✓ ${A("Everything is saved")}`}</b>
+      {dirty && <Btn type="button" variant="ghost" className="min-h-11" onClick={async () => { if (await ask("Undo all changes since the last save?")) { setH(saved); setOpen(""); } }} data-testid="hp-undo">{A("Undo")}</Btn>}
+      <Btn type="button" className="min-h-11 px-10 text-base" disabled={busy || !dirty} onClick={save} data-testid="hp-save">{A(busy ? "Saving…" : "Save")}</Btn>
+      {!dirty && <a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}?fresh`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-brand-600 px-4 text-sm font-bold text-brand-700"><ExternalLink className="size-4" />{A("See it on the website")}</a>}</div>
+    {plate && h.tables.some((x) => x.id === plate.t) && <PlatePicker title={`${pickT(lang, clean(h.tables.find((x) => x.id === plate.t)!.tab))} · ${A(PLATE[plate.i])}`} ids={h.tables.find((x) => x.id === plate.t)!.plates[plate.i] || []} onClose={() => setPlate(null)}
+      onChange={(v) => setH((o) => ({ ...o, tables: o.tables.map((x) => (x.id === plate.t ? { ...x, plates: Array.from({ length: 6 }, (_, n) => (n === plate.i ? v : x.plates[n] || [])) } : x)) }))} />}
     {cUi}
   </div>);
 }

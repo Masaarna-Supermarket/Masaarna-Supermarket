@@ -13,6 +13,7 @@ import { categoriesDef, phenixDef, productsDef, talabatDef } from "./excel-defs"
 import { LIST_KEYS, type ListKey } from "@/lib/catalog-helpers";
 import { SOLD_AS, endOffer, mainPrice, oldFor, setMainPrice, startOffer, brandList, featIds, featuresOf, type SoldAs } from "@/lib/catalog-model";
 import { setPins } from "./collections";
+import { StoreUpdate } from "./store-update";
 import { ProductModal } from "./product-form";
 
 const slugify = (s: string) => String(s).toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, "-").replace(/(^-|-$)/g, "") || "item";
@@ -94,6 +95,7 @@ export function Products() {
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{A("Products")} <small className="text-muted">{list.length}</small></h1>
       <div className="flex flex-wrap gap-2">
         {can("products.bulk") && <><Btn variant="ghost" onClick={() => setImp(true)} data-testid="import"><Upload className="size-4" />{A("Other supplier file (match columns)")}</Btn>
+          <StoreUpdate />
           <ExcelBar def={productsDef()} rows={shop.products} testid="xl-products" />
           <span className="flex flex-wrap items-center gap-1.5 rounded-xl bg-sand/60 px-2 py-1" data-testid="sync-files"><b className="text-xs text-muted">Phenix / Talabat</b>
             <ExcelBar def={phenixDef()} rows={shop.products} only={["template", "import"]} labels={{ template: "Phenix template", import: "Upload Phenix file" }} testid="xl-phenix" />
