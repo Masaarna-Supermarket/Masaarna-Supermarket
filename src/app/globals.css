@@ -65,6 +65,8 @@ html[data-glass="on"] [data-testid="bottomnav"] [aria-current="page"]::before {
 html[data-glass="on"] :is([data-testid="mnav"], [data-testid="drawer"]) { background: rgb(247 243 234 / .74); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); }
 html[data-glass="on"] header.sticky { background: rgb(255 255 255 / .62); backdrop-filter: blur(16px) saturate(1.8); -webkit-backdrop-filter: blur(16px) saturate(1.8); }
 html[data-glass="on"] [data-testid="anav"] { background: color-mix(in oklab, var(--color-brand-700) 80%, transparent); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset -1px 0 0 rgb(255 255 255 / .12); }
+/* words of the page must not show through the top bar of the admin */
+.admin-bg header.sticky { background: #fff !important; backdrop-filter: none !important; }
 html[data-glass="on"] .admin-bg { background: radial-gradient(circle at 0 0, var(--color-brand-100), transparent 45%), radial-gradient(circle at 100% 100%, color-mix(in oklab, var(--color-accent) 12%, white), transparent 40%), #f3f1ec; }
 .glass-panel { background: rgb(255 255 255 / .93); backdrop-filter: blur(22px) saturate(1.6); -webkit-backdrop-filter: blur(22px) saturate(1.6); }
 .studio-dark { color-scheme: dark; }

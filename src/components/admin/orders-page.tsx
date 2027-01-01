@@ -9,6 +9,8 @@ import type { Order, OrderStatus } from "@/lib/types";
 import { cn, fmtDate, money, pickT, waLink } from "./util";
 import { Btn, Modal, ST_LABEL, Tag, inputCls, useAdmin, useConfirm } from "./kit";
 import { useAlerts } from "./order-alerts";
+import { ExportList } from "./excel";
+import { orderItemsDef, ordersDef, type OrderItemRow } from "./excel-defs";
 import { addressLine } from "@/lib/util";
 
 const STS: OrderStatus[] = ["new", "confirmed", "preparing", "out", "ready", "done", "cancelled"];
@@ -106,7 +108,9 @@ export function OrdersFiltered({ onOpen }: { onOpen: (id: string) => void }) {
         {sel("sort", "Sort", [["new", "Newest first"], ["old", "Oldest first"], ["total", "Highest total"]])}
         {on && <Btn variant="ghost" className="min-h-11" onClick={() => set(F0)} data-testid="of-clear"><X className="size-4" />{A("Clear filters")}</Btn>}</div>
     </section>
-    <p className="mb-2 px-1 text-sm font-semibold text-muted" data-testid="of-sum">{list.length} {A(list.length === 1 ? "order" : "orders")} · {money(sum, lang)}</p>
+    <div className="mb-2 flex flex-wrap items-center gap-2 px-1"><p className="me-auto text-sm font-semibold text-muted" data-testid="of-sum">{list.length} {A(list.length === 1 ? "order" : "orders")} · {money(sum, lang)}</p>
+      <ExportList rows={list} label={on ? "Export these orders" : "Export all orders"} tag={[f.st !== "all" ? f.st : "", f.when !== "all" ? f.when : "", f.inv === "missing" ? "no-invoice" : "", f.q].filter(Boolean).join("-")} testid="xl-orders" choices={[{ key: "full", label: "Excel: one row per order", def: ordersDef(lang) }, { key: "csvfile", label: "CSV file", def: ordersDef(lang), csv: true }]} />
+      <ExportList rows={list.flatMap((o): OrderItemRow[] => o.lines.map((l) => ({ o, l })))} label="Products of these orders" testid="xl-items" choices={[{ key: "items", label: "Excel: one row per product", def: orderItemsDef(lang) }]} /></div>
     {list.length ? <OrderList list={list.slice(0, more)} onOpen={(o) => { useAlerts.getState().ack([o.id]); onOpen(o.id); }} /> : <p className="rounded-2xl bg-white p-8 text-center text-muted">{A(orders.length ? "No order matches. Clear the filters to see all orders." : "No orders yet. They appear here by themselves.")}</p>}
     {list.length > more && <div className="mt-4 text-center"><Btn variant="ghost" onClick={() => setMore(more + 40)}>{A("Show more")}</Btn></div>}
   </>);

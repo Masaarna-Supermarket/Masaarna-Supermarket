@@ -106,7 +106,9 @@ export type SiteShelfTab = { id: string; on?: boolean; name: Bi; cat?: string; i
 export type SiteBlock = { id: string; type: "hero" | "facts" | "flyer" | "offers" | "cats" | "shelf" | "fresh" | "bento" | "tables" | "how" | "tips" | "insta" | "join" | "products" | "picture"; on?: boolean; title?: Bi; ghost?: Bi; text?: Bi; btn?: Bi; btnOn?: boolean; link?: string; count?: number; ids?: string[]; cat?: string; cats?: string[]; hide?: string[]; tabs?: SiteShelfTab[]; items?: SiteItem[]; layout?: "fit" | "classic"; tint?: string; image?: string; full?: boolean };
 export type SiteMenuCard = { id: string; on: boolean; top?: boolean; color: string; title: Bi; text: Bi; link?: string; image?: string };
 export type SiteFoot = { text: Bi; join: { on?: boolean; label: Bi } };
-export type SiteHome = { slides: SiteSlide[]; tables: SiteTable[]; blocks?: SiteBlock[]; menu?: SiteMenuCard[]; foot?: SiteFoot; base?: number };
+export type SiteHome = { slides: SiteSlide[]; tables: SiteTable[]; blocks?: SiteBlock[]; menu?: SiteMenuCard[]; foot?: SiteFoot; theme?: SiteTheme; base?: number };
+/** colours of the website; an empty value keeps the original look */
+export type SiteTheme = { main?: string; dark?: string; accent?: string; light?: string; bg?: string; round?: "soft" | "less" | "none" };
 export type Settings = {
   home?: SiteHome;
   storeName: Bi; address: Bi; hours: Bi; phone: string; whatsapp: string; email: string;

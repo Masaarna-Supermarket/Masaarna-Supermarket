@@ -4,12 +4,12 @@
 // in a frame: it receives the unsaved draft by postMessage and draws it without saving anything.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, Eye, EyeOff, Monitor, Pencil, Plus, RotateCcw, Smartphone, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Copy, ExternalLink, Eye, EyeOff, Maximize2, Monitor, Pencil, Plus, Redo2, RotateCcw, Smartphone, Tablet, Trash2, Undo2, X } from "lucide-react";
 import { useShop } from "@/lib/store";
-import type { Bi, Product, SiteHome, SiteSlide, SiteTable } from "@/lib/types";
+import type { Bi, Product, SiteHome, SiteSlide, SiteTable, SiteTheme } from "@/lib/types";
 import original from "@/data/site-home.json";
 import { MediaInput } from "../media/MediaLibrary";
-import { Btn, Modal, Panel, Switch, Tag, inputCls, useAdmin, useConfirm } from "./kit";
+import { Btn, Modal, Switch, Tag, inputCls, useAdmin, useConfirm } from "./kit";
 import { cn, money, pickT } from "./util";
 import { BlocksTab, MenuTab, blockProblems, mergeBlocks } from "./home-blocks";
 
@@ -26,7 +26,8 @@ export const LINKS: [string, string][] = [["shop", "All products"], ["offers", "
 const PLATE = ["Middle plate", "Top left", "Top right", "Bottom left", "Bottom right", "Bottom middle"];
 export const img = (n: string) => `${SITE_URL}/img/h/${n}.webp`;
 type Show = { slide?: string; table?: string; block?: string; menu?: boolean; foot?: boolean; jump?: boolean };
-type Part = "blocks" | "slides" | "tables" | "menu";
+type Part = "blocks" | "slides" | "tables" | "menu" | "look";
+type Device = "phone" | "tablet" | "desktop";
 
 /** What stops a save, in plain words. Empty = fine. */
 export function homeProblems(h: SiteHome, A: (s: string) => string): string[] {
@@ -36,7 +37,7 @@ export function homeProblems(h: SiteHome, A: (s: string) => string): string[] {
     if (s.on && s.link && !LINKS.some(([l]) => l === s.link) && !/^https:\/\/\S+$/.test(s.link)) out.push(`${A("Banner")} ${i + 1}: ${A("the link must start with https://")}`); });
   h.tables.forEach((t) => { if (!t.on) return; if (!name(t.tab) || !name(t.title)) out.push(`${name(t.tab) || A("New table")}: ${A("write the tab name and the heading.")}`);
     if (t.plates.filter((p) => p.length).length < 3) out.push(`${name(t.tab) || A("New table")}: ${A("choose products for at least 3 plates.")}`); });
-  return [...out, ...blockProblems(h, A)];
+  return [...out, ...blockProblems(h, A), ...themeProblems(h.theme, A)];
 }
 
 export function BiInput({ label, value, onChange, area, testid }: { label: string; value?: Bi; onChange: (v: Bi) => void; area?: boolean; testid?: string }) {
@@ -164,29 +165,43 @@ function Row({ title, sub, color, on, open, first, last, onOpen, onOn, onMove, o
   </div>);
 }
 
-export function WebsitePage() {
+/** Design on storefront: the same editor on the whole screen */
+export function DesignPage() { return <WebsitePage full />; }
+export function WebsitePage({ full = false }: { full?: boolean }) {
   const { lang, A } = useAdmin(); const ready = useShop((s) => s.ready);
   // wait for the database, so an early click can never save the original over the owner's version
   if (!ready) return <p className="text-muted">{A("Loading…")}</p>;
-  return <Editor key="ed" lang={lang} />;
+  return <Editor key={full ? "full" : "ed"} lang={lang} full={full} />;
 }
 /** a home page saved before the category banners existed gets them at the end (same rule as the website) */
 const withNew = (h: SiteHome) => ((h.base || 1) < 2 ? [...h.slides, ...ORIGINAL.slides.filter((s) => s.v === 2 && !h.slides.some((x) => x.id === s.id))] : h.slides);
-function Editor({ lang }: { lang: "ar" | "en" }) {
+function Editor({ lang, full }: { lang: "ar" | "en"; full: boolean }) {
   const { A } = useAdmin(); const shop = useShop(); const [ask, cUi] = useConfirm();
-  const saved = useMemo<SiteHome>(() => { const h = shop.settings.home; return clone(h?.slides?.length ? { slides: withNew(h), tables: h.tables || ORIGINAL.tables, blocks: mergeBlocks(h.blocks, ORIGINAL.blocks!), menu: h.menu || ORIGINAL.menu, foot: h.foot || ORIGINAL.foot, base: 3 } : { ...ORIGINAL, ...(h?.blocks ? { blocks: mergeBlocks(h.blocks, ORIGINAL.blocks!), menu: h.menu || ORIGINAL.menu, foot: h.foot || ORIGINAL.foot } : {}) }); }, [shop.settings.home]);
+  const saved = useMemo<SiteHome>(() => { const h = shop.settings.home; return clone(h?.slides?.length ? { slides: withNew(h), tables: h.tables || ORIGINAL.tables, blocks: mergeBlocks(h.blocks, ORIGINAL.blocks!), menu: h.menu || ORIGINAL.menu, foot: h.foot || ORIGINAL.foot, theme: h.theme || {}, base: 3 } : { ...ORIGINAL, ...(h?.blocks ? { blocks: mergeBlocks(h.blocks, ORIGINAL.blocks!), menu: h.menu || ORIGINAL.menu, foot: h.foot || ORIGINAL.foot } : {}), theme: h?.theme || {} }); }, [shop.settings.home]);
   const [plate, setPlate] = useState<{ t: string; i: number } | null>(null);
   const [h, setH] = useState<SiteHome>(saved), [open, setOpen] = useState(""), [part, setPart] = useState<Part>("blocks"), [focus, setFocus] = useState({ id: "", n: 0 }), [busy, setBusy] = useState(false);
-  const [device, setDevice] = useState<"phone" | "desktop">("phone"), [plang, setPlang] = useState(lang), [seen, setSeen] = useState(false), [pv, setPv] = useState(false);
+  const [device, setDevice] = useState<Device>(() => (full && innerWidth >= 1024 ? "desktop" : "phone")), [plang, setPlang] = useState(lang), [seen, setSeen] = useState(false), [pv, setPv] = useState(false), [page, setPage] = useState(""), [bars, setBars] = useState(true), [side, setSide] = useState(true), [card, setCard] = useState({ id: "", n: 0 });
   const dirty = JSON.stringify(h) !== JSON.stringify(saved), problems = homeProblems(h, A);
-  const frame = useRef<HTMLIFrameElement>(null), cur = useRef({ h, show: {} as Show });
-  const send = useCallback((jump?: boolean) => { frame.current?.contentWindow?.postMessage({ type: "masaarna-home", home: cur.current.h, show: { ...cur.current.show, jump } }, new URL(SITE_URL).origin); }, []);
+  const barsRef = useRef(true); const frame = useRef<HTMLIFrameElement>(null), cur = useRef({ h, show: {} as Show });
+  const send = useCallback((jump?: boolean) => { frame.current?.contentWindow?.postMessage({ type: "masaarna-home", home: cur.current.h, show: { ...cur.current.show, bars: barsRef.current, jump } }, new URL(SITE_URL).origin); }, []);
   useEffect(() => { cur.current = { h, show: part === "menu" ? { menu: open !== "foot", foot: open === "foot" } : open ? (part === "slides" ? { slide: open } : part === "tables" ? { table: open } : { block: open }) : {} }; const t = setTimeout(() => send(false), 250); return () => clearTimeout(t); }, [h, open, part, send]);
   useEffect(() => { send(true); }, [open, part, send]);
-  useEffect(() => { if (!focus.id) return; const t = setTimeout(() => frame.current?.contentWindow?.postMessage({ type: "masaarna-home", home: cur.current.h, show: { block: focus.id, jump: true } }, new URL(SITE_URL).origin), 300); return () => clearTimeout(t); }, [focus]);
+  useEffect(() => { barsRef.current = bars; send(false); }, [bars, send]);
+  // what was pressed in the preview comes into view in the panel
+  useEffect(() => { if (!open) return; const t = setTimeout(() => { const e = document.querySelector<HTMLElement>(`[data-testid="bl-${CSS.escape(open)}"],[data-testid="hp-${CSS.escape(open)}"]`), p = e?.closest<HTMLElement>("[data-panel]"); if (!e) return;
+    if (p) p.scrollTo({ top: p.scrollTop + e.getBoundingClientRect().top - p.getBoundingClientRect().top - 8, behavior: "smooth" }); else if (matchMedia("(min-width:1024px)").matches) scrollTo({ top: scrollY + e.getBoundingClientRect().top - 76, behavior: "smooth" }); }, 80); return () => clearTimeout(t); }, [open]);
+  // undo and redo, one step for each pause in typing
+  const [past, setPast] = useState<SiteHome[]>([]), [next, setNext] = useState<SiteHome[]>([]), last = useRef(h), skip = useRef(false);
+  useEffect(() => { if (skip.current) { skip.current = false; last.current = h; return; } if (h === last.current) return; const t = setTimeout(() => { const was = last.current; last.current = h; setPast((l) => [...l.slice(-59), was]); setNext([]); }, 350); return () => clearTimeout(t); }, [h]);
+  const canUndo = past.length > 0;
+  const undo = useCallback(() => { const p = past[past.length - 1]; if (!p) return; skip.current = true; setPast(past.slice(0, -1)); setNext([h, ...next]); setH(p); }, [past, next, h]);
+  const redo = useCallback(() => { const p = next[0]; if (!p) return; skip.current = true; setNext(next.slice(1)); setPast([...past, h]); setH(p); }, [past, next, h]);
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (!(e.ctrlKey || e.metaKey) || (e.target as HTMLElement).closest?.("input,textarea,select")) return; const k = e.key.toLowerCase(); if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); } }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, [undo, redo]);
+  useEffect(() => { if (!focus.id) return; const t = setTimeout(() => frame.current?.contentWindow?.postMessage({ type: "masaarna-home", home: cur.current.h, show: { block: focus.id, bars: barsRef.current, jump: true } }, new URL(SITE_URL).origin), 300); return () => clearTimeout(t); }, [focus]);
   useEffect(() => { const f = (e: MessageEvent) => { if (e.origin !== new URL(SITE_URL).origin) return; const d = e.data || {}; if (d.type === "masaarna-ready") { setSeen(true); send(true); }
       if (d.type !== "masaarna-edit") return; // a press inside the preview edits the draft
-      if (d.part === "menu") { setPart("menu"); setOpen(""); return; }
+      if (d.part === "blocks") { setPart("blocks"); setOpen(""); return; }
+      if (d.part === "menu") { setPart("menu"); setOpen(d.card === "foot" ? "foot" : ""); if (d.card && d.card !== "foot") setCard((c) => ({ id: String(d.card), n: c.n + 1 })); return; }
       if (d.block && d.act) { const id = String(d.block), act = String(d.act), near = String(d.near || ""); setPart("blocks");
         if (act === "edit") return void setOpen(id); if (act === "hide") { setH((o) => ({ ...o, blocks: o.blocks!.map((b) => (b.id === id ? { ...b, on: false } : b)) })); return; }
         if (near) { setH((o) => { const me = o.blocks!.find((b) => b.id === id), l = o.blocks!.filter((b) => b.id !== id), j = l.findIndex((b) => b.id === near); if (!me || j < 0) return o; l.splice(act === "up" ? j : j + 1, 0, me); return { ...o, blocks: l }; }); setFocus((f) => ({ id, n: f.n + 1 })); } return; }
@@ -206,38 +221,84 @@ function Editor({ lang }: { lang: "ar" | "en" }) {
     setBusy(true);
     try { await shop.saveSettings({ home: h }); toast.success(A("Saved. It is on the website now."), { duration: 5000 }); } catch (e) { toast.error(A(String((e as Error).message || e)), { duration: 8000 }); } setBusy(false); };
   const inStock = (t: SiteTable) => t.plates.filter((p) => p.some((id) => sells(shop.products, id))).length;
-  const W = device === "phone" ? 390 : 1280, H = device === "phone" ? 780 : 900, K = device === "phone" ? 0.86 : 0.3;
+  const jump = (p: Part) => { setPart(p); setOpen(""); if (p !== "look" && page !== "") { setPage(""); setSeen(false); } };
+  const tabs = (<div className="flex flex-wrap items-center gap-1.5" role="tablist">{(["blocks", "slides", "tables", "menu", "look"] as const).map((k) => (<button key={k} role="tab" aria-selected={part === k} onClick={() => jump(k)} data-testid={`hp-${k}`} className={cn("min-h-10 rounded-full px-3.5 text-[0.95rem] font-bold", part === k ? "bg-brand-600 text-white" : "bg-cream hover:bg-sand")}>{A(k === "slides" ? "Banners" : k === "tables" ? "Tables" : k === "blocks" ? "Page blocks" : k === "look" ? "Colours" : "Side menu and footer")} {k !== "menu" && k !== "look" && <small>({(h[k] || []).filter((x) => x.on !== false).length})</small>}</button>))}</div>);
+  const forms = (<>
+    {(part === "slides" || part === "tables") && <Btn type="button" variant="ghost" className="mb-3 min-h-11 w-full" onClick={addNew} disabled={list.length >= (part === "slides" ? 14 : 10)} data-testid="hp-add"><Plus className="size-4" />{A(part === "slides" ? "Add banner" : "Add table")}</Btn>}
+    {part === "blocks" && <BlocksTab blocks={h.blocks || []} orig={ORIGINAL.blocks!} open={open} setOpen={setOpen} onChange={(blocks, f) => { setH((o) => ({ ...o, blocks })); if (f) setFocus((x) => ({ id: f, n: x.n + 1 })); }} go={(p) => { setPart(p); setOpen(""); }} />}
+    {part === "menu" && <MenuTab card={card} menu={h.menu || []} foot={h.foot!} onMenu={(menu) => setH((o) => ({ ...o, menu }))} onFoot={(foot) => { setH((o) => ({ ...o, foot })); if (open !== "foot") setOpen("foot"); }} />}
+    {part === "look" && <LookTab theme={h.theme || {}} onChange={(theme) => setH((o) => ({ ...o, theme }))} />}
+    {(part === "slides" || part === "tables") && <div className="grid gap-2.5">{list.map((x, i) => { const s = x as SiteSlide, t = x as SiteTable, sl = part === "slides", o = orig(x.id), n = sl ? 0 : inStock(t);
+      return (<Row key={x.id} testid={`hp-${x.id}`} title={pickT(lang, clean(sl ? s.title : t.tab)) || A(sl ? "New banner" : "New table")} color={sl ? COLORS.find((c) => c[0] === s.tint)?.[1] || "#eee" : STYLES.find((c) => c[0] === t.style)?.[1] || "#eee"}
+        sub={sl ? pickT(lang, s.text || blank()).slice(0, 60) : <span className={cn(n < 6 && "font-bold text-bad")}>{n}/6 {A("plates in stock")}</span>} on={x.on} open={open === x.id} first={!i} last={i === list.length - 1}
+        onOpen={() => setOpen(open === x.id ? "" : x.id)} onOn={(on) => patch(x.id, { on })} onMove={(d) => move(i, d)} onCopy={() => { const c = { ...clone(x), id: part[0] + Date.now().toString(36) }; const a = [...list]; a.splice(i + 1, 0, c); if (a.length <= (part === "slides" ? 14 : 10)) { setList(a); setOpen(c.id); } }}
+        onReset={o ? async () => { if (await ask("Replace your changes with the original?")) setList(list.map((y) => (y.id === x.id ? clone(o) : y))); } : undefined}
+        onDelete={o ? undefined : async () => { if (await ask("Delete this from the home page?")) { setList(list.filter((y) => y.id !== x.id)); setOpen(""); } }}>
+        {sl ? <SlideForm s={s} set={(p) => patch(x.id, p)} /> : <TableForm t={t} set={(p) => patch(x.id, p)} pick={(n) => setPlate({ t: x.id, i: n })} />}</Row>); })}</div>}</>);
+  const ib = "grid size-10 shrink-0 place-items-center rounded-full disabled:opacity-35";
+  const tools = (<div className="flex flex-wrap items-center gap-1.5 text-sm">
+    <span className="flex rounded-full bg-white p-0.5 shadow-sm">{([["phone", "Phone", Smartphone], ["tablet", "Tablet", Tablet], ["desktop", "Computer", Monitor]] as const).map(([d, n, I]) => <button key={d} type="button" aria-pressed={device === d} aria-label={A(n)} title={A(n)} onClick={() => setDevice(d)} data-testid={`pv-${d}`} className={cn("grid size-9 place-items-center rounded-full", device === d && "bg-brand-600 text-white")}><I className="size-4" /></button>)}</span>
+    <button type="button" className="min-h-10 rounded-full bg-white px-3.5 font-bold shadow-sm" onClick={() => { setSeen(false); setPlang(plang === "ar" ? "en" : "ar"); }} data-testid="pv-lang">{plang === "ar" ? "English" : "عربي"}</button>
+    {part === "look" ? <select className="h-10 rounded-full bg-white px-3 font-bold shadow-sm" aria-label={A("Page in the preview")} value={page} onChange={(e) => { setPage(e.target.value); setSeen(false); }} data-testid="pv-page">{[["", "Home page"], ["shop", "Shop page"], ["offers", "Offers page"], ["contact", "Visit us"]].map(([k, n]) => <option key={k} value={k}>{A(n)}</option>)}</select>
+      : <button type="button" aria-pressed={bars} className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 font-bold shadow-sm", bars ? "bg-white" : "bg-ink text-white")} onClick={() => setBars(!bars)} data-testid="pv-bars">{bars ? <EyeOff className="size-4" /> : <Eye className="size-4" />}{A(bars ? "Hide edit buttons" : "Show edit buttons")}</button>}</div>);
+  const undoRedo = (<span className="flex gap-1"><button type="button" className={cn(ib, "bg-white shadow-sm")} disabled={!canUndo} onClick={undo} aria-label={A("Undo the last step")} title={`${A("Undo the last step")} (Ctrl+Z)`} data-testid="hp-back"><Undo2 className="size-5 rtl:-scale-x-100" /></button><button type="button" className={cn(ib, "bg-white shadow-sm")} disabled={!next.length} onClick={redo} aria-label={A("Do it again")} title={A("Do it again")} data-testid="hp-again"><Redo2 className="size-5 rtl:-scale-x-100" /></button></span>);
+  const state = (<b className={cn("text-sm", dirty && problems.length > 0 ? "text-bad" : dirty ? "text-warn" : "text-good")} data-testid="hp-state">{dirty ? problems[0] || A(full ? "Not saved yet" : "Not saved yet. Press Save to put it on the website.") : `✓ ${A("Everything is saved")}`}</b>);
+  const undoAll = dirty && <Btn type="button" variant="ghost" className="min-h-11" onClick={async () => { if (await ask("Undo all changes since the last save?")) { setH(saved); setOpen(""); } }} data-testid="hp-undo">{A("Undo all")}</Btn>;
+  const saveBtn = <Btn type="button" className="min-h-11 px-8 text-base" disabled={busy || !dirty} onClick={save} data-testid="hp-save">{A(busy ? "Saving…" : "Save")}</Btn>;
+  const preview = (<PreviewBox frame={frame} device={device} seen={seen} src={`${SITE_URL}/${plang === "en" ? "en/" : ""}${page}?preview`} />);
+  const site = `${SITE_URL}/${lang === "en" ? "en/" : ""}?fresh`;
+  const extra = (<>{plate && h.tables.some((x) => x.id === plate.t) && <PlatePicker title={`${pickT(lang, clean(h.tables.find((x) => x.id === plate.t)!.tab))} · ${A(PLATE[plate.i])}`} ids={h.tables.find((x) => x.id === plate.t)!.plates[plate.i] || []} onClose={() => setPlate(null)}
+      onChange={(v) => setH((o) => ({ ...o, tables: o.tables.map((x) => (x.id === plate.t ? { ...x, plates: Array.from({ length: 6 }, (_, n) => (n === plate.i ? v : x.plates[n] || [])) } : x)) }))} />}{cUi}</>);
+  const leave = async () => { if (!dirty || (await ask("Leave without saving? Your changes are lost."))) location.hash = "website"; };
+
+  if (full) return (<div className="fixed inset-0 z-[45] flex flex-col bg-[#e6e8df]" data-testid="studio">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-black/10 bg-[#f6f7f1] px-3 py-2 max-lg:justify-between max-lg:[&_[data-testid=pv-bars]]:hidden"><Btn type="button" variant="ghost" className="min-h-10 bg-white" onClick={leave} data-testid="st-exit"><ArrowLeft className="size-4 rtl:-scale-x-100" />{A("Admin")}</Btn><b className="text-lg max-xl:hidden">{A("Design on storefront")}</b>
+      <div className="me-auto flex flex-wrap items-center gap-1.5">{tools}</div>{state}{undoRedo}{undoAll}{saveBtn}</div>
+    <div className="flex min-h-0 flex-1 max-lg:flex-col">
+      {side && <aside className="flex min-h-0 w-full shrink-0 flex-col border-e border-black/10 bg-white max-lg:h-[52%] lg:w-[430px]"><div className="border-b border-line p-3">{tabs}</div><div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3" data-panel>{forms}</div></aside>}
+      <div className="relative min-h-0 min-w-0 flex-1 p-3"><button type="button" onClick={() => setSide(!side)} aria-label={A(side ? "Hide the panel" : "Show the panel")} title={A(side ? "Hide the panel" : "Show the panel")} className="absolute start-0 top-1/2 z-10 grid h-16 w-7 -translate-y-1/2 place-items-center rounded-e-xl bg-white shadow-lg max-lg:hidden" data-testid="st-side"><ChevronDown className={cn("size-5", side ? "rotate-90 rtl:-rotate-90" : "-rotate-90 rtl:rotate-90")} /></button>{preview}</div></div>{extra}</div>);
+
   return (<div className="pb-24">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h1 className="text-2xl font-extrabold">{A("Website home page")}</h1><p className="text-sm text-muted">{A("Every block, banner and table of masaarnasupermarket.ae. Products are the same on both pages; only the words are written in Arabic and in English.")}</p></div>
-      <a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}?fresh`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm font-bold text-brand-700 underline"><ExternalLink className="size-4" />{A("Open the website")}</a></div>
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
-      <Panel className="mb-0">
-        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist">{(["blocks", "slides", "tables", "menu"] as const).map((k) => (<button key={k} role="tab" aria-selected={part === k} onClick={() => { setPart(k); setOpen(""); }} data-testid={`hp-${k}`} className={cn("min-h-10 rounded-full px-4 font-bold", part === k ? "bg-brand-600 text-white" : "bg-cream")}>{A(k === "slides" ? "Banners" : k === "tables" ? "Tables" : k === "blocks" ? "Page blocks" : "Side menu and footer")} {k !== "menu" && <small>({(h[k] || []).filter((x) => x.on !== false).length})</small>}</button>))}
-          {(part === "slides" || part === "tables") && <Btn type="button" variant="ghost" className="ms-auto" onClick={addNew} disabled={list.length >= (part === "slides" ? 14 : 10)} data-testid="hp-add"><Plus className="size-4" />{A(part === "slides" ? "Add banner" : "Add table")}</Btn>}</div>
-        {part === "blocks" && <BlocksTab blocks={h.blocks || []} orig={ORIGINAL.blocks!} open={open} setOpen={setOpen} onChange={(blocks, f) => { setH((o) => ({ ...o, blocks })); if (f) setFocus((x) => ({ id: f, n: x.n + 1 })); }} go={(p) => { setPart(p); setOpen(""); }} />}
-        {part === "menu" && <MenuTab menu={h.menu || []} foot={h.foot!} onMenu={(menu) => setH((o) => ({ ...o, menu }))} onFoot={(foot) => { setH((o) => ({ ...o, foot })); if (open !== "foot") setOpen("foot"); }} />}
-        {(part === "slides" || part === "tables") && <div className="grid gap-2.5">{list.map((x, i) => { const s = x as SiteSlide, t = x as SiteTable, sl = part === "slides", o = orig(x.id), n = sl ? 0 : inStock(t);
-          return (<Row key={x.id} testid={`hp-${x.id}`} title={pickT(lang, clean(sl ? s.title : t.tab)) || A(sl ? "New banner" : "New table")} color={sl ? COLORS.find((c) => c[0] === s.tint)?.[1] || "#eee" : STYLES.find((c) => c[0] === t.style)?.[1] || "#eee"}
-            sub={sl ? pickT(lang, s.text || blank()).slice(0, 60) : <span className={cn(n < 6 && "font-bold text-bad")}>{n}/6 {A("plates in stock")}</span>} on={x.on} open={open === x.id} first={!i} last={i === list.length - 1}
-            onOpen={() => setOpen(open === x.id ? "" : x.id)} onOn={(on) => patch(x.id, { on })} onMove={(d) => move(i, d)} onCopy={() => { const c = { ...clone(x), id: part[0] + Date.now().toString(36) }; const a = [...list]; a.splice(i + 1, 0, c); if (a.length <= (part === "slides" ? 14 : 10)) { setList(a); setOpen(c.id); } }}
-            onReset={o ? async () => { if (await ask("Replace your changes with the original?")) setList(list.map((y) => (y.id === x.id ? clone(o) : y))); } : undefined}
-            onDelete={o ? undefined : async () => { if (await ask("Delete this from the home page?")) { setList(list.filter((y) => y.id !== x.id)); setOpen(""); } }}>
-            {sl ? <SlideForm s={s} set={(p) => patch(x.id, p)} /> : <TableForm t={t} set={(p) => patch(x.id, p)} pick={(n) => setPlate({ t: x.id, i: n })} />}</Row>); })}</div>}
-      </Panel>
-      <div className="lg:sticky lg:top-20"><Btn type="button" variant="ghost" className="mb-2 w-full lg:hidden" onClick={() => setPv(!pv)}>{A(pv ? "Hide preview" : "Show preview")}</Btn>
-        <div className={cn(!pv && "max-lg:hidden")}><div className="mb-2 flex items-center gap-1.5 text-sm"><b className="flex-1">{A("Preview")}</b>
-          {(["phone", "desktop"] as const).map((d) => <button key={d} type="button" aria-pressed={device === d} aria-label={A(d === "phone" ? "Phone" : "Computer")} onClick={() => setDevice(d)} data-testid={`pv-${d}`} className={cn("grid size-9 place-items-center rounded-full", device === d ? "bg-brand-600 text-white" : "bg-white")}>{d === "phone" ? <Smartphone className="size-4" /> : <Monitor className="size-4" />}</button>)}
-          <button type="button" className="min-h-9 rounded-full bg-white px-3 font-bold" onClick={() => { setSeen(false); setPlang(plang === "ar" ? "en" : "ar"); }} data-testid="pv-lang">{plang === "ar" ? "English" : "عربي"}</button></div>
-          <div dir="ltr" className="relative overflow-hidden rounded-3xl border-4 border-ink bg-white" style={{ width: W * K + 8, height: H * K + 8, maxWidth: "100%" }}>{!seen && <p className="absolute inset-0 grid place-items-center text-sm text-muted">{A("Loading the preview…")}</p>}
-            <iframe ref={frame} title={A("Preview")} src={`${SITE_URL}/${plang === "en" ? "en/" : ""}?preview`} data-testid="pv-frame" className="origin-top-left border-0" style={{ width: W, height: H, transform: `scale(${K})` }} /></div>
-          <small className="mt-1 block max-w-[21rem] text-muted">{A("Press any block here to edit it, or its arrows to move it. Only you see this until you press Save.")}</small></div></div>
+    <div className="mb-3 flex flex-wrap items-center gap-2"><div className="me-auto"><h1 className="text-2xl font-extrabold">{A("Website home page")}</h1><p className="text-sm text-muted">{A("Press a part of the page in the preview, and its form opens here. Customers see it after you press Save.")}</p></div>
+      <Btn type="button" className="min-h-11" onClick={async () => { if (!dirty || (await ask("Leave without saving? Your changes are lost."))) location.hash = "design"; }} data-testid="go-full"><Maximize2 className="size-4" />{A("Full screen")}</Btn></div>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
+      <div className="rounded-2xl bg-white p-3.5 shadow-card"><div className="mb-3">{tabs}</div>{forms}</div>
+      <div className="lg:sticky lg:top-[72px]"><Btn type="button" variant="ghost" className="mb-2 w-full lg:hidden" onClick={() => setPv(!pv)}>{A(pv ? "Hide preview" : "Show preview")}</Btn>
+        <div className={cn(!pv && "max-lg:hidden")}><div className="mb-2 flex flex-wrap items-center gap-2"><div className="me-auto">{tools}</div>{undoRedo}</div><div className="h-[calc(100dvh-268px)] min-h-[400px]">{preview}</div></div></div>
     </div>
-    <div className={cn("fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-3 border-t p-3 shadow-2xl backdrop-blur", dirty ? "border-warn bg-[#fff4e5]/95" : "border-line bg-white/95")} data-testid="hp-bar"><b className={cn("text-sm", dirty && problems.length > 0 ? "text-bad" : !dirty && "text-good")} data-testid="hp-state">{dirty ? problems[0] || A("Not saved yet. Press Save to put it on the website.") : `✓ ${A("Everything is saved")}`}</b>
-      {dirty && <Btn type="button" variant="ghost" className="min-h-11" onClick={async () => { if (await ask("Undo all changes since the last save?")) { setH(saved); setOpen(""); } }} data-testid="hp-undo">{A("Undo")}</Btn>}
-      <Btn type="button" className="min-h-11 px-10 text-base" disabled={busy || !dirty} onClick={save} data-testid="hp-save">{A(busy ? "Saving…" : "Save")}</Btn>
-      {!dirty && <a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}?fresh`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-brand-600 px-4 text-sm font-bold text-brand-700"><ExternalLink className="size-4" />{A("See it on the website")}</a>}</div>
-    {plate && h.tables.some((x) => x.id === plate.t) && <PlatePicker title={`${pickT(lang, clean(h.tables.find((x) => x.id === plate.t)!.tab))} · ${A(PLATE[plate.i])}`} ids={h.tables.find((x) => x.id === plate.t)!.plates[plate.i] || []} onClose={() => setPlate(null)}
-      onChange={(v) => setH((o) => ({ ...o, tables: o.tables.map((x) => (x.id === plate.t ? { ...x, plates: Array.from({ length: 6 }, (_, n) => (n === plate.i ? v : x.plates[n] || [])) } : x)) }))} />}
-    {cUi}
-  </div>);
+    <div className={cn("fixed bottom-0 end-0 start-0 z-30 flex flex-wrap items-center justify-center gap-3 border-t p-3 shadow-2xl backdrop-blur", dirty ? "border-warn bg-[#fff4e5]/95" : "border-line bg-white/95")} data-testid="hp-bar">{state}{undoAll}{saveBtn}
+      {!dirty && <a href={site} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-brand-600 px-4 text-sm font-bold text-brand-700"><ExternalLink className="size-4" />{A("See it on the website")}</a>}</div>
+    {extra}</div>);
+}
+
+/** The real website in a frame, as large as the space allows. Phone and tablet keep their real width. */
+function PreviewBox({ frame, device, seen, src }: { frame: React.RefObject<HTMLIFrameElement | null>; device: Device; seen: boolean; src: string }) {
+  const { A } = useAdmin(); const box = useRef<HTMLDivElement>(null), [z, setZ] = useState({ w: 800, h: 560 });
+  useEffect(() => { const e = box.current; if (!e) return; const o = new ResizeObserver(() => setZ({ w: e.clientWidth, h: e.clientHeight })); o.observe(e); return () => o.disconnect(); }, []);
+  const W = device === "phone" ? 390 : device === "tablet" ? 820 : 1366, pad = device === "desktop" ? 4 : 12, k = Math.min(1, (z.w - pad) / W, device === "desktop" ? 1 : (z.h - pad) / (device === "phone" ? 580 : 900)), full = device === "desktop" && z.w - pad > W ? z.w - pad : W, H = Math.round((z.h - pad) / k);
+  return (<div ref={box} dir="ltr" className="grid size-full place-items-center overflow-hidden"><div className={cn("relative overflow-hidden bg-white shadow-xl", device === "desktop" ? "rounded-xl border-2 border-black/15" : "rounded-[28px] border-[6px] border-ink")} style={{ width: full * k + pad, height: H * k + pad }}>
+    {!seen && <p className="absolute inset-0 grid place-items-center text-sm text-muted">{A("Loading the preview…")}</p>}<iframe key={src} ref={frame} title={A("Preview")} src={src} data-testid="pv-frame" className="origin-top-left border-0" style={{ width: full, height: H, transform: `scale(${k})` }} /></div></div>);
+}
+
+const LOOKS: [string, SiteTheme][] = [["Masaarna olive", {}], ["Dark forest", { main: "#1F5B46", dark: "#143A2E", accent: "#B4451F", light: "#F2D16B", bg: "#FAFBF7" }], ["Pomegranate", { main: "#8E2A3E", dark: "#4A1722", accent: "#B01A5E", light: "#F6DE82", bg: "#FFFBF9" }], ["Sea blue", { main: "#1F5673", dark: "#14394C", accent: "#C2410C", light: "#F6DE82", bg: "#F9FBFC" }], ["Coffee", { main: "#6B4A2F", dark: "#3B281A", accent: "#A63A1B", light: "#F2CF7A", bg: "#FCFAF6" }]];
+const BASE: Required<Omit<SiteTheme, "round">> = { main: "#47552F", dark: "#2C361F", accent: "#B01A5E", light: "#F6DE82", bg: "#FBFBF6" };
+const lum = (c: string) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+/** what makes words unreadable, in plain words. Stops a save. */
+export function themeProblems(t: SiteTheme | undefined, A: (s: string) => string): string[] {
+  if (!t) return []; const c = { ...BASE, ...Object.fromEntries(Object.entries(t).filter(([, v]) => v)) } as typeof BASE, out: string[] = [];
+  if (contrast(c.main, "#FFFFFF") < 4.5) out.push(A("Button colour: choose a darker one, the white words cannot be read."));
+  if (contrast(c.dark, "#FFFFFF") < 7) out.push(A("Dark parts: choose a darker colour, the white words cannot be read."));
+  if (contrast(c.accent, c.bg) < 4) out.push(A("Price and offer colour: it is too close to the page background."));
+  if (contrast(c.light, c.dark) < 4.5) out.push(A("Highlight: choose a lighter colour."));
+  if (contrast(c.bg, "#20281A") < 11) out.push(A("Page background: choose a lighter colour."));
+  return out;
+}
+function LookTab({ theme, onChange }: { theme: SiteTheme; onChange: (t: SiteTheme) => void }) {
+  const { A } = useAdmin(); const now = { ...BASE, ...theme }; const same = (t: SiteTheme) => (Object.keys(BASE) as (keyof typeof BASE)[]).every((k) => (t[k] || BASE[k]).toLowerCase() === (theme[k] || BASE[k]).toLowerCase());
+  return (<div className="grid gap-5" data-testid="look"><p className="text-sm text-muted">{A("Colours of every page of the website. Choose a ready look, or change one colour.")}</p>
+    <div className="grid grid-cols-2 gap-2">{LOOKS.map(([n, t]) => { const c = { ...BASE, ...t }; return (<button key={n} type="button" aria-pressed={same(t)} onClick={() => onChange({ ...t, round: theme.round })} data-testid={`look-${n.split(" ")[0].toLowerCase()}`} className={cn("overflow-hidden rounded-2xl border-2 bg-white text-start", same(t) ? "border-brand-600 ring-2 ring-brand-100" : "border-line")}><span className="flex h-12">{[c.main, c.dark, c.accent, c.light, c.bg].map((x, i) => <i key={i} className="flex-1" style={{ background: x }} />)}</span><b className="block px-3 py-2 text-sm">{A(n)}</b></button>); })}</div>
+    <div className="grid gap-2.5">{([["main", "Buttons and links"], ["dark", "Dark parts: footer, bottom bar"], ["accent", "Prices on offer, active links"], ["light", "Highlight: basket button"], ["bg", "Page background"]] as const).map(([k, n]) => (<label key={k} className="flex items-center gap-3 rounded-2xl border border-line p-2 ps-3"><span className="flex-1 font-semibold">{A(n)}</span><code dir="ltr" className="text-xs text-muted">{now[k]}</code><input type="color" value={now[k]} onChange={(e) => onChange({ ...theme, [k]: e.target.value })} className="h-11 w-14 cursor-pointer rounded-xl border border-line bg-white p-0.5" data-testid={`look-${k}`} /></label>))}</div>
+    <div className="grid gap-1.5"><b>{A("Corners")}</b><div className="grid grid-cols-3 gap-2" role="group">{([["soft", "Round", "rounded-2xl"], ["less", "Slightly round", "rounded-md"], ["none", "Square", "rounded-none"]] as const).map(([k, n, r]) => <button key={k} type="button" aria-pressed={(theme.round || "soft") === k} onClick={() => onChange({ ...theme, round: k })} data-testid={`look-r-${k}`} className={cn("grid justify-items-center gap-1.5 rounded-xl border-2 p-2.5 text-sm font-semibold", (theme.round || "soft") === k ? "border-brand-600 bg-brand-50" : "border-line")}><i className={cn("h-8 w-14 border-2 border-ink bg-sand", r)} />{A(n)}</button>)}</div></div>
+    <Btn type="button" variant="link" className="w-fit" onClick={() => onChange({})} data-testid="look-reset"><RotateCcw className="size-4" />{A("Back to the original colours")}</Btn></div>);
 }

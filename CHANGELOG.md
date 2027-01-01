@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 1.20.0 (1 Jan 2027): design studio on the real website, export what you filter
+- **Design on storefront** opens the real website on the whole screen (`#design`, `pages-website.tsx`, `full`): press a block, banner, plate or menu card and its form opens beside it. Phone, tablet and computer view, undo and redo (Ctrl+Z), clean view, colours and corners (`settings.home.theme`) with a check that words stay readable. The old shop studio is no longer linked.
+- **Website home page:** the preview takes the space that is free; the edit buttons stand above each block (website v2.2.0), so nothing covers the words; the side menu no longer mixes with the page behind it.
+- **Export** the filtered list or the ticked rows on Products, Orders, Customers, Offers and Activity log (`ExportList` in `excel.tsx`): all details, price list, CSV, Talabat file, one row per product of the orders. Dates are in local time; Phenix invoice added.
+- **Product filters:** several categories, stock range, date added, removable labels; kept when you come back. Customers: search, filter, sort.
+- Products that come first (pins) and Pages & content now work on masaarnasupermarket.ae. Payment methods that are not connected cannot be switched on.
+- The old test shop sends visitors to masaarnasupermarket.ae (driver, track and order links stay).
+- Fixed: unreadable menus in the bar for ticked products; page text showing through the top bar; arrows in Arabic.
+
 ## v1.19.0 (1 Jan 2027)
 - Invoice redesigned (D-64): one A4 page for a normal order, address one part per line, both languages, no map link; also an 80 mm receipt. Items marked "Not available" no longer print.
 - A cancelled order can be opened again (its items leave the stock again), and a status chosen by staff is never changed back by the automatic steps. Needs supabase/migrations/2027-01-02-reopen-orders.sql.

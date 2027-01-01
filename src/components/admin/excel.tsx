@@ -1,10 +1,11 @@
 "use client";
 // Excel tools for every admin list (D-48): download a template (with help sheet + examples), export, and bulk import with a dry run.
 // .xlsx via ExcelJS (loaded only when used); .csv still accepted.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Papa from "papaparse";
 import { toast } from "sonner";
-import { Download, FileSpreadsheet, Upload } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, Upload } from "lucide-react";
+import { cn } from "./util";
 import { Btn, Modal, useAdmin } from "./kit";
 import { RingStatus } from "@/components/ui/moments";
 
@@ -37,7 +38,7 @@ export const xnum = (v: string) => { const n = parseFloat(v.replace(/,/g, "")); 
 async function exceljs() { const m = await import("exceljs"); return (m as unknown as { default?: typeof m }).default || m; }
 
 /** Build and download an .xlsx: sheet "Data" (+ "Help" when it is a template). */
-export async function writeXlsx<T>(def: XDef<T>, rows: T[], template: boolean) {
+export async function writeXlsx<T>(def: XDef<T>, rows: T[], template: boolean, file = def.file) {
   const X = await exceljs(); const wb = new X.Workbook(); wb.creator = "Masaarna admin";
   const ws = wb.addWorksheet("Data", { views: [{ state: "frozen", ySplit: 1, rightToLeft: false }] });
   ws.columns = def.cols.map((c) => ({ header: c.key, key: c.key, width: c.width || Math.max(12, Math.min(40, c.key.length + 6)) }));
@@ -67,15 +68,15 @@ export async function writeXlsx<T>(def: XDef<T>, rows: T[], template: boolean) {
   }
   const buf = await wb.xlsx.writeBuffer();
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-  a.download = `${def.file}${template ? "-template" : ""}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  a.download = `${file}${template ? "-template" : ""}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 /** Plain CSV (UTF-8), e.g. the Talabat SFTP assortment file. */
-export function writeCsv<T>(def: XDef<T>, rows: T[]) {
+export function writeCsv<T>(def: XDef<T>, rows: T[], file = "") {
   const esc = (v: unknown) => { const t = v == null ? "" : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const text = [def.cols.map((c) => c.key), ...rows.map((r) => def.cols.map((c) => c.get(r)))].map((r) => r.map(esc).join(",")).join("\n") + "\n";
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([(def.csv?.bom ? "\uFEFF" : "") + text], { type: "text/csv;charset=utf-8" }));
-  a.download = def.csv?.file || `${def.file}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([(def.csv?.bom || !def.csv ? "\uFEFF" : "") + text], { type: "text/csv;charset=utf-8" }));
+  a.download = file ? `${file}.csv` : def.csv?.file || `${def.file}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 /** Read the first sheet (or "Data") of an .xlsx, or a .csv, as rows of text. */
@@ -93,6 +94,23 @@ export async function readRows(file: File): Promise<string[][]> {
   };
   ws?.eachRow({ includeEmpty: false }, (row) => { const r: string[] = []; for (let i = 1; i <= ws.columnCount; i++) r.push(text(row.getCell(i).value).trim()); if (r.some(Boolean)) out.push(r); });
   return out;
+}
+
+/** Exports exactly the rows on the screen (after the filters) or the ticked ones, with a choice of file. */
+export type XChoice<T> = { key: string; label: string; help?: string; def: XDef<T>; csv?: boolean; rows?: (l: T[]) => T[] };
+export function ExportList<T>({ rows, choices, label, tag = "", testid, dark }: { rows: T[]; choices: XChoice<T>[]; label: string; tag?: string; testid: string; dark?: boolean }) {
+  const { A } = useAdmin(); const [open, setOpen] = useState(false), [busy, setBusy] = useState(false); const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => { if (!open) return; const f = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false); }; addEventListener("pointerdown", f); addEventListener("keydown", f); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", f); }; }, [open]);
+  const day = new Date().toLocaleDateString("en-CA"), safe = tag.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  const go = async (c: XChoice<T>) => { setOpen(false); setBusy(true); const l = c.rows ? c.rows(rows) : rows, file = `${c.def.file}${safe ? "-" + safe : ""}-${day}`;
+    try { if (c.csv) writeCsv(c.def, l, c.def.csv ? "" : file); else await writeXlsx(c.def, l, false, file); toast.success(`${A("File saved")}: ${l.length} ${A(l.length === 1 ? "row" : "rows")}`); } catch (e) { toast.error(String((e as Error).message || e), { duration: 6000 }); } setBusy(false); };
+  const b = cn("inline-flex min-h-10 items-center gap-1.5 border-[1.5px] text-sm font-bold disabled:opacity-40", dark ? "border-white/40 bg-white/10 text-white hover:bg-white/20" : "border-brand-600 bg-white text-brand-700 hover:bg-brand-50");
+  return (<span ref={box} className="relative inline-flex" data-testid={testid}>
+    <button type="button" disabled={busy || !rows.length} onClick={() => void go(choices[0])} className={cn(b, "px-3.5", choices.length > 1 ? "rounded-s-full border-e-0" : "rounded-full")} data-testid={`${testid}-export`}><Download className="size-4" />{busy ? A("Preparing the file…") : `${A(label)} (${rows.length})`}</button>
+    {choices.length > 1 && <button type="button" disabled={busy || !rows.length} aria-expanded={open} aria-haspopup="menu" aria-label={A("Other file types")} title={A("Other file types")} onClick={() => setOpen(!open)} className={cn(b, "rounded-e-full px-2.5")} data-testid={`${testid}-menu`}><ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} /></button>}
+    {open && <span role="menu" className="absolute end-0 top-full z-30 mt-1.5 grid w-72 max-w-[88vw] gap-0.5 rounded-2xl border border-line bg-white p-1.5 text-ink shadow-2xl">{choices.map((c) => (
+      <button key={c.key} type="button" role="menuitem" onClick={() => void go(c)} className="rounded-xl px-3 py-2 text-start hover:bg-cream" data-testid={`${testid}-${c.key}`}><b className="block text-sm">{A(c.label)}</b>{c.help && <small className="block leading-snug text-muted">{A(c.help)}</small>}</button>))}</span>}
+  </span>);
 }
 
 /** Template / Export / Import buttons + import dry-run window, for one list. */

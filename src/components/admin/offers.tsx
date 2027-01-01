@@ -108,7 +108,7 @@ function OnOffer() {
     toast.success(`${A("Done")}: ${sel.size}`); setSel(new Set()); setVal("");
   };
   const all = list.length > 0 && list.every((p) => sel.has(p.id));
-  return (<Panel title="Products on offer" actions={<div className="flex flex-wrap gap-2">{ok && <ExcelBar def={offersDef()} rows={shop.products} exportRows={on} testid="xl-offers" />}
+  return (<Panel title="Products on offer" actions={<div className="flex flex-wrap gap-2">{ok && <ExcelBar def={offersDef()} rows={shop.products} exportRows={list} labels={{ export: list.length < on.length ? "Export this list" : "Export Excel" }} testid="xl-offers" />}
     {ok && on.length > 0 && <Btn variant="ghost" data-testid="off-end-all" onClick={async () => {
       if (!(await ask("End all offers? Prices go back to the old prices."))) return; for (const p of on) await save(endOffer(structuredClone(p))); toast.success(A("Offer ended")); }}>{A("End all offers")}</Btn>}</div>}>
     <p className="mb-2 text-xs text-muted">{A("Loose items: prices per kg / L.")} {A("Products on offer never count for a discount code.")}</p>
@@ -315,7 +315,7 @@ function ApproveRow({ r, rules, promos, onApprove, onSkip }: { r: { b: Batch; p:
       {r.b.offered && <Tag tone="good">{A("Already on offer")}</Tag>}</div>
     <small className="text-muted">{A("Suggested")}: {sug}%</small>
     <input className="w-16 rounded-lg border border-line px-2 py-1" type="number" min={1} max={95} value={pct} onChange={(e) => setPct(e.target.value)} aria-label="%" data-testid="exp-pct" dir="ltr" /><span>%</span>
-    <small>{money(base, lang)} → <b className="text-brand-700">{money(now, lang)}</b></small>
+    <small>{money(base, lang)} {lang === "ar" ? "←" : "→"} <b className="text-brand-700">{money(now, lang)}</b></small>
     <select className="rounded-lg border border-line px-2 py-1" value={sec} onChange={(e) => setSec(e.target.value)} aria-label={A("Section")}><option value="">—</option>
       {promos.map((p) => <option key={p.id} value={p.id}>{pickT(lang, p.name)}</option>)}</select>
     {!r.b.offered && <><Btn onClick={() => onApprove(r, Number(pct), sec)} disabled={!(Number(pct) > 0 && Number(pct) < 100)} data-testid="exp-approve">{A("Approve offer")}</Btn>

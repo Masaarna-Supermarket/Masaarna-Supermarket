@@ -13,12 +13,12 @@ import { ProductModal } from "./product-form";
 import { SITE_URL } from "./pages-website";
 import { Btn, Kpi, Modal, Panel, StatusPill, ST_LABEL, Table, Tag, inputCls, useAdmin, useConfirm } from "./kit";
 import { ProductImage } from "../shop/bits";
-import { ExcelBar } from "./excel";
+import { ExportList } from "./excel";
 import { useExpiring } from "./offers";
 import { AlertSettings } from "./order-alerts";
 import { OrdersFiltered, useStatusChange } from "./orders-page";
 import { CopyButton } from "@/components/ui/moments";
-import { customersDef, ordersDef } from "./excel-defs";
+import { customersDef, logDef } from "./excel-defs";
 
 Object.assign(AR, { "Receipt 80 mm": "إيصال 80 مم", "Allow pop-ups to print": "اسمح بالنوافذ المنبثقة للطباعة", "UAE number for the driver": "رقم إماراتي للسائق", "Edit details": "عدّل البيانات", "Edit customer and address": "تعديل العميل والعنوان", "Area": "المنطقة", "Villa or house": "فيلا أو بيت", "Flat": "شقة", "Building": "البناية", "Floor": "الطابق", "Flat number": "رقم الشقة", "Villa or house number": "رقم الفيلا أو البيت", "Street": "الشارع", "Something nearby": "علامة قريبة", "Customer note": "ملاحظة العميل", "Country": "الدولة", "Another country": "دولة أخرى",
   "The phone number is not right for this country": "رقم الهاتف لا يطابق هذه الدولة", "Changing the area does not change the delivery fee of this order.": "تغيير المنطقة لا يغيّر رسم التوصيل لهذا الطلب.", "Write the name": "اكتب الاسم", "Deleted product": "منتج محذوف", "Weekly flyer": "نشرة الأسبوع",
@@ -153,10 +153,10 @@ export function Dashboard() {
 }
 
 export function Orders() {
-  const { lang, A } = useAdmin(); const orders = useShop((s) => s.orders); const [open, setOpen] = useState<string | null>(null), [al, setAl] = useState(false);
+  const { A } = useAdmin(); const [open, setOpen] = useState<string | null>(null), [al, setAl] = useState(false);
   return (<>
     <div className="mb-3 flex flex-wrap items-center gap-2"><h1 className="me-auto text-2xl font-extrabold">{A("Orders")}</h1>
-      <Btn variant="ghost" aria-expanded={al} onClick={() => setAl(!al)} data-testid="alerts-toggle"><BellRing className="size-4" />{A("New order alerts")}</Btn><ExcelBar def={ordersDef(lang)} rows={orders} testid="xl-orders" /></div>
+      <Btn variant="ghost" aria-expanded={al} onClick={() => setAl(!al)} data-testid="alerts-toggle"><BellRing className="size-4" />{A("New order alerts")}</Btn></div>
     {al && <AlertSettings />}
     <OrdersFiltered onOpen={setOpen} />
     <OrderModal id={open} onClose={() => setOpen(null)} />
@@ -165,23 +165,30 @@ export function Orders() {
 
 export function Customers() {
   const { lang, A } = useAdmin(); const orders = useShop((s) => s.orders);
-  const list = useMemo(() => {
+  const all = useMemo(() => {
     const m = new Map<string, { name: string; phone: string; orders: number; spent: number; last: number }>();
     for (const o of orders) { const k = o.customer.phone.replace(/\D/g, "").slice(-9); const c = m.get(k) || { name: o.customer.name, phone: o.customer.phone, orders: 0, spent: 0, last: 0 };
       c.orders++; if (o.status !== "cancelled") c.spent += o.total; c.last = Math.max(c.last, o.createdAt); m.set(k, c); }
-    return [...m.values()].sort((a, b) => b.last - a.last);
+    return [...m.values()];
   }, [orders]);
-  return (<><div className="mb-2 flex flex-wrap items-center gap-2"><h1 className="me-auto text-2xl font-extrabold">{A("Customers")} <small className="text-muted">{list.length}</small></h1><ExcelBar def={customersDef()} rows={list} testid="xl-customers" /></div>
-    <p className="mb-3 text-muted">{A("Built from orders. Customer accounts and groups arrive with Supabase login (Stage 5).")}</p>
+  const [q, setQ] = useState(""), [kind, setKind] = useState("all"), [sort, setSort] = useState("last"), [now] = useState(() => Date.now());
+  const list = useMemo(() => { const w = q.trim().toLowerCase(), d = w.replace(/\D/g, "").replace(/^0+/, "");
+    return all.filter((c) => (!w || c.name.toLowerCase().includes(w) || (d.length > 2 && c.phone.replace(/\D/g, "").includes(d))) && (kind === "all" || (kind === "repeat" ? c.orders > 1 : kind === "once" ? c.orders === 1 : now - c.last > 30 * 864e5)))
+      .sort((a, b) => (sort === "spent" ? b.spent - a.spent : sort === "orders" ? b.orders - a.orders : sort === "name" ? a.name.localeCompare(b.name) : b.last - a.last)); }, [all, q, kind, sort, now]);
+  return (<><div className="mb-2 flex flex-wrap items-center gap-2"><h1 className="me-auto text-2xl font-extrabold">{A("Customers")} <small className="text-muted">{list.length}</small></h1><ExportList rows={list} label="Export this list" tag={kind === "all" ? "" : kind} testid="xl-customers" choices={[{ key: "full", label: "Excel", def: customersDef() }, { key: "csvfile", label: "CSV file", def: customersDef(), csv: true }]} /></div>
+    <p className="mb-3 text-muted">{A("Everyone who ordered on the website. Made from the orders by itself.")}</p>
+    <div className="mb-3 flex flex-wrap gap-2.5 rounded-2xl bg-white p-3.5 shadow-card"><input type="search" className={cn(inputCls, "h-11 min-w-52 flex-1")} placeholder={A("Name or mobile")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="cu-q" />
+      <select className={cn(inputCls, "h-11 w-auto")} aria-label={A("Customers")} value={kind} onChange={(e) => setKind(e.target.value)} data-testid="cu-kind"><option value="all">{A("All customers")}</option><option value="repeat">{A("Ordered more than once")}</option><option value="once">{A("Ordered once")}</option><option value="away">{A("No order for 30 days")}</option></select>
+      <select className={cn(inputCls, "h-11 w-auto")} aria-label={A("Sort")} value={sort} onChange={(e) => setSort(e.target.value)} data-testid="cu-sort"><option value="last">{A("Last order first")}</option><option value="spent">{A("Spent most")}</option><option value="orders">{A("Most orders")}</option><option value="name">{A("Name")}</option></select></div>
     <Panel>{list.length ? <Table><thead><tr><th>{A("Name")}</th><th>{A("Mobile")}</th><th>{A("Orders")}</th><th>{A("Spent")}</th><th>{A("Last order")}</th><th /></tr></thead>
       <tbody>{list.map((c) => (<tr key={c.phone}><td>{c.name}</td><td><bdi>{c.phone}</bdi></td><td>{c.orders}</td><td>{money(c.spent, lang)}</td><td>{fmtDate(c.last, lang)}</td>
-        <td><a className="font-bold text-[#1f9d55] underline" target="_blank" rel="noopener" href={waLink(c.phone)}>{A("WhatsApp")}</a></td></tr>))}</tbody></Table> : <p className="text-muted">{A("No customers yet.")}</p>}</Panel></>);
+        <td><a className="font-bold text-[#1f9d55] underline" target="_blank" rel="noopener" href={waLink(c.phone)}>{A("WhatsApp")}</a></td></tr>))}</tbody></Table> : <p className="text-muted">{A(all.length ? "No customer matches." : "No customers yet.")}</p>}</Panel></>);
 }
 
 export function Log() {
   const { lang, A } = useAdmin(); const log = useShop((s) => s.log); const [q, setQ] = useState("");
   const list = log.filter((l) => !q || `${l.who} ${l.action} ${l.detail}`.toLowerCase().includes(q.toLowerCase()));
-  return (<><h1 className="mb-3 text-2xl font-extrabold">{A("Activity log")}</h1>
+  return (<><div className="mb-3 flex flex-wrap items-center gap-2"><h1 className="me-auto text-2xl font-extrabold">{A("Activity log")}</h1><ExportList rows={list} label="Export this list" testid="xl-log" choices={[{ key: "full", label: "Excel", def: logDef() }]} /></div>
     <input className={cn(inputCls, "mb-3 max-w-md")} placeholder={A("Search")} value={q} onChange={(e) => setQ(e.target.value)} />
     <Panel><Table><thead><tr><th>{A("When")}</th><th>{A("Who")}</th><th>{A("Action")}</th><th>{A("Detail")}</th></tr></thead>
       <tbody>{list.slice(0, 300).map((l, i) => <tr key={i}><td>{fmtDate(l.at, lang)}</td><td>{l.who}</td><td className="font-mono">{l.action}</td><td>{l.detail}</td></tr>)}

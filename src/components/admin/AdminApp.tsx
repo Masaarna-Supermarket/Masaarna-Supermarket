@@ -12,7 +12,7 @@ import { Dashboard, Orders, Customers, Log } from "./pages-orders";
 import { Products, Categories } from "./pages-catalog";
 import { MediaPage } from "./pages-media";
 import { FeaturesPage } from "./pages-features";
-import { SITE_URL, WebsitePage } from "./pages-website";
+import { DesignPage, SITE_URL, WebsitePage } from "./pages-website";
 import { AlertBell, OrderAlerts } from "./order-alerts";
 import { OffersPage, useExpiring } from "./offers";
 import { Delivery, Automation, Marketing, Payments, Content, Integrations, StaffPage, SettingsPage } from "./pages-setup";
@@ -30,7 +30,7 @@ const FROM_LINK = !LINK_ERR && /type=(invite|recovery|magiclink|signup)|access_t
 const NAV: [string, string, React.ElementType, Perm | null][] = [
   ["dashboard", "Dashboard", BarChart3, null], ["orders", "Orders", ClipboardList, "orders.view"], ["products", "Products", Boxes, "products.edit"],
   ["categories", "Categories", FolderTree, "categories.edit"], ["features", "Features & filters", SlidersHorizontal, "categories.edit"], ["customers", "Customers", Users, "customers.view"], ["delivery", "Delivery", Truck, "delivery.edit"],
-  ["automation", "Automation", Zap, "settings.edit"], ["marketing", "Collections, banners & coupons", Megaphone, "marketing.edit"], ["website", "Website home page", Home, "settings.edit"], ["offers", "Offers", BadgePercent, "marketing.edit"], ["media", "Media library", Images, "marketing.edit"], ["payments", "Payments", CreditCard, "payments.edit"],
+  ["automation", "Automation", Zap, "settings.edit"], ["marketing", "Home lists and coupons", Megaphone, "marketing.edit"], ["website", "Website home page", Home, "settings.edit"], ["offers", "Offers", BadgePercent, "marketing.edit"], ["media", "Media library", Images, "marketing.edit"], ["payments", "Payments", CreditCard, "payments.edit"],
   ["content", "Pages & content", FileText, "content.edit"], ["integrations", "Integrations", Plug, "settings.edit"], ["staff", "Staff & permissions", UserCog, "staff.manage"],
   ["settings", "Settings", Cog, "settings.edit"], ["log", "Activity log", History, "log.view"],
 ];
@@ -72,18 +72,19 @@ export function AdminApp({ lang }: { lang: Lang }) {
   if (!sess) return <Ctx.Provider value={ctx}><Login onIn={(s) => { setSess(s); sessionStorage.setItem("ms_admin_sess", JSON.stringify(s)); localStorage.setItem("ms_admin_studio", JSON.stringify({ ...s, exp: Date.now() + 12 * 3600e3 })); sessionStorage.setItem("ms_admin_name", s.name); useShop.getState().addLog("admin.login", s.name); }} langBtn={langBtn} /></Ctx.Provider>;
   const allowed = NAV.filter(([, , , p]) => !p || can(p));
   const cur = allowed.find(([k]) => k === tab) ? tab : "dashboard";
-  const Page = PAGES[cur];
+  const design = tab === "design" && can("settings.edit");
+  const Page = design ? DesignPage : PAGES[cur];
   return (
     <Ctx.Provider value={ctx}>
       <div className="admin-bg grid min-h-dvh bg-[#f3f1ec] lg:grid-cols-[250px_1fr]">
         <aside className={cn("fixed inset-y-0 start-0 z-40 flex flex-col", mini ? "w-[250px] lg:w-[72px]" : "w-[250px]", " bg-brand-700 text-brand-100 transition-transform lg:sticky lg:top-0 lg:h-dvh",
           nav ? "translate-x-0" : "max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full")} data-testid="anav">
-          <a href={asset(`${lang}/`)} target="_blank" className="flex items-center gap-2.5 p-4 text-white"><img src={asset("img/logo-96.webp")} alt="" className="size-10 rounded-full" /><b>{A("Masaarna")}</b><small className="ms-auto opacity-70">{A("Admin")}</small></a>
-          {can("settings.edit") && <a href={asset(`${lang}/?studio=theme`)} target="_blank" data-testid="design-link" onClick={() => { try { localStorage.setItem("ms_admin_studio", JSON.stringify({ ...sess, exp: Date.now() + 12 * 3600e3 })); } catch { /* storage blocked */ } }} className="mx-2 mb-1 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2.5 font-bold text-white hover:bg-white/25"><Palette className="size-[18px]" />{A("Design on storefront")}</a>}
+          <a href={`${SITE_URL}/${lang === "en" ? "en/" : ""}`} target="_blank" rel="noopener" className="flex items-center gap-2.5 p-4 text-white"><img src={asset("img/logo-96.webp")} alt="" className="size-10 rounded-full" /><b>{A("Masaarna")}</b><small className="ms-auto opacity-70">{A("Admin")}</small></a>
+          {can("settings.edit") && <a href="#design" data-testid="design-link" onClick={() => setNav(false)} className="mx-2 mb-1 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2.5 font-bold text-white hover:bg-white/25"><Palette className="size-[18px] shrink-0" /><span className={cn(mini && "lg:hidden")}>{A("Design on storefront")}</span></a>}
           <SideNav allowed={allowed} cur={cur} A={A} badges={{ orders: newCount, offers: expCount }} mini={mini} setMini={setMini} onGo={() => setNav(false)} />
           <div className="mt-auto flex items-center justify-between gap-2 p-4 text-sm">
             <span className="rounded-full bg-white/15 px-2 py-0.5">{isLive() ? "Live" : A("Demo mode")}</span>
-            <button className="flex items-center gap-1 underline" onClick={() => { sessionStorage.removeItem("ms_admin_sess"); localStorage.removeItem("ms_admin_studio"); void useShop.getState().staffSignOut(); setSess(null); }} data-testid="logout"><LogOut className="size-4" />{A("Log out")}</button></div>
+            <button className="flex items-center gap-1 underline" onClick={() => { for (const k of ["ms_admin_sess", "ms_products_f", "ms_orders_f"]) sessionStorage.removeItem(k); localStorage.removeItem("ms_admin_studio"); void useShop.getState().staffSignOut(); setSess(null); }} data-testid="logout"><LogOut className="size-4" />{A("Log out")}</button></div>
         </aside>
         {nav && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setNav(false)} />}
         <div className="min-w-0">

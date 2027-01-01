@@ -158,15 +158,34 @@ export function bannersDef(): XDef<Banner> {
   };
 }
 
+/** date and time as the shop sees them (not UTC) */
+const local = (t: number) => { const d = new Date(t), z = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const plain = <T,>(name: string, file: string, keyOf: (x: T) => string, cols: [string, (x: T) => unknown, number?][]): XDef<T> => ({ name, file, keyOf, findKey: () => "", blank: () => ({}) as T, cols: cols.map(([key, get, width]) => ({ key, en: key, ar: key, get, width: width || 14 })) });
+/** Short product list to read, print or send: no technical columns. */
+export function priceListDef(lang: "ar" | "en"): XDef<Product> {
+  const cats = new Map(useShop.getState().categories.map((c) => [c.id, c.name[lang] || c.name.en]));
+  return plain<Product>("Price list", "masaarna-price-list", (p) => p.id, [["barcode", (p) => p.barcode || p.code || "", 18], ["name_ar", (p) => p.name.ar, 36], ["name_en", (p) => p.name.en, 36], ["category", (p) => cats.get(p.cat) || p.cat, 22], ["brand", (p) => p.brand], ["size", (p) => (p.variants.length ? p.variants.map((v) => v.label[lang]).join(" / ") : p.size), 22],
+    ["price", (p) => mainPrice(p), 10], ["price_before", (p) => oldMainOf(p) ?? "", 12], ["sold_by", (p) => (p.variants.length ? "kg" : "piece"), 10], ["stock", (p) => p.stock, 10], ["shown", (p) => (p.active ? "yes" : "no"), 10], ["photo", (p) => (/https?:/.test(p.image || "") ? "yes" : "no"), 10]]);
+}
+export type OrderItemRow = { o: Order; l: Order["lines"][number] };
+/** One row per product of every order: for entering invoices in Phenix, or to see what was sold. */
+export function orderItemsDef(lang: "ar" | "en"): XDef<OrderItemRow> {
+  const by = new Map(useShop.getState().products.map((p) => [p.id, p]));
+  return plain<OrderItemRow>("Order items", "masaarna-order-items", (r) => r.o.id + r.l.id, [["order", (r) => r.o.number], ["date", (r) => local(r.o.createdAt), 18], ["status", (r) => r.o.status], ["customer", (r) => r.o.customer.name, 24], ["mobile", (r) => r.o.customer.phone, 18], ["barcode", (r) => by.get(r.l.id)?.barcode || "", 18], ["code", (r) => by.get(r.l.id)?.code || ""],
+    ["product", (r) => r.l.name[lang] || r.l.name.en, 38], ["size", (r) => r.l.vlabel?.[lang] || ""], ["qty", (r) => r.l.qty, 8], ["price", (r) => r.l.price, 10], ["total", (r) => Math.round(r.l.qty * r.l.price * 100) / 100, 10], ["phenix_invoice", (r) => r.o.phenixInvoice || "", 16]]);
+}
+export type LogRow = { at: number; who: string; action: string; detail: string };
+export const logDef = () => plain<LogRow>("Activity log", "masaarna-activity-log", (l) => l.at + l.action, [["when", (l) => local(l.at), 18], ["who", (l) => l.who, 18], ["action", (l) => l.action, 22], ["detail", (l) => l.detail, 60]]);
+
 /** Export only. */
 export function ordersDef(lang: "ar" | "en"): XDef<Order> {
   return {
     name: "Orders", file: "masaarna-orders", keyOf: (o) => o.id, findKey: () => "", blank: () => ({}) as Order,
     cols: ([
-      ["number", (o) => o.number], ["date", (o) => new Date(o.createdAt).toISOString().slice(0, 16).replace("T", " ")], ["customer", (o) => o.customer.name], ["mobile", (o) => o.customer.phone],
+      ["number", (o) => o.number], ["date", (o) => local(o.createdAt)], ["customer", (o) => o.customer.name], ["mobile", (o) => o.customer.phone],
       ["method", (o) => o.method], ["area", (o) => o.address?.zoneName.en || ""], ["building", (o) => o.address?.building || ""], ["street", (o) => o.address?.street || ""], ["villa", (o) => o.address?.house || ""], ["building_name", (o) => o.address?.bldg || ""], ["floor", (o) => o.address?.floor || ""], ["flat", (o) => o.address?.flat || ""], ["near", (o) => o.address?.landmark || ""], ["phone2", (o) => o.customer.phone2 || ""], ["km", (o) => o.address?.km ?? ""],
       ["map", (o) => (o.address?.lat != null ? `https://www.google.com/maps?q=${o.address.lat},${o.address.lng}` : "")], ["slot", (o) => fmtSlot(o.slot, lang)], ["payment", (o) => o.payment],
-      ["items", (o) => o.lines.map((l) => `${l.qty}× ${l.name.en}`).join("; ")], ["subtotal", (o) => o.subtotal], ["discount", (o) => o.discount], ["delivery", (o) => o.delivery], ["vat", (o) => o.vat], ["total", (o) => o.total], ["status", (o) => o.status],
+      ["items", (o) => o.lines.map((l) => `${l.qty}× ${l.name.en}`).join("; ")], ["subtotal", (o) => o.subtotal], ["discount", (o) => o.discount], ["delivery", (o) => o.delivery], ["vat", (o) => o.vat], ["total", (o) => o.total], ["status", (o) => o.status], ["phenix_invoice", (o) => o.phenixInvoice || ""], ["paid", (o) => (o.paid ? "yes" : "")], ["staff_note", (o) => o.staffNote || ""],
     ] as [string, (o: Order) => unknown][]).map(([key, get]) => ({ key, en: key, ar: key, get, width: key === "items" ? 50 : 14 })),
   };
 }
@@ -174,7 +193,7 @@ export type CustomerRow = { name: string; phone: string; orders: number; spent: 
 export function customersDef(): XDef<CustomerRow> {
   return {
     name: "Customers", file: "masaarna-customers", keyOf: (c) => c.phone, findKey: () => "", blank: () => ({ name: "", phone: "", orders: 0, spent: 0, last: 0 }),
-    cols: ([["name", (c) => c.name], ["mobile", (c) => c.phone], ["orders", (c) => c.orders], ["spent", (c) => Math.round(c.spent * 100) / 100], ["last_order", (c) => new Date(c.last).toISOString().slice(0, 10)]] as [string, (c: CustomerRow) => unknown][])
+    cols: ([["name", (c) => c.name], ["mobile", (c) => c.phone], ["orders", (c) => c.orders], ["spent", (c) => Math.round(c.spent * 100) / 100], ["last_order", (c) => local(c.last).slice(0, 10)]] as [string, (c: CustomerRow) => unknown][])
       .map(([key, get]) => ({ key, en: key, ar: key, get, width: 18 })),
   };
 }

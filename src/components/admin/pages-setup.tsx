@@ -11,6 +11,7 @@ import { cn, fmtDate, money, pickT } from "./util";
 import { Btn, Fields, Modal, Panel, StatusPill, ST_LABEL, Switch, Table, Tag, useAdmin, useConfirm, useForm, type FieldDef } from "./kit";
 import { PERM_LABEL } from "./AdminApp";
 import { ExcelBar } from "./excel";
+import { SITE_URL } from "./pages-website";
 import { BackupsPanel } from "./pages-backup";
 import { CollectionsPanel } from "./collections";
 import { bannersDef, couponsDef, zonesDef } from "./excel-defs";
@@ -67,8 +68,8 @@ export function Automation() {
       { k: "driverPhone", label: "Driver WhatsApp number (optional)", help: "Driver links are sent to this number, e.g. +971501234567." }]} />
     <Panel title="Timers (backup)">
       <p className="mb-2 text-muted">{A("Statuses move forward by themselves. Staff can still change any order by hand; automation continues from there.")}</p>
-      <ol className="mb-1 list-decimal ps-6 leading-8"><li><b>{A("New")}</b> → <b>{A("Confirmed")}</b></li><li><b>{A("Confirmed")}</b> → <b>{A("Preparing")}</b></li>
-        <li>{A("Preparing → Out for delivery / Ready: when the slot starts")}</li><li><b>{A("Out for delivery")}</b> / <b>{A("Ready for pickup")}</b> → <b>{A("Completed")}</b></li></ol>
+      <ol className="mb-1 list-decimal ps-6 leading-8"><li><b>{A("New")}</b> {lang === "ar" ? "←" : "→"} <b>{A("Confirmed")}</b></li><li><b>{A("Confirmed")}</b> {lang === "ar" ? "←" : "→"} <b>{A("Preparing")}</b></li>
+        <li>{A("Preparing → Out for delivery / Ready: when the slot starts")}</li><li><b>{A("Out for delivery")}</b> / <b>{A("Ready for pickup")}</b> {lang === "ar" ? "←" : "→"} <b>{A("Completed")}</b></li></ol>
       <p className="text-sm text-muted">{A("In the live version this runs in the database every minute, even when nobody has the admin open.")}</p>
     </Panel>
     <SettingsForm testid="auto-form" defs={[{ k: "autoStatus", label: "Turn on automatic statuses", type: "check" }, { k: "autoConfirmMins", label: "Received → Confirmed after (minutes)", type: "number", min: 0 },
@@ -76,7 +77,7 @@ export function Automation() {
       { k: "pickupCompleteMins", label: "Ready for pickup → Completed: minutes after the slot ends", type: "number", min: 0 }]} />
     <Panel title="Next automatic step" actions={<Btn variant="ghost" data-testid="run-auto" onClick={async () => { const n = await shop.runAutomation(); toast(n ? A(`${n} order(s) moved forward`) : A("No open orders to move.")); }}><Zap className="size-4" />{A("Run now")}</Btn>}>
       {open.length ? <Table><tbody>{open.map((o) => { const n = nextStep(o, s); return (<tr key={o.id}><td className="font-mono font-bold">{o.number}</td><td><StatusPill s={o.status} /></td>
-        <td>{n ? <>→ <b>{A(ST_LABEL[n[0]])}</b></> : "—"}</td><td>{n ? fmtDate(n[1], lang) : ""}</td></tr>); })}</tbody></Table> : <p className="text-muted">{A("No open orders to move.")}</p>}
+        <td>{n ? <>{lang === "ar" ? "←" : "→"} <b>{A(ST_LABEL[n[0]])}</b></> : "—"}</td><td>{n ? fmtDate(n[1], lang) : ""}</td></tr>); })}</tbody></Table> : <p className="text-muted">{A("No open orders to move.")}</p>}
     </Panel>
   </>);
 }
@@ -92,15 +93,14 @@ export function Marketing() {
     { k: "textOn", label: "Show title & buttons on the picture", type: "check" },
     { k: "sort", label: "Order", type: "number" }, { k: "active", label: "Shown", type: "check" }];
   return (<>
-    <h1 className="mb-3 text-2xl font-extrabold">{A("Marketing")}</h1>
+    <h1 className="mb-3 text-2xl font-extrabold">{A("Home lists and coupons")}</h1>
     <CollectionsPanel />
-    <Panel title="Home banners" actions={<><ExcelBar def={bannersDef()} rows={shop.banners} testid="xl-banners" /><Btn onClick={() => setB({ id: "", title: { en: "", ar: "" }, text: { en: "", ar: "" }, cta: { en: "Shop now", ar: "تسوق الآن" }, link: "", emoji: "🛒", color: "#3c4a2f", sort: 9, active: true })}><Plus className="size-4" />{A("Add banner")}</Btn></>}>
-      <p className="mb-2 rounded-xl bg-[#fff4e5] p-3 text-sm">{A("These banners belong to the old test shop. On masaarnasupermarket.ae only pictures you upload here are shown, before the others. To edit the website banners and tables:")} <a href="#website" className="font-bold underline">{A("Open")}</a></p>
+    {shop.banners.some((x) => x.style?.preset === "image" && /supabase\.co\/storage/.test(x.style.image || "")) && <Panel title="Picture banners" actions={<><ExcelBar def={bannersDef()} rows={shop.banners} testid="xl-banners" /><Btn onClick={() => setB({ id: "", title: { en: "", ar: "" }, text: { en: "", ar: "" }, cta: { en: "Shop now", ar: "تسوق الآن" }, link: "", emoji: "🛒", color: "#3c4a2f", sort: 9, active: true })}><Plus className="size-4" />{A("Add banner")}</Btn></>}>
+      <p className="mb-2 rounded-xl bg-[#fff4e5] p-3 text-sm">{A("Pictures uploaded here are shown before the other banners. To edit the other banners and the tables:")} <a href="#design" className="font-bold underline">{A("Design on storefront")}</a></p>
       <Table><tbody>{[...shop.banners].sort((x, y) => x.sort - y.sort).map((x) => (<tr key={x.id}><td className="w-14"><span className="grid size-10 place-items-center rounded-lg text-xl" style={{ background: x.color }}>{x.emoji}</span></td>
         <td><b>{pickT(lang, x.title)}</b><br /><small className="text-muted">{pickT(lang, x.text)}</small></td><td>{A(x.active ? "Shown" : "Hidden")}</td>
-        <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setB(x)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this banner?")) await shop.removeItem("banners", x.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>
+        <td className="whitespace-nowrap"><Btn variant="link" onClick={() => setB(x)}>{A("Edit")}</Btn> · <Btn variant="link" className="text-bad" onClick={async () => { if (await ask("Delete this banner?")) await shop.removeItem("banners", x.id); }}>{A("Delete")}</Btn></td></tr>))}</tbody></Table></Panel>}
     <CouponsPanel />
-    <Panel title="Coming in Phase 2" className="text-muted"><p>{A("Catalog promotions & BOGO · reward points · gift cards · newsletters · abandoned-cart reminders · product bundles · Google/Meta product feeds.")}</p></Panel>
     {b && <ItemModal item={{ ...b, bgImage: b.style?.image || "", bgVideo: b.style?.video || "", fit: b.style?.fit || "contain", textOn: b.style?.textOn !== false }} defs={bDefs} title={b.id ? "Edit banner" : "Add banner"} onClose={() => setB(null)} onSave={(x) => {
       const { bgImage, bgVideo, fit, textOn, ...rest } = x; const old = b.style || { preset: "emoji" as const };
       const preset = bgVideo ? "video" : bgImage ? "image" : old.preset === "image" || old.preset === "video" ? "emoji" : old.preset;
@@ -122,7 +122,7 @@ export function Payments() {
   return (<><h1 className="mb-3 text-2xl font-extrabold">{A("Payment methods")}</h1>
     <Panel>{rows.map(([k, n, note, prov]) => (<label key={k} className="flex items-center justify-between gap-4 border-b border-line py-3.5 last:border-0" data-testid={`pay-${k}`}><span><b>{A(n)}</b><small className="block text-muted">{A(note)}</small>
         {prov && <small className={cn("mt-1 block font-bold", st && st[prov] ? "text-good" : "text-warn")} data-testid={`pay-status-${prov}`}>{live(prov)}</small>}</span>
-      <Switch checked={!!p[k]} label={A(n)} onChange={async (x) => { if (x && prov && st && !st[prov] && !(window.confirm(A("Keys are not set yet. Customers could pick a method that can't take payment. Switch on anyway?")))) return; await shop.saveSettings({ payments: { ...p, [k]: x } }); toast.success(A("Saved")); }} /></label>))}</Panel>
+      {k !== "cod" && !(prov && st && st[prov]) ? <Tag tone="warn">{A("Not connected")}</Tag> : k === "cod" ? <Tag tone="good">{A("Active")}</Tag> : <Switch checked={!!p[k]} label={A(n)} onChange={async (x) => { if (x && prov && st && !st[prov] && !(window.confirm(A("Keys are not set yet. Customers could pick a method that can't take payment. Switch on anyway?")))) return; await shop.saveSettings({ payments: { ...p, [k]: x } }); toast.success(A("Saved")); }} />}</label>))}</Panel>
     <Panel title="How online payment works">
       <ol className="list-decimal ps-6 text-sm leading-7"><li>{A("Customer chooses card at checkout → the order is saved → the bank's secure page opens (we never see card numbers).")}</li>
         <li>{A("The bank confirms → the order is marked Paid automatically (webhook + check when the customer returns).")}</li>
@@ -131,23 +131,25 @@ export function Payments() {
 }
 
 export function Content() {
-  const { A } = useAdmin(); const shop = useShop();
+  const { A, lang } = useAdmin(); const shop = useShop();
   const [v, set] = useForm<Record<string, unknown>>({ ...(shop.settings.pages || {}) });
   return (<><h1 className="mb-3 text-2xl font-extrabold">{A("Pages & content")}</h1>
+    <p className="mb-3 rounded-xl bg-brand-50 p-3 text-sm">{A("Your text takes the place of the text on the website page. Empty = the page keeps its present text. Terms and Returns get a link in the footer once you write them. Start a line with # to make it a heading.")}</p>
     <Panel><form onSubmit={async (e) => { e.preventDefault(); await shop.saveSettings({ pages: v as Settings["pages"] }); toast.success(A("Saved")); }}>
       <Fields defs={(["about", "terms", "privacy", "returns"] as const).map((k) => ({ k, label: k[0].toUpperCase() + k.slice(1), type: "bitext" as const }))} value={v} onChange={set} />
-      <Btn className="mt-4">{A("Save pages")}</Btn></form></Panel></>);
+      <Btn className="mt-4">{A("Save pages")}</Btn></form>
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3 text-sm font-bold">{(["about", "terms", "privacy", "returns"] as const).map((k) => <a key={k} href={`${SITE_URL}/${lang === "en" ? "en/" : ""}${k}`} target="_blank" rel="noopener" className="text-brand-700 underline">{A("Open the page")}: {A(k[0].toUpperCase() + k.slice(1))}</a>)}</div></Panel></>);
 }
 
 export function Integrations() {
   const { A } = useAdmin();
   const items: [string, string, "good" | "brand" | "warn", string][] = [
     ["WhatsApp (click-to-chat)", "Active", "good", "Customers can send their order on WhatsApp. Add the store WhatsApp number in Settings."],
-    ["Supabase database & staff login", "Stage 5", "brand", "Central orders, real staff accounts and roles."], ["Ziina / Tabby / Tamara", "Stage 7", "brand", "Online payments."],
-    ["WhatsApp Business API", "Phase 2", "brand", "Automatic order messages (paid per message)."], ["Google Analytics 4 + Merchant feed", "Phase 2", "brand", "Dynamic remarketing package."],
-    ["Meta Pixel + Conversions API + catalog", "Phase 2", "brand", "Facebook & Instagram dynamic ads, Instagram shopping."], ["AI search, descriptions & translation", "Phase 2", "brand", "Smart search and one-click AR↔EN product text."],
+    ["Supabase database & staff login", "Active", "good", "Central orders, real staff accounts and roles."], ["Website masaarnasupermarket.ae", "Active", "good", "Products, prices, offers, banners and colours from this admin show on the website at once."], ["Ziina / Tabby / Tamara", "Not connected", "brand", "Online payments."],
+    ["WhatsApp Business API", "Can be added", "brand", "Automatic order messages (paid per message)."], ["Google Analytics 4 + Merchant feed", "Later", "brand", "Dynamic remarketing package."],
+    ["Meta Pixel + Conversions API + catalog", "Can be added", "brand", "Facebook & Instagram dynamic ads, Instagram shopping."], ["AI search, descriptions & translation", "Later", "brand", "Smart search and one-click AR↔EN product text."],
     ["Phenix ERP", "On hold", "warn", "Products, prices, stock and invoices sync. Waiting on Phenix API docs."], ["Talabat", "On hold", "warn", "Catalog, stock and orders sync. Waiting on partner credentials."]];
-  return (<><h1 className="mb-1 text-2xl font-extrabold">{A("Integrations")}</h1><p className="mb-3 text-muted">{A("Like CS-Cart add-ons: each connection is switched on here once its stage is done.")}</p>
+  return (<><h1 className="mb-1 text-2xl font-extrabold">{A("Integrations")}</h1><p className="mb-3 text-muted">{A("What the shop is connected to now, and what can be added later.")}</p>
     <div className="grid gap-3 md:grid-cols-2">{items.map(([n, st, tone, d]) => (<div key={n} className="flex items-start justify-between gap-3 rounded-2xl bg-white p-4 shadow-card"><div><b>{A(n)}</b><p className="text-sm text-muted">{A(d)}</p></div><Tag tone={tone}>{A(st)}</Tag></div>))}</div></>);
 }
 

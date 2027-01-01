@@ -39,6 +39,7 @@ export function FeaturesPage() {
   return (<div>
     <h1 className="mb-1 text-2xl font-extrabold">{A("Features & filters")}</h1>
     <p className="mb-3 text-sm text-muted">{A("Defined once here, picked from a dropdown in every product.")}</p>
+    <p className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-sm" data-testid="ft-note">{A("On the website: customers filter by category, brand, price, stock and offers. Country, dietary and the other features are kept with the product for your staff and Excel files; customers do not see them yet.")}</p>
     <div className="mb-4 flex gap-1.5 overflow-x-auto" role="tablist">{tabs.map(([k, l]) => (
       <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`ft-tab-${k}`}
         className={cn("whitespace-nowrap rounded-full border px-4 py-1.5 text-sm font-bold", tab === k ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white")}>{A(l)}</button>))}</div>

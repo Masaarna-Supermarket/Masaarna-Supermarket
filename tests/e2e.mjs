@@ -348,7 +348,7 @@ await page.goto(BASE + "/en/item/?id=" + noImg); ok(await page.getByTestId("emoj
 // collections: pin 2 products to Bestsellers in bulk → first on the home tab and the list page
 await admin.goto(BASE + "/en/admin/#products"); if (await at("logout").isVisible().catch(() => false)) { await at("logout").click(); }
 await at("login").waitFor(); await admin.fill('input[name="name"]', "Saad"); await admin.fill('input[name="pin"]', "1234"); await at("login").locator("button").last().click();
-await admin.goto(BASE + "/en/admin/#products"); await admin.locator('[data-testid=prow] input[type="checkbox"]').nth(5).check(); await admin.locator('[data-testid=prow] input[type="checkbox"]').nth(6).check();
+await admin.goto(BASE + "/en/admin/#products"); await at("p-count").waitFor(); if (await at("p-clear").isVisible()) await at("p-clear").click(); await admin.locator('[data-testid=prow] input[type="checkbox"]').nth(5).check(); await admin.locator('[data-testid=prow] input[type="checkbox"]').nth(6).check();
 const pinIds = await admin.evaluate(() => [...document.querySelectorAll("tbody tr")].slice(5, 7).map((r) => r.querySelector("[data-pid]")?.getAttribute("data-pid") || ""));
 await admin.getByTestId("bulkbar").locator("select").first().selectOption("pin:best"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
 const pinned = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_settings")).collections?.best?.pins || []);
@@ -363,7 +363,7 @@ await at("ft-name-en").fill("Pack type"); await at("ft-name-ar").fill("نوع ا
 await at("ft-bulk").fill("Bottle | زجاجة\nCan | علبة | #b0b0b0"); await at("ft-bulk-add").click(); await at("ft-save").click(); await admin.waitForTimeout(300);
 const feats = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_features") || "[]"));
 ok(feats.length >= 5 && feats.some((f) => f.id === "pack-type" && f.values.length === 2 && f.filter), "Features page: new feature with values (defaults kept)");
-await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor();
+await admin.evaluate(() => sessionStorage.removeItem("ms_products_f")); await admin.goto(BASE + "/en/admin/#products"); await admin.reload(); await at("prow").first().waitFor();
 await admin.locator("select").filter({ hasText: "All categories" }).first().selectOption("drinks"); await admin.waitForTimeout(200);
 await at("prow").nth(0).locator('input[type="checkbox"]').check(); await at("prow").nth(1).locator('input[type="checkbox"]').check();
 await at("bulkbar").locator("select").first().selectOption("feat:pack-type"); await at("bulk-feat").selectOption("can"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
@@ -374,7 +374,7 @@ await page.getByTestId("fv-can").check(); await page.waitForTimeout(300);
 ok(/\b2\b/.test(await page.getByTestId("count").textContent()) && page.url().includes("f_pack-type=can"), "Shop: feature filter shows the 2 products, kept in the link");
 await page.goto(BASE + "/en/item/?id=" + canIds[0]); await page.getByTestId("pdp").waitFor();
 ok((await page.getByTestId("pdp-details").textContent()).includes("Can"), "Product page: Details table shows the feature");
-await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor(); await at("p-edit").first().click(); await at("modal").waitFor();
+await admin.evaluate(() => sessionStorage.removeItem("ms_products_f")); await admin.goto(BASE + "/en/admin/#products"); await admin.reload(); await at("prow").first().waitFor(); await at("p-edit").first().click(); await at("modal").waitFor();
 ok(await at("modal").getByTestId("emoji-pick").count() === 1 && await at("modal").getByTestId("f-emoji").count() === 1 && await at("modal").locator("text=Price-per-unit base").count() === 0,
   "Product form: picture emoji asked once, no separate unit-base field");
 ok((await at("net-unit").locator("option").allTextContents()).join(",").includes("kg") && await at("pf-soldas").count() === 1 && await at("pf-features").count() === 1,
@@ -402,7 +402,7 @@ ok((await page.getByTestId("offers-hero").textContent()).includes("Weekend deals
 await admin.goto(BASE + "/en/admin/#offers"); await at("off-row").first().waitFor(); const nOff = await at("off-row").count();
 await at("off-row").first().getByTestId("off-end").click(); await at("yes").click(); await admin.waitForTimeout(400); ok(await at("off-row").count() === nOff - 1, "Offers page: end offer → price back, removed from the list");
 const loose2 = await admin.evaluate(() => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.variants.length === 3 && x.active && !x.oldPrice));
-await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor(); await admin.getByPlaceholder("Search products…").fill(loose2.id); await admin.waitForTimeout(200);
+await admin.evaluate(() => sessionStorage.removeItem("ms_products_f")); await admin.goto(BASE + "/en/admin/#products"); await admin.reload(); await at("prow").first().waitFor(); await admin.getByPlaceholder("Search products…").fill(loose2.id); await admin.waitForTimeout(200);
 await at("prow").first().locator('input[type="checkbox"]').check(); await at("bulkbar").locator("select").first().selectOption("offer"); await at("bulkbar").locator('input[type="number"]').fill("25"); await at("bulk-apply").click(); await admin.waitForTimeout(400);
 const lo = await admin.evaluate((id) => JSON.parse(localStorage.getItem("ms_products")).find((x) => x.id === id), loose2.id);
 ok(lo.variants.length === 3 && Math.abs(lo.variants[2].price - loose2.variants[2].price * 0.75) < 0.02 && Math.abs(lo.oldPrice - loose2.variants[2].price) < 0.02, "Bulk offer 25% on a loose item: all weights −25%, old price per kg kept");
@@ -455,7 +455,7 @@ await page.goto(BASE + "/ar/c/veg/"); await page.waitForSelector('[data-testid="
 for (const pick of ["loose", "pack"]) {
   const before = await admin.evaluate((k) => { const ps = JSON.parse(localStorage.getItem("ms_products")); const p = ps.find((x) => x.active && (k === "loose" ? x.variants.length === 3 : !x.variants.length && x.size));
     return { id: p.id, name: p.name.en, price: p.price, variants: JSON.stringify(p.variants), size: p.size, unit: p.unit.en, net: JSON.stringify(p.net || null) }; }, pick);
-  await admin.goto(BASE + "/en/admin/#products"); await at("prow").first().waitFor(); await admin.getByPlaceholder("Search products…").fill(before.id); await admin.waitForTimeout(200);
+  await admin.evaluate(() => sessionStorage.removeItem("ms_products_f")); await admin.goto(BASE + "/en/admin/#products"); await admin.reload(); await at("prow").first().waitFor(); await admin.getByPlaceholder("Search products…").fill(before.id); await admin.waitForTimeout(200);
   await at("p-edit").first().click(); await at("modal").waitFor(); await at("save").click(); await admin.waitForTimeout(400);
   const after = await admin.evaluate((id) => { const p = JSON.parse(localStorage.getItem("ms_products")).find((x) => x.id === id); return { price: p.price, variants: JSON.stringify(p.variants), size: p.size, unit: p.unit.en }; }, before.id);
   ok(after.price === before.price && after.variants === before.variants && after.size === before.size && after.unit === before.unit, `Product form: save without changes keeps everything (${pick}: ${before.name})`);
